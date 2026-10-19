@@ -17,3 +17,5 @@ services:
         sync: false
       - key: USER_PASSWORD
         sync: false
+      - key: USER_ROLE
+        value: user

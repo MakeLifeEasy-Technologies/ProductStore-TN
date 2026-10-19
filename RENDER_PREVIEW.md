@@ -18,8 +18,9 @@ The gate uses these Render environment variables:
 | `PREVIEW_AUTH_ENABLED` | Set to `true` on Render to require credentials |
 | `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` | Owner's preview access |
 | `USER_EMAIL` / `USER_PASSWORD` | Demo user's preview access |
+| `USER_ROLE` | Informational label for the demo account; defaults to `user` |
 
-Render asks for HTTP Basic Auth in the browser before loading the site. Both pairs grant access to the same preview; they do not map to roles inside the app. The app's sign-in and role screens remain demonstrations until the backend is connected. Keep credentials private and do not commit them. `SUPERADMIN_ROLE`, `USER_ROLE`, `AUTH_SECRET`, `USER_STORE_ENCRYPTION_KEY`, and `USER_STORE_PATH` are not used by this UI preview: it has no server-side user database or application-level login. For local development, `.env.example` leaves the gate off by default. The older `PREVIEW_OWNER_*` and `PREVIEW_SELLER_*` names remain supported as local fallbacks.
+Render asks for HTTP Basic Auth in the browser before loading the site. Both pairs grant access to the same preview; `USER_ROLE` is only an informational environment value and does not map to roles inside the app. The app's sign-in and role screens remain demonstrations until the backend is connected. Keep credentials private and do not commit them. `SUPERADMIN_ROLE`, `AUTH_SECRET`, `USER_STORE_ENCRYPTION_KEY`, and `USER_STORE_PATH` are not used by this UI preview: it has no server-side user database or application-level login. For local development, `.env.example` leaves the gate off by default. The older `PREVIEW_OWNER_*` and `PREVIEW_SELLER_*` names remain supported as local fallbacks.
 
 ## Use `productstoretn.makelifeeasy.co.in`
 
