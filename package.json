@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "Local encrypted marketplace preview for MakeLifeEasy Product Store",
-  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+  "scripts": { "start": "node server.js", "dev": "node --watch server.js", "build:pages": "node build-pages.mjs" },
   "engines": { "node": ">=20" }
 }

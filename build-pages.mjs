@@ -1,0 +1,17 @@
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const output = join(root, 'dist');
+const files = ['index.html', 'app.js', 'styles.css', 'media.css', 'favicon.svg'];
+
+rmSync(output, { recursive: true, force: true });
+mkdirSync(output, { recursive: true });
+for (const file of files) cpSync(join(root, file), join(output, file));
+for (const directory of ['products', 'stickers']) {
+  cpSync(join(root, directory), join(output, directory), { recursive: true });
+}
+
+const apiBaseUrl = JSON.stringify(process.env.API_BASE_URL || '');
+writeFileSync(join(output, 'runtime-config.js'), `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl} };\n`);
