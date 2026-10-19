@@ -1,13 +1,13 @@
 # MakeLifeEasy Product Store — Backend API Handoff
 
 **Audience:** Python backend team
-**Purpose:** define the proposed API contract for the static Product Store frontend. This is a proposal for implementation and review, not a claim that routes or business rules already exist.
+**Purpose:** document the implemented local API MVP and the planned API contract for the remaining Product Store features. The MVP runs locally with Python and PostgreSQL; this is not a claim that checkout, payments, media upload, messaging, or rider workflows are implemented.
 
 For the Python service architecture, local PostgreSQL workflow, repository layout, VM deployment, scaling plan, and ordered implementation checklist, see [BACKEND_IMPLEMENTATION_GUIDE.md](./BACKEND_IMPLEMENTATION_GUIDE.md).
 
 The frontend is currently a UI preview. It has shopper, seller, rider, and API-issued admin views; a Tamil Nadu district picker; a local product discovery feed; seller plan cards; image/video product posts; profiles; follows; messages; and a preview bag. Checkout and delivery UI are represented as next-step flows. The frontend currently makes only a few placeholder API calls, listed in [Current frontend integration](#current-frontend-integration).
 
-Use the database schema reference supplied by the backend team for UUID IDs, district seed data, paise amounts, and database constraints. This UI branch intentionally does not include database implementation files.
+The backend implementation, schema migrations, local seed data, and run instructions are in [`backend/`](./backend/README.md). The frontend integration table near the end distinguishes implemented calls from UI-only or planned features.
 
 ---
 
@@ -16,7 +16,7 @@ Use the database schema reference supplied by the backend team for UUID IDs, dis
 Please review and return:
 
 1. The development and production **API base URLs**.
-2. Whether browser authentication uses **HttpOnly cookies** or bearer access/refresh tokens. Cookie auth is preferred for this web UI; it already sends `credentials: "include"`.
+2. Browser authentication uses an **HttpOnly session cookie** and a CSRF token returned by auth responses. The UI sends credentials and `X-CSRF-Token` on writes.
 3. The final request/response field naming convention (`snake_case` is recommended for the API; the frontend can map it to camelCase).
 4. Seller plan fees, commission basis points, radius/district coverage, delivery availability, and which features include packing or eKart handoff. Current plan cards are illustrative.
 5. Whether buyers can check out as guests or must sign in.
@@ -93,10 +93,11 @@ For inactive, suspended, or pending accounts, return explicit states and enforce
 | `POST` | `/auth/login` | Public | Start authenticated session |
 | `POST` | `/auth/logout` | Authenticated | Revoke session |
 | `GET` | `/auth/me` | Authenticated | Return current user, role grants, seller memberships, and status |
-| `POST` | `/auth/refresh` | Refresh session | Rotate access/session credentials if using token refresh |
-| `POST` | `/auth/forgot-password` | Public | Start password reset; return generic response to avoid account enumeration |
-| `POST` | `/auth/reset-password` | Reset token | Set a new password |
+| `POST` | `/auth/password-reset/request` | Public | Start password reset; generic response avoids account enumeration |
+| `POST` | `/auth/password-reset/confirm` | Reset token | Set a new password and revoke current sessions |
 | `POST` | `/auth/verify-email` | Verification token | Verify email |
+| `POST` | `/auth/verify-email/resend` | Authenticated | Resend verification link |
+| `POST` | `/auth/refresh` | Refresh session | Planned; session rotation is not implemented |
 | `POST` | `/auth/verify-phone` | Verification flow | Verify phone/OTP if phone login is supported |
 
 ### Signup request
@@ -119,7 +120,7 @@ For inactive, suspended, or pending accounts, return explicit states and enforce
 }
 ```
 
-`account_type` accepts `buyer`, `seller`, or `rider`. Seller signup should create a pending seller record and owner membership, unless the business explicitly chooses instant seller activation. Rider signup should create an application/pending partner record. Do not trust client-supplied status, commission, verification, or admin role fields. Validate email/phone uniqueness and password policy. Hash passwords using an established password-hashing scheme (Argon2id or bcrypt); never store plaintext or reversible passwords.
+`account_type` accepts `buyer`, `seller`, or `rider`. Seller signup creates a pending seller record and owner membership. The local MVP accepts rider signup but does not yet create a rider application or enable delivery workflows. Do not trust client-supplied status, commission, verification, or admin role fields. Validate email/phone uniqueness and password policy. The current implementation requires at least 12 characters, hashes passwords with Argon2id, limits signup to 5 and login to 10 requests per client IP per minute, and applies a per-account failed-login lockout. Shared request counters are stored in PostgreSQL. Never store plaintext or reversible passwords.
 
 ### Auth response
 
@@ -138,7 +139,7 @@ For inactive, suspended, or pending accounts, return explicit states and enforce
 }
 ```
 
-For cookies: set `HttpOnly`, `Secure` in HTTPS, appropriate `SameSite`, expiration, and rotation/revocation. Configure credentialed CORS for the exact static frontend origins; do not combine credentialed CORS with wildcard origins. Add CSRF protection to state-changing cookie-authenticated endpoints. Never return password hashes, reset tokens, OTP secrets, or internal verification documents from `/auth/me`.
+For cookies: set `HttpOnly`, `Secure` in HTTPS, `SameSite=Lax` for the current same-site deployment, expiration, and revocation. Configure credentialed CORS for the exact static frontend origins; do not combine credentialed CORS with wildcard origins. The API returns a CSRF token in auth responses; state-changing authenticated endpoints require it in `X-CSRF-Token`. Never return password hashes, session hashes, reset tokens, OTP secrets, or internal verification documents from `/auth/me`.
 
 ---
 
@@ -465,17 +466,24 @@ The server response can include a minimal current-user summary only when authent
 
 ### Current frontend integration
 
-`app.js` currently uses these placeholder calls only when `API_BASE_URL` is configured:
+`app.js` uses these routes when `API_BASE_URL` is configured:
 
 | Current call | Needed contract |
 | --- | --- |
-| `POST /auth/signup` | Signup request/response and cookie/session semantics |
-| `POST /auth/login` | Login request/response; UI expects `response.user` or a user object |
-| `POST /products` | Seller product/post creation; should evolve to media upload then `/seller/products` |
-| `POST /messages` | Current UI sends `{ "sellerId": "...", "text": "..." }`; recommend conversation endpoints in section 9 |
-| `PATCH /profile` | Current UI sends profile fields; recommend `/users/me` for buyer profile and `/seller/me` for seller storefront fields |
+| `GET /auth/me` | Restore the current browser session and CSRF token |
+| `POST /auth/signup` | Accepts UI `name`, `email`, `password`, `role`, optional `storeName` and `location`; public roles are buyer, seller, rider (never admin) |
+| `POST /auth/login` | Accepts email/password; returns `{ "user": ..., "csrf_token": "..." }` and sets the HttpOnly session cookie |
+| `POST /auth/logout` | Requires the session cookie and `X-CSRF-Token`; revokes the server-side session |
+| `POST /auth/password-reset/request` and `/auth/password-reset/confirm` | Reset request returns a generic response; link opens a one-time password form |
+| `POST /auth/verify-email` and `/auth/verify-email/resend` | Signup sends a verification link; resend requires the authenticated session and CSRF token |
+| `GET /products?limit=100` | Bootstrap catalog data; product reads are cursor-paginated. District and category pickers are still static UI data and should be switched to `GET /districts` and `GET /categories` in the next frontend contract pass. |
+| `POST /seller/products` | Requires an active seller membership and CSRF token; uses `category_code`, integer `price_paise`, `media_url`, and server-derived seller identity |
+| `PATCH /users/me`, `PATCH /seller/me` | Authenticated profile routes; seller route requires owner/manager membership |
+| Messaging UI | Preview only and explicitly disabled when the API is connected; add the conversation routes from section 9 before enabling chat |
 
-`API_BASE_URL` is set at static build time and should point to the API origin plus `/api/v1` (for example, `https://api.example.in/api/v1`). The frontend appends the route paths shown above. The backend should confirm the canonical path prefix, CORS/cookie config, and DTO shapes. Until the contract is fixed, treat those calls as stubs; do not build business rules around their current payloads.
+`API_BASE_URL` is set at static build time and should point to the API origin plus `/api/v1` (for example, `https://api.example.in/api/v1`). The frontend appends the route paths shown above. Product creation converts the UI's rupee entry to integer paise, requires an HTTPS media URL, and the API derives seller identity from the authenticated membership. Chat, saved/followed items, orders, district/category pickers, and media uploads remain outside the implemented API contract; do not treat browser-local UI state as durable.
+
+Password reset and email verification use the PostgreSQL email outbox. Run `uv run --no-sync python -m app.workers.email_worker` from `backend/` to deliver queued messages locally; after package installation, use the `product-store-email-worker` entry point. With the local `console` backend, it prints links in the worker log. Production requires a supervised worker process alongside the API, SMTP settings, HTTPS `PUBLIC_APP_URL`, and stable strong `SESSION_SECRET` and `ACCOUNT_TOKEN_SECRET` values. Outbox processing retries up to 10 times and can deliver duplicates if a worker stops after SMTP accepts a message. Password reset responses are generic for unknown addresses. Verification is required before sellers can publish products.
 
 ---
 

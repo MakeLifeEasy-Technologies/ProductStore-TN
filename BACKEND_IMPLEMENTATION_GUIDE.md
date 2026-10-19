@@ -1,6 +1,6 @@
 # Product Store Python Backend Implementation Guide
 
-**Status:** proposed implementation baseline
+**Status:** implementation guide for the local MVP; deployment and unimplemented product domains remain planned work
 **Backend:** Python + FastAPI + PostgreSQL
 **Audience:** backend engineers building the API for the static Product Store UI
 
@@ -49,7 +49,7 @@ The database remains a shared capacity limit. Use connection pooling, short tran
 Keep one deployable API package, domain-oriented modules, and migrations in version control. Names can change, but preserve the boundaries: HTTP route code validates and serializes; services enforce use cases and transaction rules; repositories isolate query composition; models map persistence; schemas define public DTOs.
 
 ```text
-product-store-backend/
+backend/
 ├── pyproject.toml
 ├── uv.lock
 ├── README.md
@@ -191,7 +191,9 @@ Minimum configuration groups:
 - `DATABASE_URL`, pool size/overflow/timeouts, statement timeout
 - session signing or session-store configuration, cookie domain/samesite/secure, CSRF settings
 - allowed frontend origins (explicit list)
-- email/SMS/payment provider credentials only when those integrations are implemented
+- SMTP host, port, credentials, sender address, and public app URL for password reset and email verification; supervise the PostgreSQL email-outbox worker alongside the API
+- stable, strong `ACCOUNT_TOKEN_SECRET` and `SESSION_SECRET` values from the deployment secret store; rotating the account-token secret invalidates outstanding account links
+- SMS/payment provider credentials only when those integrations are implemented
 - object storage bucket, region/endpoint, and credentials only when media uploads are implemented
 
 Fail startup on missing required production settings. Keep a separate local/test configuration and never use a permissive CORS wildcard with credentials.
