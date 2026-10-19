@@ -9,17 +9,17 @@ The Node.js app is prepared as a Render web service named `productstoretn-dev01`
 3. Review the `productstoretn-dev01` web service and create it.
 4. Share the generated `onrender.com` URL for the UI review.
 
-The service uses `PORT` supplied by Render and exposes `/healthz` for its health check. The Blueprint enables a temporary access gate and asks for two credential pairs when you create the service: owner and seller. Choose the usernames and passwords yourself in Render; no credentials are included in this repository. If the service already exists, add the same variables in **Render → Service → Environment** and enter all four credentials before enabling the gate.
+The service uses `PORT` supplied by Render and exposes `/healthz` for its health check. The Blueprint enables a temporary access gate and asks for two credential pairs when you create the service: owner and demo user. Enter the credentials in Render; no credential values are included in this repository. If the service already exists, add the variables in **Render → Service → Environment**.
 
 The gate uses these Render environment variables:
 
 | Variable | Purpose |
 | --- | --- |
 | `PREVIEW_AUTH_ENABLED` | Set to `true` on Render to require credentials |
-| `PREVIEW_OWNER_USERNAME` / `PREVIEW_OWNER_PASSWORD` | Owner's preview access |
-| `PREVIEW_SELLER_USERNAME` / `PREVIEW_SELLER_PASSWORD` | Seller's preview access |
+| `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` | Owner's preview access |
+| `USER_EMAIL` / `USER_PASSWORD` | Demo user's preview access |
 
-Render asks for HTTP Basic Auth in the browser before loading the site. Both pairs currently grant access to the same preview; they do not map to roles inside the app. The app's sign-in and role screens remain demonstrations until the backend is connected. Keep these passwords private and do not commit them. No encryption key is needed for this gate: the credentials are kept in Render's environment settings, and the preview has no server-side database to encrypt. For local development, the `.env.example` setting leaves the gate off by default.
+Render asks for HTTP Basic Auth in the browser before loading the site. Both pairs grant access to the same preview; they do not map to roles inside the app. The app's sign-in and role screens remain demonstrations until the backend is connected. Keep credentials private and do not commit them. `SUPERADMIN_ROLE`, `USER_ROLE`, `AUTH_SECRET`, `USER_STORE_ENCRYPTION_KEY`, and `USER_STORE_PATH` are not used by this UI preview: it has no server-side user database or application-level login. For local development, `.env.example` leaves the gate off by default. The older `PREVIEW_OWNER_*` and `PREVIEW_SELLER_*` names remain supported as local fallbacks.
 
 ## Use `productstoretn.makelifeeasy.co.in`
 

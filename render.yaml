@@ -9,11 +9,11 @@ services:
     envVars:
       - key: PREVIEW_AUTH_ENABLED
         value: "true"
-      - key: PREVIEW_OWNER_USERNAME
+      - key: SUPERADMIN_USERNAME
         sync: false
-      - key: PREVIEW_OWNER_PASSWORD
+      - key: SUPERADMIN_PASSWORD
         sync: false
-      - key: PREVIEW_SELLER_USERNAME
+      - key: USER_EMAIL
         sync: false
-      - key: PREVIEW_SELLER_PASSWORD
+      - key: USER_PASSWORD
         sync: false

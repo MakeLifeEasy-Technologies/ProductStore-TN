@@ -18,8 +18,14 @@ loadEnv();
 const PORT = Number(process.env.PORT || 3000);
 const previewAuthEnabled = process.env.PREVIEW_AUTH_ENABLED === 'true';
 const previewUsers = [
-  { username:process.env.PREVIEW_OWNER_USERNAME, password:process.env.PREVIEW_OWNER_PASSWORD },
-  { username:process.env.PREVIEW_SELLER_USERNAME, password:process.env.PREVIEW_SELLER_PASSWORD },
+  {
+    username:process.env.SUPERADMIN_USERNAME || process.env.PREVIEW_OWNER_USERNAME,
+    password:process.env.SUPERADMIN_PASSWORD || process.env.PREVIEW_OWNER_PASSWORD,
+  },
+  {
+    username:process.env.USER_EMAIL || process.env.PREVIEW_SELLER_USERNAME,
+    password:process.env.USER_PASSWORD || process.env.PREVIEW_SELLER_PASSWORD,
+  },
 ];
 const previewAuthConfigured = previewUsers.every((user) => user.username && user.password);
 const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp' };
