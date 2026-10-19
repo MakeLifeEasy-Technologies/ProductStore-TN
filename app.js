@@ -57,7 +57,7 @@
     return [...userMakers, ...defaultMakers];
   };
   let toastTimer;
-  function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2500); }
+  function toast(message) { const el = $('#toast'); el.textContent = `${message} · UI preview: backend integration is in progress.`; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3800); }
   function avatar(name, color='sage') { return `<span class="seller-avatar ${color}">${escapeHtml((name || 'M').split(/\s+/).slice(0,2).map((part)=>part[0]).join('').toUpperCase())}</span>`; }
   function getMaker(id) { return makerList().find((maker) => maker.id === id) || defaultMakers[0]; }
   function filteredProducts() {
@@ -128,7 +128,7 @@
     if(page==='plans')section.innerHTML=`<div class="dash-hero"><div class="eyebrow">SELLER PLANS · MADE TO GROW WITH YOU</div><h1>Your shop deserves<br>a bigger window.</h1><p>Start free for your neighbourhood, then add the delivery support that fits your next step.</p></div>${plansMarkup()}`;
     if(page==='careers')section.innerHTML=`<div class="dash-hero"><div class="eyebrow">CAREERS · TAMIL NADU</div><h1>Bring local orders<br>closer to home.</h1><p>Join the team delivering orders from neighbourhood makers to their customers.</p></div><div class="career-cards"><article class="career-card"><span>↗</span><h3>Bike delivery partner</h3><p>Deliver local orders on flexible routes across your district.</p><button data-action="career-rider">Apply as a rider ↗</button></article><article class="career-card"><span>✳</span><h3>Packaging associate</h3><p>Prepare city orders for careful pickup and delivery.</p><button data-action="career-packing">Apply for packaging ↗</button></article></div>`;
   }
-  function showModal(content, className='') { $('#modalBody').innerHTML=content; $('#modalBackdrop').classList.remove('hidden'); $('.modal').className=`modal ${className}`; }
+  function showModal(content, className='') { $('#modalBody').innerHTML=`<div class="preview-notice"><b>UI preview</b><span>Backend integration is in progress.</span></div>${content}`; $('#modalBackdrop').classList.remove('hidden'); $('.modal').className=`modal ${className}`; }
   function closeModal() { $('#modalBackdrop').classList.add('hidden'); }
   function authModal(mode='login', presetRole='buyer') {
     const signup=mode==='signup';
@@ -220,6 +220,7 @@
     else if(action==='choose-plan')selectPlan(id);else if(action==='select-district')updateDistrict(id);else if(action==='add-product')addProductModal();else if(action==='add-cart')addCart(id);else if(action==='message-maker')openChat(id);else if(action==='open-chat')openChat(id);else if(action==='edit-profile')editProfileModal();
     else if(action==='logout'){state.user=null;persist();syncUser();renderPage('profile');toast('You’re signed out.');}
     else if(action==='career-rider'||action==='career-packing'){if(!state.user){authModal('signup','rider');return;}showModal(`<div class="modal-kicker">DELIVERY WITH MAKELIFEEASY</div><h2 id="modalTitle">Thanks for raising your hand.</h2><p>Our delivery team will share more about getting started soon.</p><button class="button-dark" data-action="close-modal">Got it <span>↗</span></button>`);}
+    else if(action==='checkout')toast('Checkout is coming soon');
     else if(action==='clear-filters'){state.search='';state.selectedCategory='All';$('#searchInput').value='';renderHomeGrid();}
     else if(action==='close-modal')closeModal();
   }
