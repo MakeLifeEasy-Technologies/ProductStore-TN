@@ -1,6 +1,6 @@
 # Product Store API
 
-FastAPI + PostgreSQL modular monolith for the Product Store. The local MVP includes cookie sessions, Argon2id password hashing, buyer/seller/rider signup, email verification, password recovery, shared auth rate limits, seller application review, district/category seed data, public catalog reads, and seller product creation. Payments, checkout, media uploads, social persistence, messaging, and rider workflows are not implemented yet. See the [implementation guide](../BACKEND_IMPLEMENTATION_GUIDE.md), [API handoff](../ProductStore_Backend_API_Handoff.md), and [production testing guide](../PRODUCTION_TESTING_GUIDE.md).
+FastAPI + PostgreSQL modular monolith for the Product Store. The local MVP includes cookie sessions, Argon2id password hashing, buyer/seller/rider signup, email verification, password recovery, shared auth rate limits, seller application review, district/category seed data, public catalog reads, and seller product creation. Payments, checkout, media uploads, social persistence, messaging, and rider workflows are not implemented yet. See the [implementation guide](../BACKEND_IMPLEMENTATION_GUIDE.md), [API handoff](../ProductStore_Backend_API_Handoff.md), [production testing guide](../PRODUCTION_TESTING_GUIDE.md), and [launch/marketing/reliability guide](../PRODUCT_LAUNCH_MARKETING_RELIABILITY_GUIDE.md).
 
 ## Local development
 
