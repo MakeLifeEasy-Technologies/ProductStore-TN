@@ -1,0 +1,17 @@
+.product-photo video{width:100%;height:100%;object-fit:cover;transition:transform .5s;filter:saturate(.86)}
+.video-indicator{position:absolute;right:9px;bottom:9px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#ffffffdf;color:#4d5f49;font-size:8px;pointer-events:none}
+.top-location{display:none;border:1px solid #e7e9e2;background:#fff;border-radius:5px;align-items:center;gap:8px;padding:7px 9px;color:#718167;font-size:9px;text-align:left}
+.top-location b{font-size:9px;font-weight:600;color:#50554b;flex:1}
+.district-search{display:flex;align-items:center;gap:8px;border:1px solid #e5e8df;background:#fbfcf9;border-radius:5px;padding:0 10px;height:38px;margin:17px 0 11px;color:#819078}
+.district-search>span{font-size:18px}.district-search input{border:0;outline:0;background:transparent;flex:1;min-width:0;font-size:11px;color:#3c4037}
+.district-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:330px;overflow:auto;padding-right:3px}
+.district-option{display:flex;align-items:center;gap:8px;min-width:0;border:1px solid #e9ebe5;background:#fff;border-radius:4px;padding:9px 8px;text-align:left;font-size:10px;color:#55594f}
+.district-option:hover,.district-option.selected{border-color:#aebca4;background:#f3f6f0;color:#435841}
+.district-option small{margin-left:auto;color:#92988b;font-size:7px}
+.district-radio{width:14px;height:14px;border:1px solid #d7dbd1;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-size:8px}
+.district-option.selected .district-radio{background:#61775a;border-color:#61775a}
+.district-count{font-size:8px!important;text-align:right;margin:9px 0 0!important;color:#999c91!important}
+.district-modal{width:min(570px,100%)}
+.category-row{overflow-x:auto;scrollbar-width:none;padding-bottom:3px}.category-row::-webkit-scrollbar{display:none}.category{flex:0 0 126px}
+@media(max-width:900px){.top-location{display:flex;white-space:nowrap;max-width:185px;overflow:hidden}.top-location b{overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:600px){.topbar{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 0;row-gap:7px}.mobile-brand{order:1}.search{order:2}.top-actions{order:3}.top-location{display:flex;order:4;flex:0 0 100%;height:31px}.category{flex:0 0 99px}.district-grid{max-height:min(45vh,350px);gap:5px}.district-option{padding:9px 6px;font-size:9px}.district-modal{max-height:92vh}}
