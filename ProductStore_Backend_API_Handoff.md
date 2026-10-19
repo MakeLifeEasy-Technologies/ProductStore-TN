@@ -5,7 +5,7 @@
 
 The frontend is currently a UI preview. It has shopper, seller, rider, and API-issued admin views; a Tamil Nadu district picker; a local product discovery feed; seller plan cards; image/video product posts; profiles; follows; messages; and a preview bag. Checkout and delivery UI are represented as next-step flows. The frontend currently makes only a few placeholder API calls, listed in [Current frontend integration](#current-frontend-integration).
 
-The existing database reference is [MakeLifeEasy_All_Database_Tables_Detailed.md](./MakeLifeEasy_All_Database_Tables_Detailed.md). Use its UUID IDs, `districts` seed data, paise amounts, and database constraints as the starting point.
+Use the database schema reference supplied by the backend team for UUID IDs, district seed data, paise amounts, and database constraints. This UI branch intentionally does not include database implementation files.
 
 ---
 
@@ -473,7 +473,7 @@ The server response can include a minimal current-user summary only when authent
 | `POST /messages` | Current UI sends `{ "sellerId": "...", "text": "..." }`; recommend conversation endpoints in section 9 |
 | `PATCH /profile` | Current UI sends profile fields; recommend `/users/me` for buyer profile and `/seller/me` for seller storefront fields |
 
-`API_BASE_URL` is injected by the Node app at `/runtime-config.js`. The backend should confirm the canonical path prefix, CORS/cookie config, and DTO shapes. Until the contract is fixed, treat those calls as stubs; do not build business rules around their current payloads.
+`API_BASE_URL` is injected into `/runtime-config.js` by the static build helper from the build environment. The backend should confirm the canonical path prefix, CORS/cookie config, and DTO shapes. Until the contract is fixed, treat those calls as stubs; do not build business rules around their current payloads.
 
 ---
 

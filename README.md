@@ -1,33 +1,17 @@
-# MakeLifeEasy Product Store preview
+# MakeLifeEasy Product Store UI
 
-Responsive, dependency free Node.js app for the Product Store UI. The current server serves the web app and exposes `API_BASE_URL` through `/runtime-config.js`; authentication, marketplace data, chat, and checkout stay in browser preview mode until the backend API is supplied.
+Static, responsive frontend for the Product Store. This branch contains UI assets and API integration hooks; it has no application server, filesystem data store, browser persistence, or password handling.
 
-## Run locally
+## Local preview
+
+Requires Node.js for the static build helper.
 
 ```sh
-npm start
+npm run build:pages
 ```
 
-Open `http://localhost:3000`. To use another port, set `PORT` in `.env.local`.
+Serve the generated `dist` directory with any static web server. Set `API_BASE_URL` in the build environment to configure the backend origin; leave it unset to preview the UI with in-memory sample catalog data. Nothing entered in the UI is saved between page loads.
 
-## Preview behavior
+## Backend integration
 
-- Create shopper, seller, or delivery partner accounts from the account dialog.
-- A seller can add products, choose a preview seller plan, edit their profile, and share image or video URLs.
-- Shoppers can search and filter products, follow makers, save products, message sellers, and add products to a preview bag.
-- Preview state is stored in browser `localStorage`. It is not encrypted or suitable for real customer data. Passwords are hashed for the demo flow; production sign-in and role authorization must be enforced by the API.
-- The four displayed plan prices and commissions are illustrative placeholders pending final business rules.
-
-## Backend handoff
-
-Set `API_BASE_URL` in `.env.local` when the backend is ready. The frontend currently expects these conventional routes; adjust the small `apiRequest` call sites in `app.js` to match the agreed contract:
-
-| Method | Route | Purpose |
-| --- | --- | --- |
-| `POST` | `/auth/signup` | Create an account, including role |
-| `POST` | `/auth/login` | Sign in |
-| `POST` | `/products` | Create seller product/post |
-| `POST` | `/messages` | Send seller message |
-| `PATCH` | `/profile` | Update profile |
-
-The UI recognizes `buyer`, `seller`, `rider`, and API-issued `admin` roles. The API should return a user object with at least `id`, `name`, and `role`; sellers may also include `storeName` and `planId`. Cookie authentication is sent with `credentials: include`, so configure CORS and cookie settings for the local app origin when needed. No backend authorization is implemented in this UI preview.
+See [ProductStore_Backend_API_Handoff.md](./ProductStore_Backend_API_Handoff.md) for the current route expectations, payload notes, and deployment connection details. The frontend API calls are grouped in `app.js`; durable state, authentication, authorization, and media storage belong to the backend.

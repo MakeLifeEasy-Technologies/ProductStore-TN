@@ -4,7 +4,6 @@
   const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
   const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
   const API_BASE_URL = window.MLE_CONFIG?.API_BASE_URL || '';
-  const storageKey = 'mle-product-store-preview-v1';
   const districts = ['Ariyalur','Chengalpattu','Chennai','Coimbatore','Cuddalore','Dharmapuri','Dindigul','Erode','Kallakurichi','Kancheepuram','Kanniyakumari','Karur','Krishnagiri','Madurai','Mayiladuthurai','Nagapattinam','Namakkal','Nilgiris','Perambalur','Pudukkottai','Ramanathapuram','Ranipet','Salem','Sivaganga','Tenkasi','Thanjavur','Theni','Thoothukudi','Tiruchirappalli','Tirunelveli','Tirupathur','Tiruppur','Tiruvallur','Tiruvannamalai','Tiruvarur','Vellore','Viluppuram','Virudhunagar'];
 
   const plans = [
@@ -39,10 +38,9 @@
     { id:'maker-wallflower', name:'Wallflower Studio', type:'Wall art & stickers', place:'Chennai', initials:'WS', color:'terracotta', note:'Make blank walls feel like yours' },
     { id:'maker-frame', name:'Frame by Frame', type:'Tamil cinema fan art', place:'Chennai', initials:'FF', color:'sage', note:'Original fan-made graphic stickers' },
   ];
-  const seed = { user:null, users:[], products:[], following:[], saved:[], cart:[], conversations:[], selectedCategory:'All', search:'', district:'Chennai', roleView:null };
-  let state;
+  const seed = { user:null, products:[], following:[], saved:[], cart:[], conversations:[], selectedCategory:'All', search:'', district:'Chennai', roleView:null };
+  let state = { ...seed };
   let pendingPlanId = null;
-  try { state = { ...seed, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { state = { ...seed }; }
   // Search and category are temporary discovery controls; don't let a stale
   // filter make products appear missing after the browser is reopened.
   state.search = '';
@@ -50,12 +48,10 @@
   state.products = [...(state.products || []), ...defaultProducts.filter((item) => !(state.products || []).some((saved) => saved.id === item.id))];
   const handloomProduct = state.products.find((item) => item.id === 'p5');
   if (handloomProduct) Object.assign(handloomProduct, { name:'Kanchi handloom tote bag', image:'/products/handloom-tote.svg', unit:'1 bag', category:'Handwoven · Kanchipuram', type:'Textiles' });
-  const persist = () => localStorage.setItem(storageKey, JSON.stringify(state));
+  // UI state stays in memory. The API owns all durable user and marketplace data.
+  const persist = () => {};
   const productList = () => state.products;
-  const makerList = () => {
-    const userMakers = state.users.filter((user) => user.role === 'seller').map((user) => ({ id:user.id, name:user.storeName || user.name, type:'Local seller', place:user.location || 'Tamil Nadu', initials:(user.storeName || user.name).split(/\s+/).slice(0,2).map((part) => part[0]).join('').toUpperCase(), color:'sage', note:user.bio || 'Made with care, close to home' }));
-    return [...userMakers, ...defaultMakers];
-  };
+  const makerList = () => defaultMakers;
   let toastTimer;
   function toast(message) { const el = $('#toast'); el.textContent = `${message} · UI preview: backend integration is in progress.`; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3800); }
   function avatar(name, color='sage') { return `<span class="seller-avatar ${color}">${escapeHtml((name || 'M').split(/\s+/).slice(0,2).map((part)=>part[0]).join('').toUpperCase())}</span>`; }
@@ -156,22 +152,14 @@
   async function submitAuth(form) {
     const values=Object.fromEntries(new FormData(form)); const signup=form.dataset.mode==='signup';
     if(values.password.length<8){toast('Use a password with at least 8 characters.');return;}
-    if(API_BASE_URL){const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)});if(apiUser){state.user=apiUser.user||apiUser;closeModal();persist();syncUser();renderPage('profile');toast(`Welcome${state.user.name?`, ${state.user.name}`:''}!`);return;}}
-    if(!signup){const passwordHash=await previewPasswordHash(values.password);const user=state.users.find((item)=>item.email.toLowerCase()===String(values.email).toLowerCase()&&item.passwordHash===passwordHash);if(!user){toast('We couldn’t find an account with those details. Try again or create an account.');return;}const {passwordHash:discarded,...safeUser}=user;state.user={...safeUser};}
-    else {
-      if(state.users.some((item)=>item.email.toLowerCase()===String(values.email).toLowerCase())){toast('That email already has an account. Sign in instead.');return;}
-      const role=values.role||'buyer';const user={id:`preview-${cryptoId()}`,name:String(values.name||'').trim(),email:String(values.email||'').trim(),role,location:String(values.location||'Tamil Nadu').trim(),bio:'',...(role==='seller'?{storeName:String(values.storeName||values.name).trim(),planId:pendingPlanId||'local-free'}:{})};
-      state.users.push({...user,passwordHash:await previewPasswordHash(values.password)});state.user=user;
-      pendingPlanId=null;
-    }
+    if(!API_BASE_URL){toast('Connect the backend API to enable sign in and account creation.');return;}
+    const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)});
+    if(!apiUser)return;
+    state.user=apiUser.user||apiUser;
+    pendingPlanId=null;
     persist();closeModal();syncUser();renderPage('profile');toast(`Welcome${state.user.name?`, ${state.user.name}`:''}!`);
   }
-  function cryptoId() { return Math.random().toString(36).slice(2,10); }
-  async function previewPasswordHash(password) {
-    const bytes = new TextEncoder().encode(String(password));
-    const digest = await window.crypto.subtle.digest('SHA-256', bytes);
-    return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
-  }
+  function randomId() { return Math.random().toString(36).slice(2,10); }
   function syncUser() {
     const user=state.user;$('#topAvatar').textContent=user?(user.name||user.storeName||'Y').slice(0,1).toUpperCase():'G';
     $('#accountButton').title=user?`${user.name} · ${user.role}`:'Sign in or create an account';
@@ -202,7 +190,7 @@
   function submitProduct(form) {
     const values=Object.fromEntries(new FormData(form));const user=state.user;
     const categoryPrefix={Food:'Small batch',Textiles:'Handmade',Fresh:'Fresh today',Bike:'Ride-ready',Beauty:'Beauty essentials','Wall art':'Creative wall art','Fan art':'Tamil cinema fan art'};
-    const product={id:`product-${cryptoId()}`,sellerId:user.id,seller:user.storeName||user.name,name:String(values.name).trim(),price:Number(values.price),unit:String(values.unit||'1 piece'),type:values.type,mediaType:values.mediaType,category:`${categoryPrefix[values.type]||'Made by hand'} · ${user.location||'Tamil Nadu'}`,image:values.image,description:String(values.description||''),createdAt:new Date().toISOString(),rating:'New'};
+    const product={id:`product-${randomId()}`,sellerId:user.id,seller:user.storeName||user.name,name:String(values.name).trim(),price:Number(values.price),unit:String(values.unit||'1 piece'),type:values.type,mediaType:values.mediaType,category:`${categoryPrefix[values.type]||'Made by hand'} · ${user.location||'Tamil Nadu'}`,image:values.image,description:String(values.description||''),createdAt:new Date().toISOString(),rating:'New'};
     if(API_BASE_URL)apiRequest('/products',{method:'POST',body:JSON.stringify(product)}).then((result)=>{if(result?.product)product.id=result.product.id||product.id;});
     state.products.unshift(product);persist();closeModal();renderPage('profile');toast('Your product is now on your storefront.');
   }
