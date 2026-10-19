@@ -1,4 +1,5 @@
 const http = require('node:http');
+const { timingSafeEqual } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -15,13 +16,47 @@ function loadEnv() {
 }
 loadEnv();
 const PORT = Number(process.env.PORT || 3000);
+const previewAuthEnabled = process.env.PREVIEW_AUTH_ENABLED === 'true';
+const previewUsers = [
+  { username:process.env.PREVIEW_OWNER_USERNAME, password:process.env.PREVIEW_OWNER_PASSWORD },
+  { username:process.env.PREVIEW_SELLER_USERNAME, password:process.env.PREVIEW_SELLER_PASSWORD },
+];
+const previewAuthConfigured = previewUsers.every((user) => user.username && user.password);
 const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp' };
+
+function safeEqual(left, right) {
+  const leftBuffer = Buffer.from(String(left));
+  const rightBuffer = Buffer.from(String(right));
+  return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+function hasValidPreviewCredentials(req) {
+  const match = req.headers.authorization?.match(/^Basic\s+(.+)$/i);
+  if (!match) return false;
+  let credentials;
+  try { credentials = Buffer.from(match[1], 'base64').toString('utf8'); } catch { return false; }
+  const separator = credentials.indexOf(':');
+  if (separator < 0) return false;
+  const username = credentials.slice(0, separator);
+  const password = credentials.slice(separator + 1);
+  return previewUsers.some((user) => safeEqual(username, user.username) && safeEqual(password, user.password));
+}
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store' });
     res.end('{"ok":true}');
+    return;
+  }
+  if (previewAuthEnabled && !previewAuthConfigured) {
+    res.writeHead(503, { 'content-type':'text/plain; charset=utf-8', 'cache-control':'no-store' });
+    res.end('Preview access is not configured.');
+    return;
+  }
+  if (previewAuthEnabled && !hasValidPreviewCredentials(req)) {
+    res.writeHead(401, { 'www-authenticate':'Basic realm="MakeLifeEasy UI Preview", charset="UTF-8"', 'content-type':'text/plain; charset=utf-8', 'cache-control':'no-store' });
+    res.end('Sign in to view this preview.');
     return;
   }
   if (url.pathname === '/runtime-config.js') {

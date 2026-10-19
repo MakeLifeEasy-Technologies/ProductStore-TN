@@ -6,3 +6,14 @@ services:
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
+    envVars:
+      - key: PREVIEW_AUTH_ENABLED
+        value: "true"
+      - key: PREVIEW_OWNER_USERNAME
+        sync: false
+      - key: PREVIEW_OWNER_PASSWORD
+        sync: false
+      - key: PREVIEW_SELLER_USERNAME
+        sync: false
+      - key: PREVIEW_SELLER_PASSWORD
+        sync: false
