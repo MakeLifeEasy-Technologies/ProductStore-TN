@@ -1,7 +1,9 @@
 # MakeLifeEasy Product Store — Backend API Handoff
 
-**Audience:** Python / FastAPI backend team  
-**Purpose:** agree the API contract for the Node.js served Product Store frontend. This is a proposal for review, not a claim that the routes or business rules already exist.
+**Audience:** Python backend team
+**Purpose:** define the proposed API contract for the static Product Store frontend. This is a proposal for implementation and review, not a claim that routes or business rules already exist.
+
+For the Python service architecture, local PostgreSQL workflow, repository layout, VM deployment, scaling plan, and ordered implementation checklist, see [BACKEND_IMPLEMENTATION_GUIDE.md](./BACKEND_IMPLEMENTATION_GUIDE.md).
 
 The frontend is currently a UI preview. It has shopper, seller, rider, and API-issued admin views; a Tamil Nadu district picker; a local product discovery feed; seller plan cards; image/video product posts; profiles; follows; messages; and a preview bag. Checkout and delivery UI are represented as next-step flows. The frontend currently makes only a few placeholder API calls, listed in [Current frontend integration](#current-frontend-integration).
 
@@ -64,7 +66,7 @@ Suggested status codes: `200` read/update, `201` created, `204` deleted/logout w
 
 ### Seller team roles
 
-Use the existing `seller_members.role` values: `owner`, `manager`, `catalog`, `fulfillment`, `finance`. Define permissions server-side. A seller member can access only the seller IDs to which they belong. The UI may hide controls, but API authorization is authoritative on every request.
+Define `seller_members.role` values as `owner`, `manager`, `catalog`, `fulfillment`, and `finance`. Define permissions server-side. A seller member can access only the seller IDs to which they belong. The UI may hide controls, but API authorization is authoritative on every request.
 
 ### Minimum policy matrix
 
@@ -136,13 +138,13 @@ For inactive, suspended, or pending accounts, return explicit states and enforce
 }
 ```
 
-For cookies: set `HttpOnly`, `Secure` in HTTPS, appropriate `SameSite`, expiration, and rotation/revocation. Configure credentialed CORS for the exact Node app origins; do not combine credentialed CORS with wildcard origins. Add CSRF protection to state-changing cookie-authenticated endpoints. Never return password hashes, reset tokens, OTP secrets, or internal verification documents from `/auth/me`.
+For cookies: set `HttpOnly`, `Secure` in HTTPS, appropriate `SameSite`, expiration, and rotation/revocation. Configure credentialed CORS for the exact static frontend origins; do not combine credentialed CORS with wildcard origins. Add CSRF protection to state-changing cookie-authenticated endpoints. Never return password hashes, reset tokens, OTP secrets, or internal verification documents from `/auth/me`.
 
 ---
 
 ## 5. Districts, city selection, and delivery availability
 
-The UI now presents all 38 Tamil Nadu districts. The database reference already defines and seeds them in `districts`; make that table the single source of truth.
+The UI presents all 38 Tamil Nadu districts. The backend should define and seed a `districts` table; make it the single source of truth.
 
 | Method | Endpoint | Access | Use |
 | --- | --- | --- | --- |
@@ -207,7 +209,7 @@ Suggested product item:
 }
 ```
 
-The existing schema covers `products`, `product_variants`, `product_images`, `categories`, and `reviews`, but it does **not** define creator-style social posts, follows, likes, comments, or direct messages. See [schema gaps](#12-schema-gaps-to-review).
+The initial schema should cover `products`, `product_variants`, `product_images`, `categories`, and `reviews`. It must also account for creator-style social posts, follows, likes, comments, and direct messages if those features are in scope. See [schema gaps](#12-schema-gaps-to-review).
 
 ---
 
@@ -339,7 +341,7 @@ Only conversation participants may read/send. Add user blocking/reporting, rate 
 
 ## 10. Cart, checkout, orders, payments, refunds, reviews
 
-The current preview bag is browser-local and does not check out. These routes make it a real cart and order flow.
+The current UI bag is held in memory only and does not check out. These routes define the eventual persistent cart and order flow.
 
 | Method | Endpoint | Access | Use |
 | --- | --- | --- | --- |
@@ -357,7 +359,7 @@ The current preview bag is browser-local and does not check out. These routes ma
 | `POST` | `/orders/{order_id}/refund-requests` | Buyer | Request return/refund where eligible |
 | `POST` | `/products/{product_id}/reviews` | Buyer with delivered order item | Verified review |
 
-Order creation must recalculate all totals on the server, reserve inventory transactionally, snapshot prices/address, enforce one idempotent result per key, and create delivery records as appropriate. Never treat a client quote or payment success screen as proof of payment. The existing schema has `carts`, `cart_items`, `orders`, `order_items`, `payments`, `shipments`, `refunds`, `coupons`, and `idempotency_keys` to support most of this flow.
+Order creation must recalculate all totals on the server, reserve inventory transactionally, snapshot prices/address, enforce one idempotent result per key, and create delivery records as appropriate. Never treat a client quote or payment success screen as proof of payment. Design tables for `carts`, `cart_items`, `orders`, `order_items`, `payments`, `shipments`, `refunds`, `coupons`, and `idempotency_keys` before implementing this flow.
 
 ---
 
@@ -415,13 +417,13 @@ These are role-protected and should be implemented only as operational needs are
 | `GET` | `/admin/reports/summary` | Aggregated operations metrics |
 | `GET` | `/admin/audit-logs` | Audit trail; restrict and redact sensitive fields |
 
-Use the existing `audit_logs` for sensitive/admin changes, membership and role changes, seller/rider status, plan/commission changes, refunds, and manual inventory adjustments. Keep sensitive access reviewable.
+Add an `audit_logs` model for sensitive/admin changes, membership and role changes, seller/rider status, plan/commission changes, refunds, and manual inventory adjustments. Keep sensitive access reviewable.
 
 ---
 
 ## 13. Schema gaps to review
 
-The database reference is strong for users, addresses, seller teams, catalog, inventory, cart/orders/payments, reviews, payouts, audit/idempotency, districts, and delivery. The UI also requires social features that are not represented in the listed tables.
+The schema needs to cover users, addresses, seller teams, catalog, inventory, cart/orders/payments, reviews, payouts, audit/idempotency, districts, and delivery. The UI also requires social features; include those only after defining their scope and privacy rules.
 
 | Gap | Proposed model/API support |
 | --- | --- |
@@ -435,7 +437,7 @@ The database reference is strong for users, addresses, seller teams, catalog, in
 | Shopping district preference | Add `users.shopping_district_id` or a `user_preferences` table referencing `districts`. Could alternatively store in client only, but server persistence is needed across devices. |
 | Media asset lifecycle | Add `media_assets` with owner, storage key, content type, size, kind, processing/moderation state, thumbnail, and references/cleanup lifecycle. Existing `product_images` may point to `object_key`; videos and social post media need broader support. |
 | Rider application/profile | `delivery_partners` has status, vehicle/mode, and home district; confirm fields for identity/onboarding documents, contact, emergency contact, verification metadata, and retention policy. Store private documents separately with strict access controls. |
-| City normalization | The schema has `delivery_locations.city` as text and districts as normalized rows. Decide if distinct city/area/postal-code search needs separate tables or address-level city text is enough. |
+| City normalization | If `delivery_locations.city` is stored as text while districts are normalized, decide whether city/area/postal-code search needs separate tables or whether address-level city text is enough. |
 
 Please call out if you prefer to defer follows, saved items, chat, media posts, plans, or rider onboarding from the first API milestone.
 
@@ -473,7 +475,7 @@ The server response can include a minimal current-user summary only when authent
 | `POST /messages` | Current UI sends `{ "sellerId": "...", "text": "..." }`; recommend conversation endpoints in section 9 |
 | `PATCH /profile` | Current UI sends profile fields; recommend `/users/me` for buyer profile and `/seller/me` for seller storefront fields |
 
-`API_BASE_URL` is injected into `/runtime-config.js` by the static build helper from the build environment. The backend should confirm the canonical path prefix, CORS/cookie config, and DTO shapes. Until the contract is fixed, treat those calls as stubs; do not build business rules around their current payloads.
+`API_BASE_URL` is set at static build time and should point to the API origin plus `/api/v1` (for example, `https://api.example.in/api/v1`). The frontend appends the route paths shown above. The backend should confirm the canonical path prefix, CORS/cookie config, and DTO shapes. Until the contract is fixed, treat those calls as stubs; do not build business rules around their current payloads.
 
 ---
 

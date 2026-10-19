@@ -14,4 +14,4 @@ Serve the generated `dist` directory with any static web server. Set `API_BASE_U
 
 ## Backend integration
 
-See [ProductStore_Backend_API_Handoff.md](./ProductStore_Backend_API_Handoff.md) for the current route expectations, payload notes, and deployment connection details. The frontend API calls are grouped in `app.js`; durable state, authentication, authorization, and media storage belong to the backend.
+See [ProductStore_Backend_API_Handoff.md](./ProductStore_Backend_API_Handoff.md) for the route expectations and payload notes, and [BACKEND_IMPLEMENTATION_GUIDE.md](./BACKEND_IMPLEMENTATION_GUIDE.md) for the Python/PostgreSQL project structure, local workflow, VM deployment, scalability guidance, and implementation steps. The frontend API calls are grouped in `app.js`; durable state, authentication, authorization, and media storage belong to the backend.
