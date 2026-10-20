@@ -17,3 +17,30 @@
 .category-row{overflow-x:auto;scrollbar-width:none;padding-bottom:3px}.category-row::-webkit-scrollbar{display:none}.category{flex:0 0 126px}
 @media(max-width:900px){.top-location{display:flex;white-space:nowrap;max-width:185px;overflow:hidden}.top-location b{overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:600px){.topbar{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 0;row-gap:7px}.mobile-brand{order:1}.search{order:2}.top-actions{order:3}.top-location{display:flex;order:4;flex:0 0 100%;height:31px}.preview-banner{order:5;flex-basis:100%}.preview-banner small{display:none}.category{flex:0 0 99px}.district-grid{max-height:min(45vh,350px);gap:5px}.district-option{padding:9px 6px;font-size:9px}.district-modal{max-height:92vh}}
+.category-filters{display:flex;gap:8px;min-width:0}
+.category{flex:0 0 126px}
+.category small{display:none}
+.hero-empty-art{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(145deg,#e6e9df,#f4f1e8 72%);text-align:center}
+.hero-art-kicker{position:absolute;top:24px;left:26px;font-size:8px;font-weight:700;letter-spacing:1.5px;color:#687b5f}
+.hero-art-mark{width:110px;height:96px;position:relative;margin:0 auto 12px}
+.hero-art-mark:before,.hero-art-mark:after{content:"";position:absolute;left:50%;top:50%;width:78px;height:78px;border:1px solid #c4cdbb;border-radius:50%;transform:translate(-50%,-50%)}
+.hero-art-mark:after{width:55px;height:55px;border-color:#d0d7c9}
+.hero-art-mark span{position:absolute;z-index:1;left:50%;bottom:15px;width:21px;height:43px;border:1px solid #74876c;border-radius:100% 100% 2px 100%;transform:translateX(-50%) rotate(8deg);background:#e9ede4}
+.hero-art-mark span:nth-child(2){left:37%;bottom:12px;height:31px;transform:translateX(-50%) rotate(-28deg)}
+.hero-art-mark span:nth-child(3){left:63%;bottom:12px;height:31px;transform:translateX(-50%) rotate(28deg)}
+.hero-empty-art>strong{font:26px/1.05 Georgia,"Times New Roman",serif;color:#354a36;font-weight:400}
+.hero-art-caption{margin-top:8px;font-size:9px;color:#7b8075}
+.hero-seller-link{margin-top:14px;border:0;border-bottom:1px solid #aab5a2;background:transparent;color:#435a40;font-size:9px;font-weight:700;padding:5px 0}
+.hero-seller-link b{padding-left:10px}
+.hero-empty-art.hidden{display:none}
+.hero-stamp{z-index:2}
+.hero-caption{z-index:2}
+.catalog-empty .category-row,.catalog-empty .feed-aside,.catalog-empty .story-banner{display:none}
+.catalog-empty .feed-layout{display:block}
+.catalog-empty .product-grid{display:block}
+.catalog-empty .product-empty{max-width:760px;margin:0 auto;padding:30px 32px;border:1px solid #e7e9e2;border-radius:8px;background:#fff;text-align:left;box-shadow:0 8px 28px #29332108}
+.catalog-empty .product-empty>span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#eef2eb;color:#61775a;font-size:16px}
+.catalog-empty .product-empty h2{margin:14px 0 6px;font:24px/1.2 Georgia,"Times New Roman",serif;color:#30382d}
+.catalog-empty .product-empty p{max-width:520px;margin:0;color:#777d72;font-size:12px;line-height:1.7}
+.catalog-empty .product-empty .button-dark{margin-top:18px}
+@media(max-width:600px){.category-filters{gap:6px}.category{flex-basis:105px}.catalog-empty .product-empty{padding:23px 19px}.hero-art-kicker{top:17px;left:17px}.hero-empty-art>strong{font-size:23px}}

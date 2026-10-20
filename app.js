@@ -9,7 +9,21 @@
   const GOOGLE_ONLY_AUTH = window.MLE_CONFIG?.AUTH_MODE === 'google-only';
   let csrfToken = null;
   let googleScriptPromise = null;
-  const districts = ['Ariyalur','Chengalpattu','Chennai','Coimbatore','Cuddalore','Dharmapuri','Dindigul','Erode','Kallakurichi','Kancheepuram','Kanniyakumari','Karur','Krishnagiri','Madurai','Mayiladuthurai','Nagapattinam','Namakkal','Nilgiris','Perambalur','Pudukkottai','Ramanathapuram','Ranipet','Salem','Sivaganga','Tenkasi','Thanjavur','Theni','Thoothukudi','Tiruchirappalli','Tirunelveli','Tirupathur','Tiruppur','Tiruvallur','Tiruvannamalai','Tiruvarur','Vellore','Viluppuram','Virudhunagar'];
+  let categories = [];
+  const categoryIcons = { food:'◒', textiles:'▧', home:'⌂', fresh:'❋', bike:'↗', beauty:'✿', 'wall-art':'▤', 'fan-art':'★' };
+  const categoryCodeByType = { Food:'food', Textiles:'textiles', Home:'home', Fresh:'fresh', Bike:'bike', Beauty:'beauty', 'Wall art':'wall-art', 'Fan art':'fan-art' };
+  const previewCategories = [
+    { code:'food', name:'Food & pantry' },
+    { code:'textiles', name:'Wear & weave' },
+    { code:'home', name:'Home & living' },
+    { code:'fresh', name:'Fresh picks' },
+    { code:'bike', name:'Bike & ride' },
+    { code:'beauty', name:'Beauty & care' },
+    { code:'wall-art', name:'Wall stickers' },
+    { code:'fan-art', name:'Fan stickers' },
+  ];
+  const previewDistricts = ['Ariyalur','Chengalpattu','Chennai','Coimbatore','Cuddalore','Dharmapuri','Dindigul','Erode','Kallakurichi','Kancheepuram','Kanniyakumari','Karur','Krishnagiri','Madurai','Mayiladuthurai','Nagapattinam','Namakkal','Nilgiris','Perambalur','Pudukkottai','Ramanathapuram','Ranipet','Salem','Sivaganga','Tenkasi','Thanjavur','Theni','Thoothukudi','Tiruchirappalli','Tirunelveli','Tirupathur','Tiruppur','Tiruvallur','Tiruvannamalai','Tiruvarur','Vellore','Viluppuram','Virudhunagar'];
+  let districts = PREVIEW_MODE ? previewDistricts : [];
 
   const plans = [
     { id:'local-free', name:'Local', label:'FREE TO START', range:'Up to 5 km', fee:'₹0 / month', cut:'5% per order', detail:'Self delivery within your neighborhood', icon:'⌂', color:'mint', features:['List your products and set your own prices','Reach nearby shoppers within 5 km','You handle packing and delivery'] },
@@ -45,6 +59,7 @@
   ];
   const seed = { user:null, products:[], following:[], saved:[], cart:[], conversations:[], selectedCategory:'All', search:'', district:'Chennai', roleView:null };
   let state = { ...seed };
+  if(PREVIEW_MODE)categories=previewCategories;
   let pendingPlanId = null;
   // Search and category are temporary discovery controls; don't let a stale
   // filter make products appear missing after the browser is reopened.
@@ -74,7 +89,13 @@
   function getMaker(id) { return makerList().find((maker) => maker.id === id) || { id, name: 'Local maker', place: 'Tamil Nadu', type: 'Local maker', color: 'sage', note: '' }; }
   function filteredProducts() {
     const query = state.search.trim().toLowerCase();
-    return productList().filter((product) => (state.selectedCategory === 'All' || product.type === state.selectedCategory) && (!query || `${product.name} ${product.seller} ${product.category}`.toLowerCase().includes(query)));
+    return productList().filter((product) => (state.selectedCategory === 'All' || (product.categoryCode || categoryCodeByType[product.type]) === state.selectedCategory) && (!query || `${product.name} ${product.seller} ${product.category}`.toLowerCase().includes(query)));
+  }
+  function renderCategories() {
+    const row=$('#categoryRow');
+    const available=categories.filter((category)=>PREVIEW_MODE||state.products.some((product)=>product.categoryCode===category.code));
+    row.classList.toggle('hidden',!available.length||(!PREVIEW_MODE&&!state.products.length));
+    $('#categoryFilters').innerHTML=[{code:'All',name:'Everything'},...available].map((category)=>`<button class="category ${state.selectedCategory===category.code?'active':''}" data-action="category" data-category="${escapeHtml(category.code)}"><span class="cat-symbol">${category.code==='All'?'✳':categoryIcons[category.code]||'✳'}</span><span>${escapeHtml(category.name)}</span></button>`).join('');
   }
   function productCard(product) {
     const maker = getMaker(product.sellerId);
@@ -83,9 +104,30 @@
   }
   function renderHomeGrid() {
     const products = filteredProducts();
-    $('#productGrid').innerHTML = products.length ? products.map(productCard).join('') : `<div class="empty-state product-empty"><span>⌕</span><h2>${PREVIEW_MODE ? 'No local finds just yet.' : 'New local finds are on the way.'}</h2><p>${PREVIEW_MODE ? 'Try another search or category. The good stuff is still out there.' : 'Products from approved Tamil Nadu sellers will appear here.'}</p>${state.search||state.selectedCategory!=='All'?'<button class="button-dark" data-action="clear-filters">Clear filters <span>↗</span></button>':''}</div>`;
+    $('#productGrid').innerHTML = products.length ? products.map(productCard).join('') : `<div class="empty-state product-empty"><span>${state.search||state.selectedCategory!=='All'?'⌕':'✳'}</span><h2>${state.search||state.selectedCategory!=='All'?'No matching products yet.':PREVIEW_MODE?'No local finds just yet.':'The local marketplace is getting started.'}</h2><p>${state.search||state.selectedCategory!=='All'?'Try a different search or category.':PREVIEW_MODE?'Try another search or category. The good stuff is still out there.':'Approved seller products will appear here as they are published. Be among the first to bring your shop online.'}</p>${state.search||state.selectedCategory!=='All'?'<button class="button-dark" data-action="clear-filters">Clear filters <span>↗</span></button>':!PREVIEW_MODE?'<button class="button-dark" data-action="auth-seller">Open a seller account <span>↗</span></button>':''}</div>`;
+    const hasCatalog=PREVIEW_MODE||state.products.length>0;
+    document.body.classList.toggle('catalog-empty',!hasCatalog);
+    $('.feed-section .eyebrow').innerHTML=hasCatalog?'THE LOCAL EDIT <span class="heading-line"></span>':'MARKETPLACE <span class="heading-line"></span>';
+    $('.feed-section h2').innerHTML=hasCatalog?'A good place to <em>begin.</em>':'A new home for <em>local finds.</em>';
+    $('#viewAll').classList.toggle('hidden',!hasCatalog);
+    const featured=state.products.find((product)=>product.image&&product.mediaType!=='video');
+    const heroImage=$('#heroImage');
+    const heroCaption=$('#heroCaption');
+    $('#heroEmptyArt').classList.toggle('hidden',hasCatalog);
+    if(featured){
+      heroImage.src=featured.image;
+      heroImage.alt=featured.name;
+      heroImage.classList.remove('hidden');
+      $('#heroProductName').textContent=featured.name;
+      $('#heroSellerName').textContent=featured.seller;
+      heroCaption.classList.remove('hidden');
+    }else{
+      heroImage.removeAttribute('src');
+      heroImage.classList.add('hidden');
+      heroCaption.classList.add('hidden');
+    }
     renderMakers();
-    $$('.category').forEach((button) => button.classList.toggle('active', button.dataset.category === state.selectedCategory));
+    renderCategories();
   }
   function renderMakers() {
     const makers=makerList().slice(0,4);
@@ -96,11 +138,12 @@
     return `<div class="eyebrow plain">GROW AT YOUR OWN PACE</div><h2 id="modalTitle">A little room to grow.</h2><p>Start close to home, then choose the delivery and fulfilment support that fits your next step.</p><div class="plan-grid">${plans.map((plan) => `<article class="plan-card ${plan.id==='citywide'?'featured':''}"><span class="plan-icon">${plan.icon}</span><span class="plan-label">${plan.label}</span><h3>${plan.name}</h3><span class="plan-range">${plan.range}</span><strong>${plan.fee}</strong><p>${plan.detail}</p><div class="plan-cut">${plan.cut}</div><button data-action="choose-plan" data-id="${plan.id}">${state.user?.role==='seller' && state.user.planId===plan.id?'Your current plan':state.user?.role==='seller'?'Choose this plan':'Start with this plan'} ↗</button></article>`).join('')}</div>`;
   }
   function openDistrictPicker() {
-    showModal(`<div class="modal-kicker">SHOPPING IN TAMIL NADU</div><h2 id="modalTitle">Choose your district.</h2><p>We’ll use this to bring nearby makers and local delivery options closer to you.</p><label class="district-search"><span>⌕</span><input id="districtSearch" type="search" placeholder="Search all 38 districts" autocomplete="off"></label><div class="district-grid" id="districtGrid">${districts.map((district)=>`<button type="button" class="district-option ${state.district===district?'selected':''}" data-action="select-district" data-id="${escapeHtml(district)}"><span class="district-radio">${state.district===district?'✓':''}</span><span>${escapeHtml(district)}</span>${district==='Chennai'?'<small>Capital</small>':''}</button>`).join('')}</div><p class="district-count" id="districtCount">38 districts in Tamil Nadu</p>`,'district-modal');
+    if(!districts.length){toast('Districts are still loading. Please try again.');return;}
+    showModal(`<div class="modal-kicker">SHOPPING IN TAMIL NADU</div><h2 id="modalTitle">Choose your district.</h2><p>We’ll use this to bring nearby makers and local delivery options closer to you.</p><label class="district-search"><span>⌕</span><input id="districtSearch" type="search" placeholder="Search districts" autocomplete="off"></label><div class="district-grid" id="districtGrid">${districts.map((district)=>`<button type="button" class="district-option ${state.district===district?'selected':''}" data-action="select-district" data-id="${escapeHtml(district)}"><span class="district-radio">${state.district===district?'✓':''}</span><span>${escapeHtml(district)}</span></button>`).join('')}</div><p class="district-count" id="districtCount">${districts.length} districts in Tamil Nadu</p>`,'district-modal');
     $('#districtSearch').addEventListener('input',(event)=>{
       const query=event.target.value.trim().toLowerCase();let visible=0;
       $$('.district-option').forEach((option)=>{const match=option.dataset.id.toLowerCase().includes(query);option.classList.toggle('hidden',!match);if(match)visible++;});
-      $('#districtCount').textContent=query?`${visible} matching district${visible===1?'':'s'}`:'38 districts in Tamil Nadu';
+      $('#districtCount').textContent=query?`${visible} matching district${visible===1?'':'s'}`:`${districts.length} districts in Tamil Nadu`;
     });
     $('#districtSearch').focus();
   }
@@ -237,7 +280,7 @@
   }
   function adaptApiProduct(item) {
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
-    return {id:item.id,sellerId:item.seller.id,seller:item.seller.display_name,name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likes:0};
+    return {id:item.id,sellerId:item.seller.id,seller:item.seller.display_name,name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likes:0};
   }
   async function processAccountLink() {
     if(!API_BASE_URL)return;
@@ -253,6 +296,14 @@
     showServiceNotice('Connecting to marketplace services…');
     const session=await apiRequest('/auth/me',{}, {silent:true});
     if(session?.user){state.user=adaptApiUser(session.user);syncUser();}
+    const districtList=await apiRequest('/districts');
+    if(Array.isArray(districtList)){
+      districts=districtList.filter((district)=>district.is_active).map((district)=>district.name_en);
+      if(!districts.includes(state.district)&&districts.length)state.district=districts[0];
+      syncLocation();
+    }
+    const categoryList=await apiRequest('/categories');
+    if(Array.isArray(categoryList))categories=categoryList.filter((category)=>category.is_active);
     const catalog=await apiRequest('/products?limit=100');
     if(!catalog){showServiceNotice('Marketplace services are temporarily unavailable.');return;}
     if(!Array.isArray(catalog.items)){showServiceNotice('The product catalog is temporarily unavailable.');return;}
@@ -318,7 +369,7 @@
     if(API_BASE_URL&&user.sellerStatus!=='active'){toast('Your seller application must be approved before publishing products.');return;}
     let product={id:`product-${randomId()}`,sellerId:user.id,seller:user.storeName||user.name,name:String(values.name).trim(),price:Number(values.price),unit:String(values.unit||'1 piece'),type:values.type,mediaType:values.mediaType,category:`${categoryPrefix[values.type]||'Made by hand'} · ${user.location||'Tamil Nadu'}`,image:values.image,description:String(values.description||''),createdAt:new Date().toISOString(),rating:'New'};
     if(API_BASE_URL){
-      const categoryCode={'Wall art':'wall-art','Fan art':'fan-art'}[values.type]||String(values.type).toLowerCase();
+        const categoryCode={'Wall art':'wall-art','Fan art':'fan-art'}[values.type]||String(values.type).toLowerCase();
       const result=await apiRequest('/seller/products',{method:'POST',body:JSON.stringify({name:product.name,description:product.description,category_code:categoryCode,price_paise:Math.round(Number(values.price)*100),unit_label:product.unit,available_quantity:1,media_url:values.image,media_type:values.mediaType})});
       if(!result)return;
       product=adaptApiProduct(result);
@@ -333,7 +384,8 @@
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
-    if(action==='save'){event.stopPropagation();toggleSaved(id);} else if(action==='follow')toggleFollow(id);
+    if(action==='category'){state.selectedCategory=button.dataset.category;renderHomeGrid();}
+    else if(action==='save'){event.stopPropagation();toggleSaved(id);} else if(action==='follow')toggleFollow(id);
     else if(action==='product')productDetails(id);
     else if(action==='auth-login')authModal('login'); else if(action==='auth-signup')authModal('signup'); else if(action==='auth-seller')authModal('signup','seller'); else if(action==='auth-mode')authModal(button.dataset.mode,($('#authForm')||$('#googleAuthForm'))?.querySelector('[name=role]')?.value||'buyer'); else if(action==='forgot-password')forgotPasswordModal(); else if(action==='resend-verification'){apiRequest('/auth/verify-email/resend',{method:'POST',body:'{}'}).then((result)=>{if(result)toast(result.message);});}
     else if(action==='choose-plan')selectPlan(id);else if(action==='select-district')updateDistrict(id);else if(action==='add-product')addProductModal();else if(action==='add-cart')addCart(id);else if(action==='message-maker')openChat(id);else if(action==='open-chat')openChat(id);else if(action==='edit-profile')editProfileModal();
@@ -371,8 +423,16 @@
     }
   },true);
   $$('.nav-link,[data-page]').forEach((button)=>button.addEventListener('click',()=>{if(button.dataset.page)renderPage(button.dataset.page);}));
-  if(!PREVIEW_MODE)document.querySelector('.plans-preview')?.remove();
-  $$('.category').forEach((button)=>button.addEventListener('click',()=>{state.selectedCategory=button.dataset.category;renderHomeGrid();}));
+  if(!PREVIEW_MODE){
+    document.querySelector('.plans-preview')?.remove();
+    for(const page of ['following','messages','saved','plans','careers']){
+      $$(`[data-page="${page}"]`).forEach((link)=>link.remove());
+    }
+    $('.side-rule')?.remove();
+    $('.side-section-head')?.remove();
+    $('#topMessages').classList.add('hidden');
+    $('#cartButton').classList.add('hidden');
+  }
   $('#searchInput').addEventListener('input',(event)=>{state.search=event.target.value;renderHomeGrid();});
   $('#sellerCta').addEventListener('click',()=>state.user?.role==='seller'?renderPage('profile'):authModal('signup','seller'));
   $('#locationSwitch').addEventListener('click',openDistrictPicker);$('#topLocation').addEventListener('click',openDistrictPicker);
