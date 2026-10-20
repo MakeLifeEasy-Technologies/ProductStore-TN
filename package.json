@@ -4,6 +4,7 @@
   "private": true,
   "description": "UI-only static frontend for MakeLifeEasy Product Store",
   "scripts": {
-    "build:pages": "node build-pages.mjs"
+    "build:pages": "node build-pages.mjs",
+    "test:pages": "node --test"
   }
 }

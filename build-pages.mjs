@@ -16,4 +16,5 @@ for (const directory of ['products', 'stickers']) {
 const apiBaseUrl = JSON.stringify(process.env.API_BASE_URL || '');
 const googleClientId = JSON.stringify(process.env.GOOGLE_CLIENT_ID || '');
 const appMode = JSON.stringify(process.env.APP_MODE === 'preview' ? 'preview' : 'production');
-writeFileSync(join(output, 'runtime-config.js'), `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode} };\n`);
+const authMode = JSON.stringify(process.env.AUTH_MODE === 'google-only' ? 'google-only' : 'email');
+writeFileSync(join(output, 'runtime-config.js'), `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode} };\n`);

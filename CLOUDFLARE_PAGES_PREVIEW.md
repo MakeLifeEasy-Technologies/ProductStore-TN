@@ -20,6 +20,19 @@ For API-backed features, deploy the backend separately and set the Pages product
 
 For cookie-based sessions, use related custom domains for the frontend and API (for example `mvp.makelifeeasy.co.in` and `api.makelifeeasy.co.in`). Separate `pages.dev` and `workers.dev` hostnames can be treated as third-party contexts by browsers, so cookie sign-in may fail or be restricted. Checkout, payment processing, messaging, following, and saved picks are not implemented. Do not use a personal UPI QR for marketplace payments.
 
+## Cloudflare Free pilot with Pages Functions and D1
+
+The repository includes an optional D1-backed Pages Function API and initial schema. This replaces—not runs—the FastAPI/PostgreSQL backend. It is a limited pilot foundation, not a complete production marketplace: ordering, payments, messaging, image uploads, password accounts/recovery, and email delivery are not implemented. Product listing is enabled only after an administrator approves a seller.
+
+1. Create a D1 database in Cloudflare and bind it to the Pages project as `DB` under **Settings → Functions → D1 database bindings**. Keep separate databases for production and preview.
+2. Apply `migrations/0001_product_store.sql` to the production D1 database using Wrangler (`wrangler d1 execute <database-name> --remote --file=migrations/0001_product_store.sql`). Apply it separately to preview if preview Functions will be used.
+3. Set the Pages production build variable `AUTH_MODE=google-only` and public `GOOGLE_CLIENT_ID=<Google web client ID>`. The Google client must authorize the exact production hostname. Set the same `GOOGLE_CLIENT_ID` as a Pages Functions environment variable so the API can verify Google ID tokens. Do not configure `APP_MODE=preview` on production.
+4. Build with the same-origin API base: `API_BASE_URL=/api/v1`. The Pages Function routes are served by the same Pages project, so auth cookies are first-party. Rebuild and deploy only after the D1 binding and migration are ready.
+5. Sign in once with the intended owner Google account. Verify its email and Google subject directly in D1, then promote only that verified account through D1 Console, for example: `UPDATE users SET account_type = 'admin' WHERE google_subject = '<verified Google subject>';`. Sign out and sign back in to refresh the role. Do not expose an admin bootstrap endpoint or promote an unverified email.
+6. Check `/api/v1/health/ready`, then create a seller account and use the administrator profile to approve its application. Verify a published product appears in the public catalog.
+
+The D1 migration seeds only districts and categories; it does not create products, sellers, or an administrator. Never run the owner-promotion SQL using an unverified or guessed identity. Function runtime variables and D1 bindings are configured separately from build variables in the Pages dashboard. This setup and the migration remain unprovisioned until these Cloudflare dashboard steps are performed.
+
 ## Use `mvp.makelifeeasy.co.in` for a UI-only preview
 
 After the first deployment, open the Pages project’s **Custom domains** tab and add `mvp.makelifeeasy.co.in`. If the domain’s DNS zone is already managed in Cloudflare, Pages can create the DNS record. Otherwise, add the CNAME record Cloudflare shows at the current DNS provider. Associate the domain in the Pages dashboard before creating a manual CNAME; a CNAME by itself is not sufficient.
