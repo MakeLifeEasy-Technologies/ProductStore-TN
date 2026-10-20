@@ -1,6 +1,7 @@
 const SESSION_COOKIE = 'mle_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_BODY_BYTES = 32_000;
+const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
 const CATEGORIES = new Map([
   ['food', 'Food'],
   ['textiles', 'Textiles'],
@@ -229,11 +230,10 @@ async function createSeller(db, user, storeName, location) {
 }
 
 async function loginGoogle(request, env) {
-  if (!env.GOOGLE_CLIENT_ID) throw new HttpError(503, 'Google sign-in is not configured.');
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   await rateLimit(env.DB, request, 'google-login', 20, 60);
   const body = await readJson(request);
-  const claims = await verifyGoogleCredential(body.credential, env.GOOGLE_CLIENT_ID);
+  const claims = await verifyGoogleCredential(body.credential, env.GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID);
   const email = claims.email.trim().toLocaleLowerCase('en');
   let user = await env.DB
     .prepare('SELECT id, email, display_name, account_type, status FROM users WHERE google_subject = ?')
