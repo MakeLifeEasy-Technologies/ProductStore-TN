@@ -2,15 +2,15 @@
 
 This repository builds a static Cloudflare Pages frontend. The default build is production-safe: it does not seed demo listings and displays a service-status message when the API is not configured. `APP_MODE=preview` explicitly enables the local sample catalog and simulated interactions; do not set it on a production deployment.
 
-## Connect the `backend/scaffold` branch
+## Configure Cloudflare Pages production
 
-1. In Cloudflare, open **Workers & Pages → Create application → Pages → Connect to Git** and authorize the GitHub repository.
-2. Set the production branch to `backend/scaffold`.
+1. In Cloudflare, open the `productstoretn-mvp` Pages project connected to this GitHub repository.
+2. Set the production branch to `production`; keep other branches as preview deployments.
 3. Use these build settings:
    - Framework preset: **None**
    - Build command: `npm run build:pages`
    - Build output directory: `dist`
-4. Save and deploy. Cloudflare will provide a `pages.dev` URL for the preview.
+4. Save. Commits pushed to `production` deploy to the project's production `pages.dev` hostname. This static frontend does not make the backend available.
 
 The build copies only the app HTML, JavaScript, styles, favicon, and product art into `dist`. It does not publish the Node server, repository documents, or the personal UPI QR asset. Set `API_BASE_URL` to connect the frontend to the public HTTPS API ending in `/api/v1`; without it, production mode shows no catalog, login, or checkout. Use the explicit build variable `APP_MODE=preview` only for a demo. The optional public `GOOGLE_CLIENT_ID` build variable enables the Google Identity Services button when `API_BASE_URL` is also configured.
 
