@@ -263,7 +263,7 @@
     else if(action==='choose-plan')selectPlan(id);else if(action==='select-district')updateDistrict(id);else if(action==='add-product')addProductModal();else if(action==='add-cart')addCart(id);else if(action==='message-maker')openChat(id);else if(action==='open-chat')openChat(id);else if(action==='edit-profile')editProfileModal();
     else if(action==='logout')logout();
     else if(action==='career-rider'||action==='career-packing'){if(!state.user){authModal('signup','rider');return;}showModal(`<div class="modal-kicker">DELIVERY WITH MAKELIFEEASY</div><h2 id="modalTitle">Thanks for raising your hand.</h2><p>Our delivery team will share more about getting started soon.</p><button class="button-dark" data-action="close-modal">Got it <span>↗</span></button>`);}
-    else if(action==='checkout')toast('Checkout is coming soon');
+    else if(action==='checkout')showModal(`<div class="modal-kicker">MANUAL UPI PAYMENT</div><h2 id="modalTitle">Pay by UPI</h2><p>Payment gateway is disabled for now. You can scan this personal UPI QR with any UPI app.</p><img class="upi-qr-image" src="payment/upi-qr.jpeg" alt="Aravindh Raam's personal UPI payment QR code"><p><strong>Important:</strong> This pilot does not create orders or reserve products. Do not pay until the seller confirms availability and the exact amount. Payments are manual and are not verified by this website.</p><button class="button-dark" data-action="close-modal">Close <span>↗</span></button>`);
     else if(action==='clear-filters'){state.search='';state.selectedCategory='All';$('#searchInput').value='';renderHomeGrid();}
     else if(action==='close-modal')closeModal();
   }
@@ -288,7 +288,7 @@
   $('#modalClose').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',(event)=>{if(event.target.id==='modalBackdrop')closeModal();});
   document.addEventListener('error',(event)=>{
     const image=event.target;
-    if(image instanceof HTMLImageElement&&image.closest('.product-photo, .modal')&&!image.dataset.fallback){
+    if(image instanceof HTMLImageElement&&image.closest('.product-photo, .modal')&&!image.classList.contains('upi-qr-image')&&!image.dataset.fallback){
       image.dataset.fallback='true';
       image.src='https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85';
     }
@@ -300,7 +300,7 @@
   $('#locationSwitch').addEventListener('click',openDistrictPicker);$('#topLocation').addEventListener('click',openDistrictPicker);
   $('#accountButton').addEventListener('click',()=>state.user?renderPage('profile'):authModal('login'));
   $('#topMessages').addEventListener('click',()=>{renderPage('messages');});
-  $('#cartButton').addEventListener('click',()=>showModal(`<div class="modal-kicker">YOUR PRODUCT STORE BAG</div><h2 id="modalTitle">A bag full of local.</h2>${state.cart.length?`<div>${state.cart.map((id)=>state.products.find((product)=>product.id===id)).filter(Boolean).map((product)=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.seller)}</small></div><strong>${money(product.price)}</strong></div>`).join('')}</div><button class="button-dark form-button" data-action="checkout">Continue to checkout <span>↗</span></button><p>Delivery and payment options appear at checkout.</p>`:'<div class="empty-state"><span>♧</span><h2>There’s room for something good.</h2><p>Add a local find to your bag and it’ll show up here.</p><button class="button-dark" data-action="close-modal">Keep looking <span>↗</span></button></div>'}`));
+  $('#cartButton').addEventListener('click',()=>showModal(`<div class="modal-kicker">YOUR PRODUCT STORE BAG</div><h2 id="modalTitle">A bag full of local.</h2>${state.cart.length?`<div>${state.cart.map((id)=>state.products.find((product)=>product.id===id)).filter(Boolean).map((product)=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.seller)}</small></div><strong>${money(product.price)}</strong></div>`).join('')}</div><button class="button-dark form-button" data-action="checkout">View manual UPI payment <span>↗</span></button><p>Payment gateway is disabled for now. This pilot does not place orders or reserve items.</p>`:'<div class="empty-state"><span>♧</span><h2>There’s room for something good.</h2><p>Add a local find to your bag and it’ll show up here.</p><button class="button-dark" data-action="close-modal">Keep looking <span>↗</span></button></div>'}`));
   $('#exploreButton').addEventListener('click',()=>$('#productGrid').scrollIntoView({behavior:'smooth',block:'start'}));
   $('#viewAll').addEventListener('click',()=>{state.selectedCategory='All';state.search='';$('#searchInput').value='';renderHomeGrid();$('#productGrid').scrollIntoView({behavior:'smooth'});});
   $('#allMakers').addEventListener('click',()=>renderPage('following'));
