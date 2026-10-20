@@ -10,6 +10,7 @@ from app.domains.auth.schemas import (
     AccountTokenRequest,
     AuthResponse,
     EmailVerificationResponse,
+    GoogleLoginRequest,
     LoginRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
@@ -18,6 +19,7 @@ from app.domains.auth.schemas import (
 from app.domains.auth.service import (
     confirm_password_reset,
     current_user_response,
+    google_login,
     issue_email_verification,
     login,
     request_password_reset,
@@ -75,6 +77,19 @@ def login_endpoint(
 ) -> AuthResponse:
     enforce_ip_rate_limit(db, request, action="login", limit=10, window_seconds=60)
     _, raw_secret, result = login(db, str(payload.email), payload.password)
+    set_session_cookie(response, raw_secret)
+    return result
+
+
+@router.post("/google", response_model=AuthResponse)
+def google_login_endpoint(
+    payload: GoogleLoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    enforce_ip_rate_limit(db, request, action="google-login", limit=10, window_seconds=60)
+    _, raw_secret, result = google_login(db, payload)
     set_session_cookie(response, raw_secret)
     return result
 

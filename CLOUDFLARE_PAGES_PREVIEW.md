@@ -1,20 +1,24 @@
 # Cloudflare Pages preview
 
-This repository can serve the UI preview as a static Cloudflare Pages site. Visitors do not need an account. The Node server is not used by this deployment; the preview UI and its sample interactions run in the browser.
+This repository builds a static Cloudflare Pages frontend. The default build is production-safe: it does not seed demo listings and displays a service-status message when the API is not configured. `APP_MODE=preview` explicitly enables the local sample catalog and simulated interactions; do not set it on a production deployment.
 
-## Connect the `dev` branch
+## Connect the `backend/scaffold` branch
 
 1. In Cloudflare, open **Workers & Pages → Create application → Pages → Connect to Git** and authorize the GitHub repository.
-2. Set the production branch to `dev`.
+2. Set the production branch to `backend/scaffold`.
 3. Use these build settings:
    - Framework preset: **None**
    - Build command: `npm run build:pages`
    - Build output directory: `dist`
 4. Save and deploy. Cloudflare will provide a `pages.dev` URL for the preview.
 
-The build copies only the app HTML, JavaScript, styles, favicon, and product art into `dist`. It does not publish the Node server or repository documents. `API_BASE_URL` is optional; leave it unset for the UI-only preview.
+The build copies only the app HTML, JavaScript, styles, favicon, and product art into `dist`. It does not publish the Node server, repository documents, or the personal UPI QR asset. Set `API_BASE_URL` to connect the frontend to the public HTTPS API ending in `/api/v1`; without it, production mode shows no catalog, login, or checkout. Use the explicit build variable `APP_MODE=preview` only for a demo. The optional public `GOOGLE_CLIENT_ID` build variable enables the Google Identity Services button when `API_BASE_URL` is also configured.
 
-Cloudflare Pages can host this static frontend, but it does not deploy the FastAPI/PostgreSQL backend in this repository. For API-backed features, deploy the backend separately (for example, on the planned Google Compute Engine VM) and set `API_BASE_URL` to its reachable HTTPS API URL. Configure the backend's allowed hosts, CORS origins, cookies, and CSRF settings for the Pages site before connecting real users. Checkout is not implemented and the payment gateway is disabled. The pilot can display the provided personal UPI QR for manual payments, but the site cannot verify those payments, create an order, or reserve products.
+Cloudflare Pages can host this static frontend, but it does not deploy the FastAPI/PostgreSQL backend in this repository. Cloudflare Containers can run the existing Python API, but require Workers Paid (minimum USD $5/month plus metered container usage) and PostgreSQL must still be hosted separately; Hyperdrive connects Workers to PostgreSQL but is not a database host. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Containers pricing](https://developers.cloudflare.com/containers/pricing/), and [Hyperdrive](https://developers.cloudflare.com/hyperdrive/).
+
+For API-backed features, deploy the backend separately and set the Pages production build variables `API_BASE_URL` (the public HTTPS API URL ending in `/api/v1`) and, if Google sign-in is configured, `GOOGLE_CLIENT_ID`. Also configure backend `GOOGLE_CLIENT_ID`, allowed hosts, exact CORS origin, cookies, CSRF settings, PostgreSQL, and secrets before connecting real users. Configure the matching frontend origin as an authorized JavaScript origin in the Google OAuth web client. The client ID is public; client secrets and session/database credentials must never be build variables.
+
+For cookie-based sessions, use related custom domains for the frontend and API (for example `mvp.makelifeeasy.co.in` and `api.makelifeeasy.co.in`). Separate `pages.dev` and `workers.dev` hostnames can be treated as third-party contexts by browsers, so cookie sign-in may fail or be restricted. Checkout, payment processing, messaging, following, and saved picks are not implemented. Do not use a personal UPI QR for marketplace payments.
 
 ## Use `mvp.makelifeeasy.co.in` for a UI-only preview
 

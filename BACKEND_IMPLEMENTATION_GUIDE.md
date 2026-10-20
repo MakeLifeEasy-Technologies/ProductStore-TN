@@ -325,19 +325,19 @@ Use object storage and a CDN for public catalog media. Do not put user uploads o
 
 ## 9. Deployment to a cloud VM
 
-### Target environment: Google Compute Engine and `productstoretn-dev01.makelifeeasy.co.in`
+### Target environment: Google Compute Engine and `mvp.makelifeeasy.co.in`
 
-Treat this as a Google Compute Engine VM deployment unless the team chooses a different Google Cloud product. Reserve a **static external IPv4 address**, assign it to the VM, then create an `A` record for `productstoretn-dev01.makelifeeasy.co.in` at the DNS provider that manages `makelifeeasy.co.in`. The static address keeps DNS stable if the VM is stopped or recreated. Google documents reserving and assigning static external addresses in its [Compute Engine guide](https://docs.cloud.google.com/compute/docs/ip-addresses/configure-static-external-ip-address?hl=en).
+Treat this as a Google Compute Engine VM deployment unless the team chooses a different Google Cloud product. Reserve a **static external IPv4 address**, assign it to the VM, then create an `A` record for `mvp.makelifeeasy.co.in` at the DNS provider that manages `makelifeeasy.co.in`. The static address keeps DNS stable if the VM is stopped or recreated. Google documents reserving and assigning static external addresses in its [Compute Engine guide](https://docs.cloud.google.com/compute/docs/ip-addresses/configure-static-external-ip-address?hl=en).
 
 For this dev/staging hostname, the simplest topology is one HTTPS origin serving both the UI and API:
 
 ```text
-https://productstoretn-dev01.makelifeeasy.co.in/          -> static UI files
-https://productstoretn-dev01.makelifeeasy.co.in/api/v1/*  -> reverse proxy to FastAPI
+https://mvp.makelifeeasy.co.in/          -> static UI files
+https://mvp.makelifeeasy.co.in/api/v1/*  -> reverse proxy to FastAPI
 FastAPI                                                   -> PostgreSQL on private interface
 ```
 
-This same-origin setup avoids browser CORS configuration in the deployed UI and lets the UI build use `API_BASE_URL=https://productstoretn-dev01.makelifeeasy.co.in/api/v1`. Keep PostgreSQL bound to loopback/private networking; never add a public firewall rule for port `5432`. Allow public inbound `80` only for redirect/ACME validation as required by the chosen proxy and `443` for HTTPS. Restrict SSH to the operators' access path, and do not expose Uvicorn's application port publicly.
+This same-origin setup avoids browser CORS configuration in the deployed UI and lets the UI build use `API_BASE_URL=https://mvp.makelifeeasy.co.in/api/v1`. Keep PostgreSQL bound to loopback/private networking; never add a public firewall rule for port `5432`. Allow public inbound `80` only for redirect/ACME validation as required by the chosen proxy and `443` for HTTPS. Restrict SSH to the operators' access path, and do not expose Uvicorn's application port publicly.
 
 A single VM with local PostgreSQL is a reasonable low-cost **dev01** starting point, but it is one failure domain and one CPU/memory/disk budget. Set up automated off-VM backups and verify restore. Before this becomes a production service or needs multiple API VMs, move PostgreSQL to a private managed service such as [Cloud SQL for PostgreSQL](https://docs.cloud.google.com/sql/docs/postgres/introduction), then run stateless API instances behind a load balancer. Cloud SQL is Google's managed PostgreSQL option and supports backup, high availability, and read-replica configurations; select the required edition and availability only after budget and recovery objectives are agreed.
 

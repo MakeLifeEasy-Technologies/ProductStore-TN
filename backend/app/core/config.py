@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     session_cookie_domain: str | None = None
     session_ttl_hours: int = 720
     public_app_url: str = "http://localhost:5500"
+    google_client_id: str | None = None
     email_backend: str = "console"
     smtp_host: str | None = None
     smtp_port: int = 587

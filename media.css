@@ -11,6 +11,8 @@
 .district-radio{width:14px;height:14px;border:1px solid #d7dbd1;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-size:8px}
 .district-option.selected .district-radio{background:#61775a;border-color:#61775a}
 .district-count{font-size:8px!important;text-align:right;margin:9px 0 0!important;color:#999c91!important}
+.google-signin{display:flex;justify-content:center;padding:15px 0 3px}
+.google-signin iframe{max-width:100%}
 .district-modal{width:min(570px,100%)}
 .category-row{overflow-x:auto;scrollbar-width:none;padding-bottom:3px}.category-row::-webkit-scrollbar{display:none}.category{flex:0 0 126px}
 @media(max-width:900px){.top-location{display:flex;white-space:nowrap;max-width:185px;overflow:hidden}.top-location b{overflow:hidden;text-overflow:ellipsis}}
