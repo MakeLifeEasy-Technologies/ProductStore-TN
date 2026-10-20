@@ -48,5 +48,8 @@
 .signup-help button{display:grid;place-items:center;width:20px;height:20px;padding:0;border:1px solid #d9ded4;border-radius:50%;background:#fff;color:#53694e;font-size:11px;font-weight:700}
 .signup-help button:hover,.sidebar-bottom button:hover{border-color:#88987f;background:#f3f6f0;color:#354a36}
 .support-site-link{display:inline-block;margin:5px 0 8px}
-.support-payment-note{padding-top:10px;border-top:1px solid #eceee8;font-size:10px!important}
+.support-contribution{display:grid;justify-items:center;margin:14px 0;padding:14px;border:1px solid #e7e9e2;border-radius:7px;background:#fafbf8;text-align:center}
+.support-contribution h3{margin:0;font-size:13px;color:#3f533d}
+.support-contribution p{max-width:380px;margin:7px 0 12px;font-size:10px!important;line-height:1.6}
+.support-qr{display:block;width:min(190px,100%);height:235px;object-fit:contain;border-radius:4px;background:#fff}
 @media(max-width:600px){.category-filters{gap:6px}.category{flex-basis:105px}.catalog-empty .product-empty{padding:23px 19px}.hero-art-kicker{top:17px;left:17px}.hero-empty-art>strong{font-size:23px}}
