@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f8f8f5"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+  <title>Product Store — MakeLifeEasy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/media.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#home" aria-label="Product Store home"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-word">make<span>life</span>easy<small>PRODUCT STORE</small></span></a>
+      <button class="location-switch" id="locationSwitch" type="button" aria-label="Choose shopping district"><span class="pin">⌖</span><span><small>SHOPPING IN</small><strong id="locationName">Chennai, Tamil Nadu</strong></span><span class="chev">⌄</span></button>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-page="home"><span class="nav-icon">⌂</span>Discover</button>
+        <button class="nav-link" data-page="following"><span class="nav-icon">◎</span>Following <span class="nav-count">4</span></button>
+        <button class="nav-link" data-page="messages"><span class="nav-icon">↗</span>Messages <i class="unread-dot"></i></button>
+        <button class="nav-link" data-page="profile"><span class="nav-icon">◉</span>My profile</button>
+      </nav>
+      <div class="side-rule"></div>
+      <div class="side-section-head"><span>YOUR CORNER</span><button title="More">•••</button></div>
+      <button class="nav-link" data-page="saved"><span class="nav-icon">♡</span>Saved picks</button>
+      <button class="nav-link" data-page="plans"><span class="nav-icon">✳</span>Seller plans</button>
+      <button class="nav-link" data-page="careers"><span class="nav-icon">↗</span>Deliver with us</button>
+      <div class="sidebar-spacer"></div>
+      <div class="seller-nudge"><div class="nudge-orbit">✳</div><p>Made something<br>worth sharing?</p><span>Bring your local shop online.</span><button id="sellerCta">Open your store <b>↗</b></button></div>
+      <div class="sidebar-bottom"><span class="small-mark">MLE</span><span>Made for the people<br>who make Tamil Nadu.</span><button title="Help">?</button></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark"><span></span><span></span><span></span></span><b>make<span>life</span>easy</b></div><div class="crumb"><span>Product Store</span><b>/</b><strong id="crumbLabel">Discover</strong></div><button class="top-location" id="topLocation" type="button"><span>⌖</span><b id="topLocationName">Chennai, Tamil Nadu</b><span>⌄</span></button><label class="search"><span>⌕</span><input id="searchInput" placeholder="Find something made nearby..." autocomplete="off"><kbd>⌘ K</kbd></label><div class="top-actions"><button class="icon-button" id="topMessages" aria-label="Messages">↗<i></i></button><button class="cart-button" id="cartButton" aria-label="Shopping bag"><span>♧</span><b id="cartCount">0</b></button><button class="avatar-button" id="accountButton" aria-label="Account"><span id="topAvatar">G</span></button></div><div class="preview-banner" role="status"><span>UI PREVIEW</span><b>Backend integration is in progress.</b><small>Buttons and forms are for preview.</small></div></header>
+      <div id="toast" class="toast" role="status"></div>
+      <section class="page-view" id="view-home">
+        <div class="hero"><div class="hero-copy"><div class="eyebrow"><span></span> GOOD THINGS, MADE CLOSE</div><h1>Find your kind<br>of <em>local.</em></h1><p>Meet the makers behind what you love. Shop small, discover often, and bring a little Tamil Nadu home.</p><div class="hero-ctas"><button class="button-dark" id="exploreButton">Explore the store <span>↘</span></button><span class="hero-trust"><b>✳</b> Thoughtfully made. Close to home.</span></div></div><div class="hero-art"><div class="hero-circle circle-back"></div><div class="hero-circle circle-front"></div><img class="hero-img" src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=90" alt="Sunlit home with thoughtfully made pieces"><div class="hero-stamp"><span>MADE IN</span><b>TN</b><span>FOUND HERE</span></div><div class="hero-caption"><span class="caption-dot"></span><span><b>Good things live nearby</b><small>From 2,400+ local makers</small></span><span class="caption-arrow">↗</span></div></div><div class="hero-watermark">LOCAL<br>IS A<br>LOVE<br>LANGUAGE.</div><div class="hero-index"><b>01</b><span>—</span>04</div></div>
+        <div class="category-row"><div class="category-intro"><small>TAKE A LITTLE LOOK</small><b>Find your feeling.</b></div><button class="category active" data-category="All"><span class="cat-symbol">✳</span><span>Everything</span><small>All the good stuff</small></button><button class="category" data-category="Food"><span class="cat-symbol">◒</span><span>Food & pantry</span><small>A little something</small></button><button class="category" data-category="Textiles"><span class="cat-symbol">▧</span><span>Wear & weave</span><small>Threads with stories</small></button><button class="category" data-category="Home"><span class="cat-symbol">⌂</span><span>Home & living</span><small>Make space yours</small></button><button class="category" data-category="Fresh"><span class="cat-symbol">❋</span><span>Fresh picks</span><small>Good from the ground</small></button><button class="category" data-category="Bike"><span class="cat-symbol">↗</span><span>Bike & ride</span><small>Parts and accessories</small></button><button class="category" data-category="Beauty"><span class="cat-symbol">✿</span><span>Beauty & care</span><small>Everyday essentials</small></button><button class="category" data-category="Wall art"><span class="cat-symbol">▤</span><span>Wall stickers</span><small>Make a wall yours</small></button><button class="category" data-category="Fan art"><span class="cat-symbol">★</span><span>Fan stickers</span><small>Tamil cinema art</small></button></div>
+        <section class="feed-section"><div class="section-heading"><div><div class="eyebrow plain">THE LOCAL EDIT <span class="heading-line"></span></div><h2>A good place to <em>begin.</em></h2></div><button class="text-link" id="viewAll">View all <span>↗</span></button></div><div class="feed-layout"><div class="product-grid" id="productGrid"></div><aside class="feed-aside"><div class="aside-head"><div><small>PEOPLE TO KNOW</small><h3>Made by <em>someone.</em></h3></div><button class="tiny-arrow" id="allMakers">↗</button></div><div class="maker-list" id="makerList"></div><div class="aside-note"><span>✳</span><p>Every order is a small, very real way to show up for local.</p><b>That matters here.</b></div></aside></div></section>
+        <section class="story-banner"><div class="story-label">THE PRODUCT STORE PROMISE <span>✳</span></div><h2>Good things travel<br><em>better together.</em></h2><div class="promise-items"><div><b>01</b><span>From people,<br>not warehouses</span></div><div><b>02</b><span>Near you, when<br>you need it</span></div><div><b>03</b><span>Made with care.<br>Sent with care.</span></div></div><span class="story-hand">Tamil Nadu, made easy ↗</span><div class="story-sun"></div></section>
+        <section class="plans-preview"><div><div class="eyebrow plain">FOR THE PEOPLE WHO MAKE</div><h2>Your shop deserves<br>a <em>bigger window.</em></h2><p>Start for free in your neighbourhood. Grow with delivery support that grows with you.</p></div><button class="button-dark" data-page="plans">Find your seller plan <span>↗</span></button><div class="mini-plan-row"><span>⌂ Local <small>Free</small></span><span>↗ Neighbourhood</span><span>✳ Citywide</span><span>⌁ Tamil Nadu</span></div></section>
+      </section>
+      <section class="page-view hidden" id="view-following"></section><section class="page-view hidden" id="view-messages"></section><section class="page-view hidden" id="view-profile"></section><section class="page-view hidden" id="view-saved"></section><section class="page-view hidden" id="view-plans"></section><section class="page-view hidden" id="view-careers"></section>
+      <footer class="page-footer"><span>© 2026 MakeLifeEasy · Product Store</span><span>Made with care in Tamil Nadu <b>✳</b></span><a href="https://www.makelifeeasy.co.in/#why-product-store" target="_blank" rel="noreferrer">About Product Store ↗</a></footer>
+    </main>
+  </div>
+  <nav class="mobile-nav"><button class="selected" data-page="home"><span>⌂</span>Discover</button><button data-page="following"><span>◎</span>Following</button><button data-page="messages"><span>↗</span>Inbox</button><button data-page="profile"><span>◉</span>You</button></nav>
+  <div class="modal-backdrop hidden" id="modalBackdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div id="modalBody"></div></section></div>
+  <script src="/runtime-config.js"></script><script src="/app.js" defer></script>
+</body>
+</html>

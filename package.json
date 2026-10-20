@@ -1,0 +1,9 @@
+{
+  "name": "product-store-tn-preview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UI-only static frontend for MakeLifeEasy Product Store",
+  "scripts": {
+    "build:pages": "node build-pages.mjs"
+  }
+}
