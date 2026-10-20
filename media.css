@@ -43,4 +43,10 @@
 .catalog-empty .product-empty h2{margin:14px 0 6px;font:24px/1.2 Georgia,"Times New Roman",serif;color:#30382d}
 .catalog-empty .product-empty p{max-width:520px;margin:0;color:#777d72;font-size:12px;line-height:1.7}
 .catalog-empty .product-empty .button-dark{margin-top:18px}
+.field-hint{display:block;margin-top:5px;color:#858a7f;font-size:9px;line-height:1.5}
+.signup-help{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;color:#777d72;font-size:10px}
+.signup-help button{display:grid;place-items:center;width:20px;height:20px;padding:0;border:1px solid #d9ded4;border-radius:50%;background:#fff;color:#53694e;font-size:11px;font-weight:700}
+.signup-help button:hover,.sidebar-bottom button:hover{border-color:#88987f;background:#f3f6f0;color:#354a36}
+.support-site-link{display:inline-block;margin:5px 0 8px}
+.support-payment-note{padding-top:10px;border-top:1px solid #eceee8;font-size:10px!important}
 @media(max-width:600px){.category-filters{gap:6px}.category{flex-basis:105px}.catalog-empty .product-empty{padding:23px 19px}.hero-art-kicker{top:17px;left:17px}.hero-empty-art>strong{font-size:23px}}

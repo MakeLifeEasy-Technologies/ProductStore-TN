@@ -210,7 +210,7 @@
     const signup=mode==='signup';
     const authSwitch=`<div class="auth-switch"><button class="${!signup?'selected':''}" data-action="auth-mode" data-mode="login">Sign in</button><button class="${signup?'selected':''}" data-action="auth-mode" data-mode="signup">Create account</button></div>`;
     if(GOOGLE_ONLY_AUTH){
-      showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}<p>Use Google to sign in with a verified email address. Password signup and email recovery are unavailable on the Cloudflare Free plan.</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm"><div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer">Shopper</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller">Seller</button></div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="storeName">Store name (for seller accounts)</label><input id="storeName" name="storeName" maxlength="160" placeholder="Your shop name"></div><div class="field"><label for="authLocation">District (optional)</label><input id="authLocation" name="location" placeholder="Chennai"></div><div class="google-signin"><div id="googleSignInButton"></div></div></form>`:'<p class="empty-state">Google sign-in is not configured yet.</p>'}`);
+      showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}<p>Use Google to sign in with a verified email address. Password signup and email recovery are unavailable on the Cloudflare Free plan.</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm"><div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer">Shopper</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller">Seller</button></div><input type="hidden" name="role" value="${escapeHtml(presetRole)}">${presetRole==='seller'?'<div class="field"><label for="storeName">Your shop name</label><input id="storeName" name="storeName" maxlength="160" placeholder="Your shop name"><small class="field-hint">This is how your store will appear to shoppers.</small></div>':''}<div class="field"><label for="authLocation">District (optional)</label><input id="authLocation" name="location" placeholder="Chennai"></div><div class="google-signin"><div id="googleSignInButton"></div></div><div class="signup-help"><span>Questions, or want to support what’s next?</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div></form>`:'<p class="empty-state">Google sign-in is not configured yet.</p>'}`);
       if(GOOGLE_CLIENT_ID)renderGoogleButton();
       return;
     }
@@ -248,10 +248,18 @@
   function updateSignupRole(role) {
     const form=$('#authForm')||$('#googleAuthForm'); if(!form)return; form.querySelector('[name=role]').value=role;
     $$('.role-option',form).forEach((button)=>button.classList.toggle('selected',button.dataset.role===role));
-    if(GOOGLE_ONLY_AUTH)return;
     const storeField=$('#storeName')?.closest('.field');
+    if(GOOGLE_ONLY_AUTH){
+      if(role==='seller'&&!storeField)form.querySelector('[name=role]').insertAdjacentHTML('afterend','<div class="field"><label for="storeName">Your shop name</label><input id="storeName" name="storeName" maxlength="160" placeholder="Your shop name"><small class="field-hint">This is how your store will appear to shoppers.</small></div>');
+      const updatedStoreField=$('#storeName')?.closest('.field');
+      if(updatedStoreField){updatedStoreField.classList.toggle('hidden',role!=='seller');$('#storeName').disabled=role!=='seller';}
+      return;
+    }
     if(role==='seller'&&!storeField){const name=$('#authName')?.closest('.field');name.insertAdjacentHTML('afterend','<div class="field"><label for="storeName">Store name</label><input id="storeName" name="storeName" placeholder="Your lovely little shop" required></div>');}
     if(role!=='seller'&&storeField)storeField.remove();
+  }
+  function supportInfoModal() {
+    showModal('<div class="modal-kicker">A NOTE FROM MAKELIFEEASY</div><h2 id="modalTitle">Growing, with your support.</h2><p>We’re building MakeLifeEasy one step at a time. If this work speaks to you, your encouragement, kind words, and support for what comes next mean a great deal to us.</p><p>Any contribution is entirely optional and is never required to create an account or use the store.</p><a class="button-dark support-site-link" href="https://www.makelifeeasy.co.in/#contact" target="_blank" rel="noreferrer">Visit MakeLifeEasy <span>↗</span></a><p class="support-payment-note">For now, please get in touch through our official website if you’d like to discuss supporting the next step.</p>');
   }
   function findPlan(id) { return plans.find((plan)=>plan.id===id); }
   function selectPlan(id) {
@@ -385,6 +393,7 @@
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='category'){state.selectedCategory=button.dataset.category;renderHomeGrid();}
+    else if(action==='support-info')supportInfoModal();
     else if(action==='save'){event.stopPropagation();toggleSaved(id);} else if(action==='follow')toggleFollow(id);
     else if(action==='product')productDetails(id);
     else if(action==='auth-login')authModal('login'); else if(action==='auth-signup')authModal('signup'); else if(action==='auth-seller')authModal('signup','seller'); else if(action==='auth-mode')authModal(button.dataset.mode,($('#authForm')||$('#googleAuthForm'))?.querySelector('[name=role]')?.value||'buyer'); else if(action==='forgot-password')forgotPasswordModal(); else if(action==='resend-verification'){apiRequest('/auth/verify-email/resend',{method:'POST',body:'{}'}).then((result)=>{if(result)toast(result.message);});}
@@ -435,6 +444,7 @@
   }
   $('#searchInput').addEventListener('input',(event)=>{state.search=event.target.value;renderHomeGrid();});
   $('#sellerCta').addEventListener('click',()=>state.user?.role==='seller'?renderPage('profile'):authModal('signup','seller'));
+  $('#helpButton')?.addEventListener('click',supportInfoModal);
   $('#locationSwitch').addEventListener('click',openDistrictPicker);$('#topLocation').addEventListener('click',openDistrictPicker);
   $('#accountButton').addEventListener('click',()=>state.user?renderPage('profile'):authModal('login'));
   $('#topMessages').addEventListener('click',()=>{renderPage('messages');});
