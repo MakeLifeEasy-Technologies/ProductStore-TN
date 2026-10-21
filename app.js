@@ -101,8 +101,8 @@ import {
     const toggle=$('#themeToggle');
     if(toggle){
       const nextTheme=currentTheme==='dark'?'light':'dark';
-      toggle.setAttribute('aria-label',`Switch to ${nextTheme} mode`);
-      toggle.title=`Switch to ${nextTheme} mode`;
+      toggle.setAttribute('aria-label',`Use ${nextTheme} appearance`);
+      toggle.title=`Use ${nextTheme} appearance`;
       toggle.setAttribute('aria-pressed',String(currentTheme==='dark'));
     }
   }

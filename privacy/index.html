@@ -6,25 +6,28 @@
   <meta name="theme-color" content="#171a17">
     <title>Privacy and security — Product Store by MakeLifeEasy</title>
   <style>
-    :root{color-scheme:dark;background:#171a17;color:#e9ece5;font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    :root{color-scheme:dark;background:#171a17;color:#e9ece5;font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--page-bg:#171a17;--page-text:#e9ece5;--page-muted:#c3c9bf;--page-subtle:#a7afa2;--page-line:#343b34;--page-panel:#202520;--page-link:#c2d0b8}
+    :root[data-theme="light"]{color-scheme:light;background:#f8f8f5;color:#262823;--page-bg:#f8f8f5;--page-text:#262823;--page-muted:#575b52;--page-subtle:#74796f;--page-line:#e1e4dc;--page-panel:#fff;--page-link:#40583e}
     *{box-sizing:border-box}
-    body{margin:0;background:#171a17}
+    body{margin:0;background:var(--page-bg);color:var(--page-text);transition:background-color .25s ease,color .25s ease}
     main{width:min(760px,calc(100% - 36px));margin:0 auto;padding:48px 0 72px}
-    a{color:#c2d0b8}
-    .brand{color:#a7afa2;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+    a{color:var(--page-link)}
+    .brand{color:var(--page-subtle);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+    .page-head{display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .theme-toggle{border:1px solid var(--page-line);border-radius:999px;padding:8px 12px;background:var(--page-panel);color:var(--page-text);font:600 12px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer}
     h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;line-height:1.15}
     h1{font-size:clamp(36px,7vw,58px);margin:20px 0 12px}
     h2{font-size:25px;margin:34px 0 10px}
-    p,li{color:#c3c9bf}
-    .updated{color:#a7afa2;font-size:14px}
-    .notice{padding:16px 18px;border:1px solid #343b34;border-radius:12px;background:#202520}
-    footer{margin-top:48px;padding-top:18px;border-top:1px solid #343b34;color:#a7afa2;font-size:14px}
+    p,li{color:var(--page-muted)}
+    .updated{color:var(--page-subtle);font-size:14px}
+    .notice{padding:16px 18px;border:1px solid var(--page-line);border-radius:12px;background:var(--page-panel)}
+    footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--page-line);color:var(--page-subtle);font-size:14px}
     @media(max-width:520px){main{padding-top:30px}}
   </style>
 </head>
 <body>
   <main>
-    <a class="brand" href="/">MakeLifeEasy · Product Store</a>
+    <div class="page-head"><a class="brand" href="/">MakeLifeEasy · Product Store</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Use light appearance">Light appearance</button></div>
     <h1>Privacy and security</h1>
     <p class="updated">For MakeLifeEasy Product Store users in India · Effective date: 22 October 2026</p>
     <p>MakeLifeEasy Product Store is a marketplace project focused on independent sellers in Tamil Nadu. This page explains what information the service uses, why it is needed, and how to contact us with a privacy request.</p>
@@ -57,5 +60,27 @@
 
     <footer><a href="/">Return to Product Store</a></footer>
   </main>
+  <script>
+    (()=>{
+      const key='mle-product-store-theme';
+      const root=document.documentElement;
+      const button=document.getElementById('themeToggle');
+      const apply=(theme)=>{
+        const dark=theme!=='light';
+        root.dataset.theme=dark?'dark':'light';
+        document.querySelector('meta[name="theme-color"]').content=dark?'#171a17':'#f8f8f5';
+        button.textContent=dark?'Light appearance':'Dark appearance';
+        button.setAttribute('aria-label',`Use ${dark?'light':'dark'} appearance`);
+      };
+      let saved='dark';
+      try{saved=localStorage.getItem(key)==='light'?'light':'dark';}catch{}
+      apply(saved);
+      button.addEventListener('click',()=>{
+        const next=root.dataset.theme==='dark'?'light':'dark';
+        try{localStorage.setItem(key,next);}catch{}
+        apply(next);
+      });
+    })();
+  </script>
 </body>
 </html>
