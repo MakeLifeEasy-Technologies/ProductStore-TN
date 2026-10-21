@@ -396,6 +396,79 @@ async function createProduct(request, db, auth) {
   return json(await mapProduct(row), 201);
 }
 
+async function placeOrder(request, db, auth) {
+  if (auth.user.account_type === 'admin') throw new HttpError(403, 'Use a shopper account to place an order.');
+  const body = await readJson(request);
+  const address = body.address || {};
+  const required = ['name', 'phone', 'line', 'district', 'postal_code'];
+  for (const field of required) {
+    if (typeof address[field] !== 'string' || address[field].trim().length < 2 || address[field].trim().length > 240) {
+      throw new HttpError(422, 'Complete all delivery address fields.');
+    }
+  }
+  if (!/^[+\d][\d\s()-]{7,19}$/.test(address.phone.trim())) throw new HttpError(422, 'Enter a valid phone number.');
+  if (!/^[1-9][0-9]{5}$/.test(address.postal_code.trim())) throw new HttpError(422, 'Enter a valid 6-digit postal code.');
+  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 30) throw new HttpError(422, 'Your bag must contain between 1 and 30 items.');
+  if (!['cash_on_delivery', 'upi_on_delivery'].includes(body.payment_method)) throw new HttpError(422, 'Choose an available payment method.');
+  const quantities = new Map();
+  for (const item of body.items) {
+    if (typeof item.product_id !== 'string' || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
+      throw new HttpError(422, 'A product or quantity in your bag is invalid.');
+    }
+    quantities.set(item.product_id, (quantities.get(item.product_id) || 0) + item.quantity);
+  }
+  if ([...quantities.values()].some((quantity) => quantity > 100)) throw new HttpError(422, 'A product quantity is too large.');
+  const prepared = [];
+  let sellerId = null;
+  let subtotal = 0;
+  for (const [productId, quantity] of quantities) {
+    const row = await db.prepare(`${PRODUCT_SELECT} AND p.id = ?`).bind(productId).first();
+    if (!row) throw new HttpError(409, 'A product in your bag is no longer available. Refresh the catalog.');
+    if (sellerId && sellerId !== row.seller_id) throw new HttpError(422, 'Checkout one local shop at a time.');
+    sellerId = row.seller_id;
+    if (row.available_quantity < quantity) throw new HttpError(409, `${row.name} does not have enough stock.`);
+    const lineTotal = row.price_paise * quantity;
+    subtotal += lineTotal;
+    if (!Number.isSafeInteger(subtotal) || subtotal > 2_000_000_000) throw new HttpError(422, 'Your order total is too large.');
+    prepared.push({ row, quantity, lineTotal });
+  }
+  const orderId = uuid();
+  const orderNumber = `MLE-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+  const statements = [db.prepare(`INSERT INTO orders (id, order_number, buyer_id, seller_id, payment_method, subtotal_paise, total_paise, address_name, address_phone, address_line, address_district, address_postal_code, buyer_note)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(orderId, orderNumber, auth.user.id, sellerId, body.payment_method, subtotal, subtotal, address.name.trim(), address.phone.trim(), address.line.trim(), address.district.trim(), address.postal_code.trim(), String(body.note || '').trim().slice(0, 500))];
+  for (const item of prepared) {
+    statements.push(db.prepare(`INSERT INTO order_items (id, order_id, product_id, variant_id, product_name, unit_label, unit_price_paise, quantity, line_total_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(uuid(), orderId, item.row.id, item.row.variant_id, item.row.name, item.row.unit_label, item.row.price_paise, item.quantity, item.lineTotal));
+  }
+  await db.batch(statements);
+  return json({ id: orderId, order_number: orderNumber, status: 'placed', payment_status: 'pending', total_paise: subtotal, currency: 'INR' }, 201);
+}
+
+async function listOrders(db, auth, sellerMode = false) {
+  const result = await db.prepare(`SELECT o.id, o.order_number, o.status, o.payment_method, o.payment_status, o.total_paise, o.currency, o.address_name, o.address_phone, o.address_line, o.address_district, o.address_postal_code, o.created_at, s.display_name AS seller_name, u.display_name AS buyer_name
+    FROM orders o JOIN sellers s ON s.id = o.seller_id JOIN users u ON u.id = o.buyer_id
+    WHERE o.${sellerMode ? 'seller_id' : 'buyer_id'} = ? ORDER BY o.created_at DESC LIMIT 100`).bind(sellerMode ? (await sellerForUser(db, auth.user.id))?.id || '' : auth.user.id).all();
+  const orders = [];
+  for (const order of result.results) {
+    const items = await db.prepare('SELECT product_name, unit_label, unit_price_paise, quantity, line_total_paise FROM order_items WHERE order_id = ?').bind(order.id).all();
+    orders.push({ ...order, items: items.results });
+  }
+  return json({ items: orders });
+}
+
+async function updateOrderStatus(request, db, auth, orderId) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller) throw new HttpError(403, 'An approved seller account is required.');
+  const body = await readJson(request);
+  const transitions = { accepted: ['placed'], packed: ['accepted'], shipped: ['packed'], delivered: ['shipped'] };
+  if (!Object.hasOwn(transitions, body.status)) throw new HttpError(422, 'That order status is unavailable.');
+  const update = await db.prepare(`UPDATE orders SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND seller_id = ? AND status = ?`)
+    .bind(body.status, orderId, seller.id, transitions[body.status][0]).run();
+  if (!update.meta.changes) throw new HttpError(409, 'The order could not be updated. Check its current status.');
+  return json({ id: orderId, status: body.status });
+}
+
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -435,6 +508,23 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/seller/products') {
     const active = await requireMutation(request, env.DB);
     return createProduct(request, env.DB, active);
+  }
+  if (method === 'POST' && path === '/api/v1/orders') {
+    const active = await requireMutation(request, env.DB);
+    return placeOrder(request, env.DB, active);
+  }
+  if (method === 'GET' && path === '/api/v1/orders') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listOrders(env.DB, auth, false);
+  }
+  if (method === 'GET' && path === '/api/v1/seller/orders') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listOrders(env.DB, auth, true);
+  }
+  const orderStatus = path.match(/^\/api\/v1\/seller\/orders\/([0-9a-f-]{36})\/status$/i);
+  if (method === 'PATCH' && orderStatus) {
+    const active = await requireMutation(request, env.DB);
+    return updateOrderStatus(request, env.DB, active, orderStatus[1]);
   }
   if (method === 'PATCH' && path === '/api/v1/users/me') {
     const active = await requireMutation(request, env.DB);
