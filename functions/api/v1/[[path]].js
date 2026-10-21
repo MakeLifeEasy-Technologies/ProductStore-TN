@@ -494,6 +494,16 @@ async function cancelOrder(db, auth, orderId) {
   return json({ id: orderId, status: 'cancelled' });
 }
 
+async function declineSellerOrder(db, auth, orderId) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const update = await db.prepare(`UPDATE orders SET status = 'cancelled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE id = ? AND seller_id = ? AND status = 'placed' AND payment_status = 'pending'`)
+    .bind(orderId, seller.id).run();
+  if (!update.meta.changes) throw new HttpError(409, 'This order can no longer be declined.');
+  return json({ id: orderId, status: 'cancelled' });
+}
+
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -571,6 +581,11 @@ async function handleRequest(request, env) {
   if (method === 'POST' && buyerOrderCancel) {
     const active = await requireMutation(request, env.DB);
     return cancelOrder(env.DB, active, buyerOrderCancel[1]);
+  }
+  const sellerOrderCancel = path.match(/^\/api\/v1\/seller\/orders\/([0-9a-f-]{36})\/cancel$/i);
+  if (method === 'POST' && sellerOrderCancel) {
+    const active = await requireMutation(request, env.DB);
+    return declineSellerOrder(env.DB, active, sellerOrderCancel[1]);
   }
   if (method === 'GET' && path === '/api/v1/seller/orders') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');

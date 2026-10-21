@@ -11,6 +11,7 @@
 - Inventory is reserved atomically when order items are inserted; an out-of-stock condition aborts the D1 batch. A buyer can cancel a pending placed order, which restores reserved stock.
 - Seller order list through `GET /api/v1/seller/orders` and guarded status changes from placed to accepted, packed, shipped, and delivered.
 - Buyer and seller order screens in the account area, with pending-order cancellation and seller fulfillment controls.
+- Sellers can decline a newly placed order before accepting it; the reservation is released.
 - D1-backed saved products and followed shops, available through the existing storefront controls.
 - Cash-on-delivery and UPI-on-delivery are recorded as collection methods. The app does not collect or verify money online. When online checkout is integrated, Google Pay will be the only online option.
 
@@ -39,4 +40,4 @@ This change does not deploy to Cloudflare or publish to an app store. Deployment
 
 `GET /api/v1/orders` returns the signed-in buyer's orders. `GET /api/v1/seller/orders` returns orders for the seller account. `PATCH /api/v1/seller/orders/{id}/status` accepts the next seller fulfillment status only. Shopper preferences are exposed through `GET /api/v1/users/me/preferences` and `PUT`/`DELETE` `/api/v1/users/me/saved/{product_id}` or `/api/v1/users/me/following/{seller_id}`.
 
-`POST /api/v1/orders/{id}/cancel` allows the buyer to cancel an unpaid order while it is still `placed`. Once the seller accepts it, cancellation requires contacting the seller; an admin refund/dispute workflow is not implemented.
+`POST /api/v1/orders/{id}/cancel` allows the buyer to cancel an unpaid order while it is still `placed`. `POST /api/v1/seller/orders/{id}/cancel` lets the seller decline before acceptance. Both paths release the reserved stock. Once the seller accepts an order, cancellation requires contacting the seller; an admin refund/dispute workflow is not implemented.
