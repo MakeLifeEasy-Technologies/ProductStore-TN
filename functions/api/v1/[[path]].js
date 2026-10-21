@@ -459,7 +459,7 @@ async function listOrders(db, auth, sellerMode = false) {
 
 async function updateOrderStatus(request, db, auth, orderId) {
   const seller = await sellerForUser(db, auth.user.id);
-  if (!seller) throw new HttpError(403, 'An approved seller account is required.');
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
   const body = await readJson(request);
   const transitions = { accepted: ['placed'], packed: ['accepted'], shipped: ['packed'], delivered: ['shipped'] };
   if (!Object.hasOwn(transitions, body.status)) throw new HttpError(422, 'That order status is unavailable.');
@@ -467,6 +467,14 @@ async function updateOrderStatus(request, db, auth, orderId) {
     .bind(body.status, orderId, seller.id, transitions[body.status][0]).run();
   if (!update.meta.changes) throw new HttpError(409, 'The order could not be updated. Check its current status.');
   return json({ id: orderId, status: body.status });
+}
+
+async function cancelOrder(db, auth, orderId) {
+  const update = await db.prepare(`UPDATE orders SET status = 'cancelled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE id = ? AND buyer_id = ? AND status = 'placed' AND payment_status = 'pending'`)
+    .bind(orderId, auth.user.id).run();
+  if (!update.meta.changes) throw new HttpError(409, 'This order can no longer be cancelled online. Contact the seller for help.');
+  return json({ id: orderId, status: 'cancelled' });
 }
 
 async function handleRequest(request, env) {
@@ -516,6 +524,11 @@ async function handleRequest(request, env) {
   if (method === 'GET' && path === '/api/v1/orders') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return listOrders(env.DB, auth, false);
+  }
+  const buyerOrderCancel = path.match(/^\/api\/v1\/orders\/([0-9a-f-]{36})\/cancel$/i);
+  if (method === 'POST' && buyerOrderCancel) {
+    const active = await requireMutation(request, env.DB);
+    return cancelOrder(env.DB, active, buyerOrderCancel[1]);
   }
   if (method === 'GET' && path === '/api/v1/seller/orders') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');

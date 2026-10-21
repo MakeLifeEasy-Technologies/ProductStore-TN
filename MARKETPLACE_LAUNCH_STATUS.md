@@ -6,14 +6,16 @@
 - Google sign-in, user profiles, seller applications, seller approval, and product publishing.
 - Bag and checkout for signed-in buyers, with seller-verified pricing and address validation.
 - Orders and item price/name snapshots in D1; buyers can retrieve their orders through `GET /api/v1/orders`.
+- Inventory is reserved atomically when order items are inserted; an out-of-stock condition aborts the D1 batch. A buyer can cancel a pending placed order, which restores reserved stock.
 - Seller order list through `GET /api/v1/seller/orders` and guarded status changes from placed to accepted, packed, shipped, and delivered.
+- Buyer and seller order screens in the account area, with pending-order cancellation and seller fulfillment controls.
 - Cash-on-delivery and UPI-on-delivery are recorded as collection methods. The app does not collect or verify money online.
 
 Apply D1 migrations in numeric order before deploying this version. `0002_marketplace_orders.sql` adds the order tables. The UI obtains the final amount from the server response.
 
 ## Launch blockers for a complete marketplace
 
-This is a pilot implementation, not a complete production marketplace. Orders currently do not reserve/decrement inventory, and the order write path needs concurrency and failure testing before public sales. The following systems also need implementation and operational setup:
+This is a pilot implementation, not a complete production marketplace. The order write path needs concurrency and failure testing before public sales. The following systems also need implementation and operational setup:
 
 - Payment gateway integration, signed webhook verification, refunds, reconciliation, and seller settlement.
 - Durable inventory reservations, cancellation/refund policies, tax and invoice rules, and seller payout records.
@@ -30,6 +32,8 @@ This change does not deploy to Cloudflare or publish to an app store. Deployment
 
 ## Order API
 
-`POST /api/v1/orders` requires a signed-in buyer, same-origin request, and CSRF token. The request contains `items` (`product_id`, `quantity`), `address` (`name`, `phone`, `line`, `district`, `postal_code`), and `payment_method` (`cash_on_delivery` or `upi_on_delivery`). Checkout is limited to one seller per order. Prices and stock availability are read from D1; client totals are not trusted.
+`POST /api/v1/orders` requires a signed-in buyer, same-origin request, and CSRF token. The request contains `items` (`product_id`, `quantity`), `address` (`name`, `phone`, `line`, `district`, `postal_code`), and `payment_method` (`cash_on_delivery` or `upi_on_delivery`). Checkout is limited to one seller per order. Prices are read from D1; client totals are not trusted. Apply migration `0003_inventory_reservations.sql` to enable atomic stock reservation and cancellation release.
 
 `GET /api/v1/orders` returns the signed-in buyer's orders. `GET /api/v1/seller/orders` returns orders for the seller account. `PATCH /api/v1/seller/orders/{id}/status` accepts the next seller fulfillment status only.
+
+`POST /api/v1/orders/{id}/cancel` allows the buyer to cancel an unpaid order while it is still `placed`. Once the seller accepts it, cancellation requires contacting the seller; an admin refund/dispute workflow is not implemented.
