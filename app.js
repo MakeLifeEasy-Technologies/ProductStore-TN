@@ -1,3 +1,10 @@
+import {
+  createChatIdentity,
+  decryptChatMessage,
+  encryptChatMessage,
+  unlockChatIdentity,
+} from './chat-crypto.mjs';
+
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -10,6 +17,7 @@
   const THEME_KEY = 'mle-product-store-theme';
   let currentTheme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
   let csrfToken = null;
+  let chatIdentity = null;
   let googleScriptPromise = null;
   let categories = [];
   const categoryIcons = { food:'◒', textiles:'▧', home:'⌂', fresh:'❋', bike:'↗', beauty:'✿', 'wall-art':'▤', 'fan-art':'★' };
@@ -229,10 +237,66 @@
     return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'Y').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1><p>${escapeHtml(user.role)} · ${escapeHtml(user.location||'Tamil Nadu')} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div>${isSeller?`<div class="dash-stats"><div class="stat-card"><small>PRODUCTS</small><b>${myProducts.length}</b></div><div class="stat-card"><small>FOLLOWERS</small><b>${state.following.filter((id)=>id===user.id).length+24}</b></div><div class="stat-card"><small>SELLER PLAN</small><b style="font-size:16px">${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.name||'Local')}</b></div></div><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your products</h3><button class="text-link" data-action="add-product">+ Add a product</button></div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.active===false?'Draft':'Live'}</small></div><strong>${money(product.price)}</strong></div>`).join(''):`<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>Your first product belongs here.</h2><p>Add a photo, share a little story, and set your price.</p><button class="button-dark" data-action="add-product">Add your first product <span>↗</span></button></div>`}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller plan</h3><button class="text-link" data-page="plans">Explore plans ↗</button></div><p class="faint" style="font-size:10px">${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.range||'Up to 5 km')} · ${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.detail||'Self delivery within your neighborhood')}</p></section>`:`<div class="dashboard-section"><div class="dashboard-section-head"><h3>Your saved picks</h3><button class="text-link" data-page="saved">See all ↗</button></div><p class="faint" style="font-size:10px">${state.saved.length} things you’d like to come back to.</p></div><div class="dashboard-section"><div class="dashboard-section-head"><h3>Want to sell with us?</h3><button class="text-link" data-action="auth-seller">Open your store ↗</button></div><p class="faint" style="font-size:10px">Your local shop can meet a whole new neighbourhood.</p></div>`}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
   }
   function renderMessages() {
+    if(API_BASE_URL){renderServerMessages();return;}
     const chats=state.conversations;
     if(!PREVIEW_MODE){$('#view-messages').innerHTML='<div class="empty-state"><span>↗</span><h2>Messaging is not available yet.</h2><p>Seller messaging will appear here when it is connected.</p></div>';return;}
     const list=chats.length?chats.map((chat,index)=>{const maker=getMaker(chat.sellerId);const last=chat.messages.at(-1);return `<div class="conversation-item" data-action="open-chat" data-id="${escapeHtml(chat.sellerId)}">${avatar(maker.name,maker.color)}<div><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(last?.text||'Say hello to this maker')}</small></div></div>`}).join(''):makerList().slice(0,4).map((maker)=>`<div class="conversation-item" data-action="open-chat" data-id="${escapeHtml(maker.id)}">${avatar(maker.name,maker.color)}<div><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div></div>`).join('');
     $('#view-messages').innerHTML=`<div class="message-layout"><div class="conversation-list"><h2>Your messages</h2>${list}</div><div class="chat-pane"><span>↗</span><b>Good things start with hello.</b><small>Choose a maker to ask about a product, an order, or how it’s made.</small></div></div>`;
+  }
+  async function renderServerMessages() {
+    const target=$('#view-messages');
+    if(!state.user){target.innerHTML='<div class="empty-state"><span>↗</span><h2>Sign in to message a maker.</h2><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button></div>';return;}
+    target.innerHTML='<div class="empty-state"><span>↗</span><h2>Loading your encrypted messages…</h2></div>';
+    const result=await apiRequest('/conversations',{}, {silent:true});
+    if(!result)return;
+    const conversations=result.items||[];
+    const keyState=chatIdentity?'This device is unlocked for encrypted chat.':'Set up or unlock your encrypted chat key on this device.';
+    const items=conversations.map((conversation)=>`<button class="conversation-item" data-action="open-encrypted-chat" data-id="${escapeHtml(conversation.id)}" style="width:100%;text-align:left;border:0;cursor:pointer">${avatar(conversation.peer_name)}<span><b>${escapeHtml(conversation.peer_name)}</b><small>Encrypted conversation</small></span></button>`).join('');
+    const makers=[...new Map(state.products.map((product)=>[product.sellerId,{id:product.sellerId,name:product.seller}])).values()];
+    const startItems=makers.map((maker)=>`<button class="conversation-item" data-action="start-encrypted-chat" data-id="${escapeHtml(maker.id)}" style="width:100%;text-align:left;border:0;cursor:pointer">${avatar(maker.name)}<span><b>${escapeHtml(maker.name)}</b><small>Start an encrypted conversation</small></span></button>`).join('');
+    target.innerHTML=`<div class="message-layout"><div class="conversation-list"><h2>Your messages</h2><button class="text-button" data-action="chat-key-setup">${chatIdentity?'Chat key unlocked':'Set up / unlock chat key'}</button><small class="faint">${escapeHtml(keyState)}</small>${items||'<p class="faint">No conversations yet.</p>'}<h3>Message a maker</h3>${startItems||'<p class="faint">No makers are listed yet.</p>'}</div><div class="chat-pane"><span>↗</span><b>Private messages, encrypted on your device.</b><small>The service stores encrypted message text and public chat keys. Keep your recovery phrase safe; MakeLifeEasy cannot restore it.</small></div></div>`;
+  }
+  function chatKeyModal() {
+    showModal(`<div class="modal-kicker">PRIVATE CHAT KEY</div><h2 id="modalTitle">${chatIdentity?'Your chat key is unlocked.':'Set up or unlock your chat key.'}</h2><p>Use a unique recovery phrase of at least 16 characters. It is used on this device to encrypt your private-key backup. MakeLifeEasy cannot recover it.</p><form class="modal-form" id="chatKeyForm"><div class="field"><label for="chatRecoveryPhrase">Recovery phrase</label><input id="chatRecoveryPhrase" name="phrase" type="password" autocomplete="new-password" minlength="16" maxlength="256" required></div><div class="field"><label for="chatRecoveryConfirm">Confirm phrase</label><input id="chatRecoveryConfirm" name="confirm" type="password" autocomplete="new-password" minlength="16" maxlength="256" required></div><button class="button-dark form-button">${chatIdentity?'Unlock on this device':'Create encrypted chat key'} <span>↗</span></button></form><p class="faint">Losing this phrase means losing access to chat history on this device. Save it somewhere private.</p>`);
+  }
+  async function submitChatKey(form) {
+    if(!API_BASE_URL||!state.user)return;
+    const values=Object.fromEntries(new FormData(form));
+    if(values.phrase!==values.confirm){toast('The recovery phrases do not match.');return;}
+    const stored=await apiRequest('/chat/keys/me',{}, {silent:true});
+    if(!stored)return;
+    try {
+      if(stored.key){
+        chatIdentity={privateKey:await unlockChatIdentity(stored.key.public_key_jwk,stored.key,values.phrase),publicKeyJwk:stored.key.public_key_jwk};
+      } else {
+        const identity=await createChatIdentity(values.phrase);
+        const saved=await apiRequest('/chat/keys/me',{method:'PUT',body:JSON.stringify({public_key_jwk:identity.publicKeyJwk,...identity.backup})});
+        if(!saved)return;
+        chatIdentity=identity;
+      }
+      closeModal();renderMessages();toast('Your encrypted chat key is ready on this device.');
+    } catch { toast('Could not unlock the chat key. Check your recovery phrase and try again.'); }
+  }
+  async function openEncryptedConversation(conversation) {
+    if(!chatIdentity){chatKeyModal();return;}
+    const response=await apiRequest(`/conversations/${encodeURIComponent(conversation.id)}/messages`,{}, {silent:true});
+    if(!response)return;
+    const messages=[];
+    for(const message of response.items||[]){
+      const peerKey=message.sender_id===state.user.id?conversation.peer_public_key_jwk:message.sender_public_key_jwk;
+      if(!peerKey){messages.push('<p class="faint">A participant chat key is unavailable.</p>');continue;}
+      try {
+        const text=await decryptChatMessage(chatIdentity.privateKey,peerKey,conversation.id,message);
+        messages.push(`<p style="background:#f1f3ed;border-radius:5px;padding:8px;font-size:10px">${escapeHtml(text)}</p>`);
+      } catch { messages.push('<p class="faint">A message could not be decrypted with the current keys.</p>'); }
+    }
+    showModal(`<div class="modal-kicker">ENCRYPTED CHAT WITH ${escapeHtml((conversation.peer_name||'MAKER').toUpperCase())}</div><h2 id="modalTitle">A note to ${escapeHtml(conversation.peer_name)}.</h2><p>Messages are encrypted before they leave this device.</p><div class="chat-history" style="height:200px;overflow:auto;border:1px solid #eee;padding:9px;border-radius:4px">${messages.join('')||'<p class="faint">Your conversation starts here.</p>'}</div><form class="modal-form" id="encryptedMessageForm" data-id="${escapeHtml(conversation.id)}" data-peer-key="${escapeHtml(conversation.peer_public_key_jwk||'')}"><div class="field"><label for="encryptedMessageText">Your message</label><textarea id="encryptedMessageText" name="text" required maxlength="2000"></textarea></div><button class="button-dark form-button">Encrypt and send <span>↗</span></button></form>`);
+  }
+  async function startEncryptedConversation(sellerId) {
+    if(!state.user){authModal('login');return;}
+    if(!chatIdentity){chatKeyModal();return;}
+    const conversation=await apiRequest('/conversations',{method:'POST',body:JSON.stringify({seller_id:sellerId})});
+    if(conversation)await openEncryptedConversation(conversation);
   }
   async function renderAdminSellers() {
     const target=$('#adminSellerList');
@@ -410,7 +474,7 @@
   }
   async function logout() {
     if(API_BASE_URL){const result=await apiRequest('/auth/logout',{method:'POST',body:'{}'});if(result===null)return;}
-    csrfToken=null;state.user=null;state.saved=[];state.following=[];persist();syncUser();renderPage('profile');toast('You’re signed out.');
+    csrfToken=null;chatIdentity=null;state.user=null;state.saved=[];state.following=[];persist();syncUser();renderPage('profile');toast('You’re signed out.');
   }
   function syncLocation() {
     const label=`${state.district}, Tamil Nadu`;
@@ -437,7 +501,7 @@
     showModal(`<div class="modal-kicker">YOUR BAG · ${items.length} ITEM${items.length===1?'':'S'}</div><h2 id="modalTitle">Ready for a local find?</h2>${rows}<p><b>Subtotal ${money(subtotal)}</b></p>${sellers.size>1?'<p class="faint">Orders are placed one shop at a time. Remove items from other shops to continue.</p>':''}<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>Payment at delivery</label><select name="payment_method"><option value="cash_on_delivery">Cash on delivery</option><option value="upi_on_delivery">UPI on delivery</option></select></div><button class="button-dark form-button" type="submit" ${sellers.size>1?'disabled':''}>Place order · ${money(subtotal)} <span>↗</span></button><small>Payment is collected by the seller at delivery. Google Pay will be the only online option; online checkout is not enabled yet.</small></form>`);
   }
   function openChat(sellerId) {
-    if(API_BASE_URL){toast('Messaging is a preview and is not connected to the API yet.');return;}
+    if(API_BASE_URL){startEncryptedConversation(sellerId);return;}
     if(!state.user){authModal('login');return;}
     const maker=getMaker(sellerId);let conversation=state.conversations.find((item)=>item.sellerId===sellerId);if(!conversation){conversation={sellerId,messages:[]};state.conversations.push(conversation);persist();}
     showModal(`<div class="modal-kicker">A NOTE TO ${escapeHtml(maker.name.toUpperCase())}</div><h2 id="modalTitle">Say hello.</h2><p>Ask about a product, how it’s made, or what’s coming next.</p><div class="chat-history" style="height:140px;overflow:auto;border:1px solid #eee;padding:9px;border-radius:4px">${conversation.messages.length?conversation.messages.map((message)=>`<p style="background:#f1f3ed;border-radius:5px;padding:8px;font-size:10px">${escapeHtml(message.text)}</p>`).join(''):`<p class="faint">Your conversation with ${escapeHtml(maker.name)} starts here.</p>`}</div><form class="modal-form" id="messageForm" data-id="${escapeHtml(sellerId)}"><div class="field"><label for="messageText">Your message</label><textarea id="messageText" name="text" required maxlength="1000" placeholder="Hi! I’d love to know more about..."></textarea></div><button class="button-dark form-button">Send message <span>↗</span></button></form>`);
@@ -482,6 +546,9 @@
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='view-orders'){openOrders(button.dataset.mode==='seller');return;}
+    if(action==='chat-key-setup'){chatKeyModal();return;}
+    if(action==='open-encrypted-chat'){apiRequest('/conversations',{}, {silent:true}).then((result)=>{const conversation=result?.items?.find((item)=>item.id===id);if(conversation)openEncryptedConversation(conversation);});return;}
+    if(action==='start-encrypted-chat'){startEncryptedConversation(id);return;}
     if(action==='remove-cart-item'){const index=state.cart.indexOf(id);if(index>=0)state.cart.splice(index,1);persist();$('#cartCount').textContent=state.cart.length;openCart();return;}
     if(action==='edit-inventory'){inventoryModal(id);return;}
     if(action==='order-status'){apiRequest(`/seller/orders/${encodeURIComponent(id)}/status`,{method:'PATCH',body:JSON.stringify({status:button.dataset.status})}).then((result)=>{if(result){toast('Order status updated.');openOrders(true);}});return;}
@@ -506,6 +573,7 @@
   document.addEventListener('submit',async (event)=>{
     event.preventDefault();const form=event.target;
     if(form.id==='authForm')await submitAuth(form);
+    else if(form.id==='chatKeyForm')await submitChatKey(form);
     else if(form.id==='passwordResetRequestForm'){const result=await apiRequest('/auth/password-reset/request',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(result){closeModal();toast(result.message);}}
     else if(form.id==='passwordResetConfirmForm'){const result=await apiRequest('/auth/password-reset/confirm',{method:'POST',body:JSON.stringify({token:form.dataset.token,new_password:new FormData(form).get('new_password')})});if(result){csrfToken=null;state.user=null;persist();syncUser();renderPage('profile');closeModal();toast(result.message);authModal('login');}}
     else if(form.id==='productForm')await submitProduct(form);
@@ -518,6 +586,14 @@
       const values=Object.fromEntries(new FormData(form));
       const result=await apiRequest('/orders',{method:'POST',body:JSON.stringify({address:values,payment_method:values.payment_method,items:state.cart.reduce((list,id)=>{const found=list.find((entry)=>entry.product_id===id);if(found)found.quantity++;else list.push({product_id:id,quantity:1});return list;},[])})});
       if(result){state.cart=[];persist();$('#cartCount').textContent='0';closeModal();toast(`Order ${result.order_number} placed. Pay ${money(result.total_paise/100)} on delivery.`);}
+    }
+    else if(form.id==='encryptedMessageForm'){
+      const text=String(new FormData(form).get('text')||'').trim();
+      try {
+        const envelope=await encryptChatMessage(chatIdentity.privateKey,form.dataset.peerKey,form.dataset.id,text);
+        const result=await apiRequest(`/conversations/${encodeURIComponent(form.dataset.id)}/messages`,{method:'POST',body:JSON.stringify(envelope)});
+        if(result){const conversations=await apiRequest('/conversations',{}, {silent:true});const conversation=conversations?.items?.find((item)=>item.id===form.dataset.id);if(conversation)await openEncryptedConversation(conversation);toast('Encrypted message sent.');}
+      } catch { toast('Could not encrypt this message. Please unlock your chat key and try again.'); }
     }
     else if(form.id==='messageForm'){
       if(API_BASE_URL){toast('Messaging is a preview and is not connected to the API yet.');return;}const sellerId=form.dataset.id;const text=String(new FormData(form).get('text')||'').trim();if(!text)return;let chat=state.conversations.find((item)=>item.sellerId===sellerId);if(!chat){chat={sellerId,messages:[]};state.conversations.push(chat);}chat.messages.push({text,from:state.user.id,at:new Date().toISOString()});persist();openChat(sellerId);toast('Message sent.');

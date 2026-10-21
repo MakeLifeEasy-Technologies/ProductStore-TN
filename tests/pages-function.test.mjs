@@ -133,10 +133,15 @@ test('private order and admin routes reject anonymous requests', async () => {
     ['GET', '/api/v1/orders'],
     ['GET', '/api/v1/seller/orders'],
     ['GET', '/api/v1/admin/sellers'],
+    ['GET', '/api/v1/chat/keys/me'],
+    ['PUT', '/api/v1/chat/keys/me'],
+    ['GET', '/api/v1/conversations'],
+    ['POST', '/api/v1/conversations'],
   ];
   for (const [method, path] of routes) {
+    const headers = ['POST', 'PUT'].includes(method) ? { Origin: 'https://store.example' } : {};
     const response = await onRequest({
-      request: new Request(`https://store.example${path}`, { method }),
+      request: new Request(`https://store.example${path}`, { method, headers }),
       env: mockEnv(),
     });
     assert.equal(response.status, path.includes('/admin/') ? 403 : 401, path);

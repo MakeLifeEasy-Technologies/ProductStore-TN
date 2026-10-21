@@ -513,6 +513,124 @@ async function declineSellerOrder(db, auth, orderId) {
   return json({ id: orderId, status: 'cancelled' });
 }
 
+function validBase64Url(value, min, max) {
+  return typeof value === 'string' && value.length >= min && value.length <= max && /^[A-Za-z0-9_-]+$/.test(value);
+}
+
+async function getChatKey(db, userId) {
+  const key = await db.prepare('SELECT public_key_jwk, private_key_backup, backup_salt, backup_iv, kdf_iterations, key_version FROM user_chat_keys WHERE user_id = ?')
+    .bind(userId).first();
+  return json({ key: key || null });
+}
+
+async function saveChatKey(request, db, auth) {
+  const body = await readJson(request);
+  if (typeof body.public_key_jwk !== 'string' || body.public_key_jwk.length > 2048) {
+    throw new HttpError(422, 'A valid public chat key is required.');
+  }
+  let publicKey;
+  try { publicKey = JSON.parse(body.public_key_jwk); } catch { throw new HttpError(422, 'The public chat key is invalid.'); }
+  if (publicKey.kty !== 'EC' || publicKey.crv !== 'P-256' || typeof publicKey.x !== 'string' || typeof publicKey.y !== 'string' || publicKey.d !== undefined) {
+    throw new HttpError(422, 'Only a public P-256 chat key can be registered.');
+  }
+  if (!validBase64Url(body.private_key_backup, 100, 8192) || !validBase64Url(body.backup_salt, 22, 22) || !validBase64Url(body.backup_iv, 16, 16) || body.kdf_iterations !== 600000 || body.key_version !== 1) {
+    throw new HttpError(422, 'The encrypted chat-key backup is invalid.');
+  }
+  const existing = await db.prepare('SELECT public_key_jwk FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
+  if (existing && existing.public_key_jwk !== body.public_key_jwk) {
+    throw new HttpError(409, 'A chat key already exists. Key rotation is not enabled yet.');
+  }
+  const result = await db.prepare(`INSERT INTO user_chat_keys (user_id, public_key_jwk, private_key_backup, backup_salt, backup_iv, kdf_iterations, key_version)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET private_key_backup = excluded.private_key_backup,
+      backup_salt = excluded.backup_salt, backup_iv = excluded.backup_iv,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE user_chat_keys.public_key_jwk = excluded.public_key_jwk`)
+    .bind(auth.user.id, body.public_key_jwk, body.private_key_backup, body.backup_salt, body.backup_iv, body.kdf_iterations, body.key_version).run();
+  if (!result.meta.changes) throw new HttpError(409, 'A chat key already exists. Key rotation is not enabled yet.');
+  return json({ saved: true });
+}
+
+async function createConversation(request, db, auth) {
+  const ownKey = await db.prepare('SELECT 1 FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
+  if (!ownKey) throw new HttpError(409, 'Set up your encrypted chat key before starting a conversation.');
+  const body = await readJson(request);
+  if (typeof body.seller_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.seller_id)) {
+    throw new HttpError(422, 'A valid seller is required.');
+  }
+  const seller = await db.prepare(`SELECT s.id, s.display_name, sm.user_id AS owner_id
+    FROM sellers s JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    WHERE s.id = ? AND s.status = 'active'`).bind(body.seller_id).first();
+  if (!seller) throw new HttpError(404, 'Approved seller was not found.');
+  if (seller.owner_id === auth.user.id) throw new HttpError(422, 'You cannot start a chat with your own shop.');
+  const peerKey = await db.prepare('SELECT public_key_jwk FROM user_chat_keys WHERE user_id = ?').bind(seller.owner_id).first();
+  if (!peerKey) throw new HttpError(409, 'This seller has not set up an encrypted chat key yet.');
+  const id = uuid();
+  await db.prepare('INSERT OR IGNORE INTO conversations (id, buyer_id, seller_id) VALUES (?, ?, ?)')
+    .bind(id, auth.user.id, seller.id).run();
+  const conversation = await db.prepare('SELECT id FROM conversations WHERE buyer_id = ? AND seller_id = ?')
+    .bind(auth.user.id, seller.id).first();
+  return json({ id: conversation.id, seller_id: seller.id, peer_user_id: seller.owner_id, peer_name: seller.display_name, peer_public_key_jwk: peerKey.public_key_jwk });
+}
+
+async function listConversations(db, auth) {
+  const result = await db.prepare(`SELECT c.id, c.seller_id, c.buyer_id, c.updated_at,
+      CASE WHEN c.buyer_id = ? THEN owner.id ELSE buyer.id END AS peer_user_id,
+      CASE WHEN c.buyer_id = ? THEN owner.display_name ELSE buyer.display_name END AS peer_name,
+      peer_key.public_key_jwk AS peer_public_key_jwk
+    FROM conversations c
+    JOIN sellers s ON s.id = c.seller_id AND s.status = 'active'
+    JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
+    JOIN users buyer ON buyer.id = c.buyer_id AND buyer.status = 'active'
+    LEFT JOIN user_chat_keys peer_key ON peer_key.user_id = CASE WHEN c.buyer_id = ? THEN owner.id ELSE buyer.id END
+    WHERE c.buyer_id = ? OR sm.user_id = ?
+    ORDER BY c.updated_at DESC LIMIT 100`)
+    .bind(auth.user.id, auth.user.id, auth.user.id, auth.user.id, auth.user.id).all();
+  return json({ items: result.results });
+}
+
+async function chatConversationForUser(db, conversationId, userId) {
+  return db.prepare(`SELECT c.id, c.buyer_id, c.seller_id,
+      CASE WHEN c.buyer_id = ? THEN 1 ELSE 0 END AS is_buyer
+    FROM conversations c JOIN sellers s ON s.id = c.seller_id
+    WHERE c.id = ? AND (c.buyer_id = ? OR EXISTS (
+      SELECT 1 FROM seller_members sm WHERE sm.seller_id = c.seller_id AND sm.user_id = ?
+        AND sm.status = 'active' AND sm.role = 'owner'
+    )) AND s.status = 'active'`)
+    .bind(userId, conversationId, userId, userId).first();
+}
+
+async function getConversationMessages(db, auth, conversationId) {
+  const conversation = await chatConversationForUser(db, conversationId, auth.user.id);
+  if (!conversation) throw new HttpError(404, 'Conversation was not found.');
+  const result = await db.prepare(`SELECT m.id, m.sender_id, m.ciphertext, m.nonce, m.salt, m.created_at,
+      k.public_key_jwk AS sender_public_key_jwk
+    FROM chat_messages m LEFT JOIN user_chat_keys k ON k.user_id = m.sender_id
+    WHERE m.conversation_id = ? ORDER BY m.created_at, m.id LIMIT 200`)
+    .bind(conversationId).all();
+  return json({ items: result.results });
+}
+
+async function sendConversationMessage(request, db, auth, conversationId) {
+  const conversation = await chatConversationForUser(db, conversationId, auth.user.id);
+  if (!conversation) throw new HttpError(404, 'Conversation was not found.');
+  const body = await readJson(request);
+  if (!validBase64Url(body.ciphertext, 24, 16384) || !validBase64Url(body.nonce, 16, 16) || !validBase64Url(body.salt, 22, 22)) {
+    throw new HttpError(422, 'Only a valid encrypted message can be sent.');
+  }
+  const key = await db.prepare('SELECT 1 FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
+  if (!key) throw new HttpError(409, 'Set up your encrypted chat key before sending a message.');
+  const id = uuid();
+  await db.batch([
+    db.prepare('INSERT INTO chat_messages (id, conversation_id, sender_id, ciphertext, nonce, salt) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, conversationId, auth.user.id, body.ciphertext, body.nonce, body.salt),
+    db.prepare("UPDATE conversations SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
+      .bind(conversationId),
+  ]);
+  return json({ id, sender_id: auth.user.id }, 201);
+}
+
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -535,6 +653,31 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
 
   const auth = await currentSession(request, env.DB);
+  if (path === '/api/v1/chat/keys/me' && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return getChatKey(env.DB, auth.user.id);
+  }
+  if (path === '/api/v1/chat/keys/me' && method === 'PUT') {
+    const active = await requireMutation(request, env.DB);
+    return saveChatKey(request, env.DB, active);
+  }
+  if (path === '/api/v1/conversations' && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listConversations(env.DB, auth);
+  }
+  if (path === '/api/v1/conversations' && method === 'POST') {
+    const active = await requireMutation(request, env.DB);
+    return createConversation(request, env.DB, active);
+  }
+  const conversationMessages = path.match(/^\/api\/v1\/conversations\/([0-9a-f-]{36})\/messages$/i);
+  if (conversationMessages && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return getConversationMessages(env.DB, auth, conversationMessages[1]);
+  }
+  if (conversationMessages && method === 'POST') {
+    const active = await requireMutation(request, env.DB);
+    return sendConversationMessage(request, env.DB, active, conversationMessages[1]);
+  }
   if (method === 'GET' && path === '/api/v1/auth/me') {
     if (!auth) return fail(401, 'Sign in to continue.');
     return json({ user: auth.user, csrf_token: auth.session.csrf_token });

@@ -15,8 +15,10 @@
 - D1-backed saved products and followed shops, available through the existing storefront controls.
 - Cash-on-delivery and UPI-on-delivery are recorded as collection methods. The app does not collect or verify money online. When online checkout is integrated, Google Pay will be the only online option.
 - Seller order access is limited to active, approved seller accounts with an active owner membership. Admin seller review requires the manually assigned `admin` account type; public signup and Google sign-in cannot grant it.
+- The production Pages/D1 login supports Google only. The separate Python/PostgreSQL backend contains email/password signup, Argon2id password hashing, email verification, and password recovery, but it is not connected to the production Pages/D1 API.
+- Browser-side encrypted chat scaffolding: users create a P-256 chat key in the browser, store only its passphrase-wrapped backup with the public key, and send AES-GCM ciphertext through D1-backed chat endpoints. The private key is held in memory after unlock and cleared on sign-out.
 
-Apply D1 migrations in numeric order before deploying this version. `0002_marketplace_orders.sql` adds order tables, `0003_inventory_reservations.sql` installs stock reservation triggers, and `0004_shopper_preferences.sql` adds saved products and followed shops. The UI obtains the final order amount from the server response.
+Apply D1 migrations in numeric order before deploying this version. `0002_marketplace_orders.sql` adds order tables, `0003_inventory_reservations.sql` installs stock reservation triggers, `0004_shopper_preferences.sql` adds saved products and followed shops, and `0005_e2ee_chat.sql` adds encrypted chat keys, conversations, and ciphertext messages. The UI obtains the final order amount from the server response.
 
 ## Launch blockers for a complete marketplace
 
@@ -26,7 +28,8 @@ This is a pilot implementation, not a complete production marketplace. The order
 - Durable inventory reservations, cancellation/refund policies, tax and invoice rules, and seller payout records.
 - Address book, shipping rate/coverage, delivery partner integration, tracking, and proof of delivery.
 - Product image uploads and moderation using managed object storage; current listing media is an HTTPS URL.
-- Persistent buyer/seller messaging; this remains unavailable in the production API.
+- Production rollout of encrypted buyer/seller messaging: apply migration `0005_e2ee_chat.sql`, verify multi-user flows, and complete a focused security review. The current browser implementation uses long-lived ECDH keys and does not provide forward secrecy, key verification, multi-device sync, or administrator recovery. Do not describe it as a fully audited secure messaging system.
+- Published, purchasable seller subscription plans. Plan cards and plan selection only work in the local UI preview; production pricing and billing are intentionally unavailable.
 - Seller order dashboard UI, buyer order tracking UI, customer support and dispute workflows, notifications, and admin controls.
 - Privacy/data retention review, abuse controls, backups/restore rehearsal, monitoring/alerts, load and security review, and end-to-end release verification.
 - App Store packaging, Apple developer account configuration, privacy disclosures, screenshots, and review submission if iOS distribution remains in scope.
