@@ -10,13 +10,15 @@ Adding a Pages secret does **not** change D1's storage encryption keys or settin
 
 ## What the application currently does
 
-The production app uses a Pages Function and D1. The current API supports sign-in, profiles, seller applications, and product catalog operations. Private messaging is not implemented in the production API, and the connected frontend disables its preview messaging flow. There is no application encryption key binding or encrypted-message storage flow today.
+The production app uses a Pages Function and D1. The current API supports Google sign-in, profiles, seller applications, product catalog operations, and a browser-side encrypted-chat flow. The encrypted-chat code stores public keys, passphrase-wrapped private-key backups, and message ciphertext. It does not use a Cloudflare master encryption key.
 
 ### Account names and passwords
 
 In the current production D1 schema, an account uses an email address and display name; there is no separate username field or password column. Production sign-in is Google-only: the API stores the verified email, display name, and Google subject, but it does not receive or store the user's Google password. D1's automatic at-rest encryption covers those stored account fields, while the application can read them when it needs to authenticate or display an account.
 
-The separate Python/PostgreSQL backend in `backend/` supports email/password accounts and stores an Argon2id password hash. Passwords must be hashed with a password-hashing algorithm, never stored as plaintext and never reversibly encrypted with a shared application key. If email/password sign-in is later added to the production D1 API, implement a vetted password-hashing library, rate limits, reset flow, and session controls before enabling it; do not add a password field that stores the original password.
+The Pages/D1 feature branch now adds email/password signup, Google sign-in, email verification, password recovery, rate limits, Secure/HttpOnly sessions, and one-way PBKDF2-SHA-256 hashes (600,000 rounds). A password is processed transiently by the authentication API to derive the hash; the database does not store the readable password. Migration `0006_password_auth.sql` is required. Production is still configured for Google-only until the migration, email-provider setup, performance checks, and production release are completed. The separate Python/PostgreSQL backend uses Argon2id but is not the API serving the Pages site.
+
+Email verification and password recovery use Resend. The Pages Function requires `RESEND_API_KEY` as an encrypted runtime secret and `AUTH_EMAIL_FROM` as a non-secret runtime variable whose sender domain has been verified with Resend. Configure separate values for Preview and Production. Never put the Resend API key in source code or a Pages build variable. Password signup and recovery intentionally return unavailable until email delivery is configured.
 
 Do not add a key just to enable D1 encryption; it is already enabled by Cloudflare. Do not place a key in `index.html`, `app.js`, `runtime-config.js`, a build variable, or a JSON response. Anything delivered to browser JavaScript is public to users of the site.
 
@@ -24,13 +26,17 @@ Do not add a key just to enable D1 encryption; it is already enabled by Cloudfla
 
 E2EE means data is encrypted on the sender's device and decrypted only on an intended recipient's device. The server and database store ciphertext and do not hold the private keys needed to decrypt it. A single key stored in Cloudflare and used by the API is server-side encryption: the API can access that key and decrypt the data, so it is not E2EE.
 
-For a marketplace, public product listings and operational data such as stock and orders must remain readable by the service so it can search, authorize, and process them. E2EE could be designed for private buyer-seller messages once messaging is implemented. That requires a client-side key lifecycle, including device changes, recovery, key rotation, and what happens when a user loses a key. Those decisions must be made before enabling encrypted chat.
+**Do not put an E2EE private key in the `production` branch, even if the GitHub repository is private.** Repository collaborators with write access can access repository secrets, and a key committed to Git can remain in its history after deletion. A GitHub Actions secret is suitable for a deployment credential, but if a workflow sends an encryption key to a Pages Function, the server can use that key and the result is not E2EE. GitHub documents [who can access Actions secrets](https://docs.github.com/en/actions/reference/security/secure-use) and Cloudflare documents [runtime Pages secrets](https://developers.cloudflare.com/pages/functions/bindings/).
+
+For a marketplace, public product listings and operational data such as stock and orders must remain readable by the service so it can search, authorize, and process them. Private buyer-seller messages can be encrypted on sender devices and decrypted on recipient devices.
+
+For encrypted chat, each user's device generates a P-256 private key. The database stores the public key, a private-key backup encrypted with a key derived from the user's recovery phrase, and ciphertext-only messages. The private key is decrypted in browser memory when the user unlocks chat. Losing the recovery phrase means the backup cannot be unlocked. The current protocol uses long-lived ECDH keys and does not provide forward secrecy, key verification, multi-device sync, or protection against a compromised app delivery pipeline; it needs a focused security review before being marketed as production-grade E2EE.
 
 ## When a Pages secret is appropriate
 
 Use a Cloudflare secret only when server-side code has a defined need for a secret, such as a third-party API credential or an application-level encryption key for data that the server itself must decrypt. This does not replace D1's built-in encryption and does not provide E2EE.
 
-The app currently has no code that reads an application encryption secret. Setting one now would have no effect. Add a secret only after the implementation names and consumes it, defines how ciphertext is stored, and includes a key rotation and recovery plan.
+The app currently has no code that reads an application encryption secret. Setting one now would have no effect. Chat private keys are wrapped client-side and must not be replaced with a server master key.
 
 If a future server-side feature requires a 256-bit key, generate a fresh random value locally, for example with `openssl rand -base64 32`. Keep the output private; do not paste it into chat, source control, issue trackers, or build logs. Do not reuse any key value previously shared in chat; treat it as exposed and rotate it if it is a real credential.
 
@@ -51,6 +57,7 @@ Before rotating an application-level encryption key, deploy code that can read t
 ## Recommended path for this project
 
 1. Keep D1's automatic encryption at rest and HTTPS/TLS in transit enabled.
-2. Do not add a Cloudflare master key for E2EE.
-3. When private messaging is in scope, design client-held keys and ciphertext-only message storage, then add the messaging API and recovery behavior.
-4. Use Cloudflare runtime secrets only for separate server-side needs, and document the exact binding, environment, rotation, and recovery process alongside the code that consumes it.
+2. Do not store an E2EE private key in GitHub or add a Cloudflare master key for E2EE.
+3. Before enabling email/password accounts, apply migrations through `0006_password_auth.sql`, configure the verified Resend sender and runtime secret in both environments, test sign-up/verification/login/reset/revocation and Google account linking, and measure password-hash performance against the deployed Workers CPU limit.
+4. Before deploying encrypted chat, apply `migrations/0005_e2ee_chat.sql`, test two real accounts and recovery on another device, and complete the security review listed in `MARKETPLACE_LAUNCH_STATUS.md`.
+5. Use GitHub Actions secrets for CI/CD credentials only. Use Cloudflare runtime secrets for provider credentials and document their environment and rotation process alongside the code that consumes them.

@@ -1,0 +1,46 @@
+"""Apply the checked-in D1 migrations to a disposable SQLite database."""
+
+from pathlib import Path
+import sqlite3
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MIGRATIONS = sorted((ROOT / "migrations").glob("*.sql"))
+EXPECTED_TABLES = {
+    "users",
+    "orders",
+    "order_items",
+    "saved_products",
+    "followed_sellers",
+    "user_chat_keys",
+    "conversations",
+    "chat_messages",
+    "account_tokens",
+    "user_roles",
+}
+
+
+def main() -> None:
+    if not MIGRATIONS:
+        raise SystemExit("No D1 migrations found")
+
+    db = sqlite3.connect(":memory:")
+    try:
+        for migration in MIGRATIONS:
+            db.executescript(migration.read_text(encoding="utf-8"))
+            print(f"PASS {migration.name}")
+
+        tables = {
+            row[0]
+            for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        }
+        missing = EXPECTED_TABLES - tables
+        if missing:
+            raise SystemExit(f"Missing expected tables: {', '.join(sorted(missing))}")
+        print(f"PASS expected tables present ({len(EXPECTED_TABLES)})")
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()
