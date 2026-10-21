@@ -396,6 +396,23 @@ async function createProduct(request, db, auth) {
   return json(await mapProduct(row), 201);
 }
 
+async function updateSellerProduct(request, db, auth, productId) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const current = await db.prepare(`SELECT p.id, v.id AS variant_id FROM products p JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1 WHERE p.id = ? AND p.seller_id = ? AND p.status = 'active'`)
+    .bind(productId, seller.id).first();
+  if (!current) throw new HttpError(404, 'Your active product was not found.');
+  const body = await readJson(request);
+  const price = Number(body.price_paise);
+  const quantity = Number(body.available_quantity);
+  if (!Number.isInteger(price) || price < 1 || price > 100_000_000) throw new HttpError(422, 'Enter a valid product price.');
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 10_000_000) throw new HttpError(422, 'Enter a valid product quantity.');
+  await db.prepare('UPDATE product_variants SET price_paise = ?, available_quantity = ? WHERE id = ?')
+    .bind(price, quantity, current.variant_id).run();
+  const row = await db.prepare(`${PRODUCT_SELECT} AND p.id = ?`).bind(productId).first();
+  return json(await mapProduct(row));
+}
+
 async function placeOrder(request, db, auth) {
   if (auth.user.account_type === 'admin') throw new HttpError(403, 'Use a shopper account to place an order.');
   const body = await readJson(request);
@@ -536,6 +553,11 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/seller/products') {
     const active = await requireMutation(request, env.DB);
     return createProduct(request, env.DB, active);
+  }
+  const sellerProduct = path.match(/^\/api\/v1\/seller\/products\/([0-9a-f-]{36})$/i);
+  if (method === 'PATCH' && sellerProduct) {
+    const active = await requireMutation(request, env.DB);
+    return updateSellerProduct(request, env.DB, active, sellerProduct[1]);
   }
   if (method === 'POST' && path === '/api/v1/orders') {
     const active = await requireMutation(request, env.DB);
