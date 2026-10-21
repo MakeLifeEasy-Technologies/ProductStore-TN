@@ -11,7 +11,7 @@
 - Seller order list through `GET /api/v1/seller/orders` and guarded status changes from placed to accepted, packed, shipped, and delivered.
 - Buyer and seller order screens in the account area, with pending-order cancellation and seller fulfillment controls.
 - D1-backed saved products and followed shops, available through the existing storefront controls.
-- Cash-on-delivery and UPI-on-delivery are recorded as collection methods. The app does not collect or verify money online.
+- Cash-on-delivery and UPI-on-delivery are recorded as collection methods. The app does not collect or verify money online. When online checkout is integrated, Google Pay will be the only online option.
 
 Apply D1 migrations in numeric order before deploying this version. `0002_marketplace_orders.sql` adds order tables, `0003_inventory_reservations.sql` installs stock reservation triggers, and `0004_shopper_preferences.sql` adds saved products and followed shops. The UI obtains the final order amount from the server response.
 
@@ -19,7 +19,7 @@ Apply D1 migrations in numeric order before deploying this version. `0002_market
 
 This is a pilot implementation, not a complete production marketplace. The order write path needs concurrency and failure testing before public sales. The following systems also need implementation and operational setup:
 
-- Payment gateway integration, signed webhook verification, refunds, reconciliation, and seller settlement.
+- Google Pay online checkout, server-side payment verification, refunds, reconciliation, and seller settlement. See [GOOGLE_PAY_ONLINE_CHECKOUT.md](./GOOGLE_PAY_ONLINE_CHECKOUT.md) for merchant prerequisites and the verification plan.
 - Durable inventory reservations, cancellation/refund policies, tax and invoice rules, and seller payout records.
 - Address book, shipping rate/coverage, delivery partner integration, tracking, and proof of delivery.
 - Product image uploads and moderation using managed object storage; current listing media is an HTTPS URL.
