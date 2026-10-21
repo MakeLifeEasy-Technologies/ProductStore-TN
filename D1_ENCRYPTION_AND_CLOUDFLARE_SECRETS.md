@@ -10,13 +10,13 @@ Adding a Pages secret does **not** change D1's storage encryption keys or settin
 
 ## What the application currently does
 
-The production app uses a Pages Function and D1. The current API supports Google sign-in, profiles, seller applications, product catalog operations, and a browser-side encrypted-chat flow. The encrypted-chat code stores public keys, passphrase-wrapped private-key backups, and message ciphertext. It does not use a Cloudflare master encryption key.
+The live production app uses a Pages Function and D1. Its Pages deployment is still configured for Google-only sign-in and does not expose the chat routes. The `main`/feature Preview has the newer email/password and browser-side chat code. The chat implementation stores public keys, passphrase-wrapped private-key backups, and message ciphertext; it does not use a Cloudflare master encryption key. See [SECURITY_IMPLEMENTATION_DETAILS.md](./SECURITY_IMPLEMENTATION_DETAILS.md) for environment status and technical controls.
 
 ### Account names and passwords
 
 In the current production D1 schema, an account uses an email address and display name; there is no separate username field or password column. Production sign-in is Google-only: the API stores the verified email, display name, and Google subject, but it does not receive or store the user's Google password. D1's automatic at-rest encryption covers those stored account fields, while the application can read them when it needs to authenticate or display an account.
 
-The Pages/D1 feature branch now adds email/password signup, Google sign-in, email verification, password recovery, rate limits, Secure/HttpOnly sessions, and one-way PBKDF2-SHA-256 hashes (600,000 rounds). A password is processed transiently by the authentication API to derive the hash; the database does not store the readable password. Migration `0006_password_auth.sql` is required. Production is still configured for Google-only until the migration, email-provider setup, performance checks, and production release are completed. The separate Python/PostgreSQL backend uses Argon2id but is not the API serving the Pages site.
+The `main`/feature Preview code adds email/password signup, Google sign-in, email verification, password recovery, rate limits, Secure/HttpOnly sessions, and one-way PBKDF2-SHA-256 hashes (600,000 rounds). A password is processed transiently by the authentication API to derive the hash; the database does not store the readable password. Migration `0006_password_auth.sql` has been applied to production D1, but Production is still configured for Google-only and the email sender/runtime secret are not configured. The separate Python/PostgreSQL backend uses Argon2id but is not the API serving the Pages site.
 
 Email verification and password recovery use Resend. The Pages Function requires `RESEND_API_KEY` as an encrypted runtime secret and `AUTH_EMAIL_FROM` as a non-secret runtime variable whose sender domain has been verified with Resend. Configure separate values for Preview and Production. Never put the Resend API key in source code or a Pages build variable. Password signup and recovery intentionally return unavailable until email delivery is configured.
 
@@ -58,6 +58,6 @@ Before rotating an application-level encryption key, deploy code that can read t
 
 1. Keep D1's automatic encryption at rest and HTTPS/TLS in transit enabled.
 2. Do not store an E2EE private key in GitHub or add a Cloudflare master key for E2EE.
-3. Before enabling email/password accounts, apply migrations through `0006_password_auth.sql`, configure the verified Resend sender and runtime secret in both environments, test sign-up/verification/login/reset/revocation and Google account linking, and measure password-hash performance against the deployed Workers CPU limit.
-4. Before deploying encrypted chat, apply `migrations/0005_e2ee_chat.sql`, test two real accounts and recovery on another device, and complete the security review listed in `MARKETPLACE_LAUNCH_STATUS.md`.
+3. Before enabling email/password accounts, configure the verified Resend sender and runtime secret in Preview and Production, test signup/verification/login/reset/revocation and Google account linking, and measure password-hash performance against the deployed Workers CPU limit. The required D1 migration is already applied.
+4. Before deploying encrypted chat, test two real accounts and recovery on another device, and complete the security review listed in `MARKETPLACE_LAUNCH_STATUS.md`. The D1 chat migration is already applied; chat code is still Preview-only.
 5. Use GitHub Actions secrets for CI/CD credentials only. Use Cloudflare runtime secrets for provider credentials and document their environment and rotation process alongside the code that consumes them.

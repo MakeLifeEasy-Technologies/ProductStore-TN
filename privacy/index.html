@@ -27,24 +27,24 @@
     <a class="brand" href="/">MakeLifeEasy · Product Store</a>
     <h1>Privacy and security</h1>
     <p class="updated">For MakeLifeEasy Product Store users in India · Effective date: 22 October 2026</p>
-    <p>MakeLifeEasy Product Store is a marketplace project focused on independent sellers in Tamil Nadu. This page explains what information the service uses, why it is needed, and the safeguards currently in place. It is a product privacy notice, not a claim of legal certification or end-to-end encryption for the whole service.</p>
+    <p>MakeLifeEasy Product Store is a marketplace project focused on independent sellers in Tamil Nadu. This page explains what information the service uses, why it is needed, and how to contact us with a privacy request.</p>
 
     <h2>Information used by the service</h2>
     <ul>
-      <li><strong>Sign-in:</strong> production currently uses Google sign-in; we do not receive your Google password. If email/password signup is enabled, we receive your email, display name, and password long enough to verify and hash it. The database stores a one-way PBKDF2-SHA-256 password hash, never the readable password. Verification and reset tokens are stored as hashes. The configured email provider receives your address and the account email needed to deliver those links.</li>
+      <li><strong>Sign-in:</strong> the live store currently uses Google sign-in; MakeLifeEasy does not receive your Google password. Email and password signup is being prepared for a future release and is not available on the live store. If enabled later, we will use your email to manage sign-in and deliver account messages.</li>
       <li><strong>Account and shop details:</strong> account type, profile, selected district, seller application, shop name, and seller contact information. Seller profiles and approved listings are public.</li>
       <li><strong>Orders:</strong> when order placement is enabled, the service processes the delivery name, phone number, address, items, quantities, price snapshots, and order status to fulfil the order. These records are readable to the marketplace service and the relevant buyer/seller accounts.</li>
-      <li><strong>Chat:</strong> the Preview version has a chat feature that stores public chat keys and encrypted message content. Chat messages are encrypted in the browser, and private-key backups are passphrase-wrapped before storage. This design does not provide forward secrecy, key verification, multi-device synchronization, or an independent security audit. Protect your recovery phrase; MakeLifeEasy cannot recover it.</li>
+      <li><strong>Chat:</strong> a chat test is available in Preview only and is not part of the live store. It has not received an independent security review. Do not use the preview chat to share sensitive information.</li>
       <li><strong>Products:</strong> sellers may provide product names, descriptions, prices, categories, stock, and image/video URLs. Published listing information is public. Media hosted at an external URL is delivered by that host.</li>
-      <li><strong>Security and service operation:</strong> the service uses a browser IP address at the Cloudflare edge to apply sign-in rate limits. Rate-limit keys and session credentials stored by the app are hashed. Cloudflare and the configured email provider process technical data needed to deliver the service.</li>
+      <li><strong>Service operation:</strong> our service providers process basic information about requests and devices to help operate and protect the marketplace.</li>
       <li><strong>Browser preference:</strong> the selected light or dark theme is saved in your browser's local storage.</li>
     </ul>
 
     <h2>How information is used</h2>
-    <p>Information is used to authenticate users, maintain profiles, review sellers, publish listings, and protect the service from abuse. Additional features may process information for email verification, account recovery, orders, and chat when enabled. The website and database use Cloudflare Pages, Pages Functions, and D1. Google Identity Services is used for Google sign-in; a configured email service will deliver verification and password-reset links if email/password accounts are enabled.</p>
+    <p>Information is used to sign users in, maintain profiles, review sellers, publish listings, fulfil orders, and protect the service from abuse. Google and Cloudflare help us provide the live service. If email/password accounts are enabled in a future release, an email provider will deliver account messages.</p>
 
     <h2>Sessions and security</h2>
-    <p>Data is transmitted over HTTPS. Sessions use Secure, HttpOnly, SameSite cookies; session credentials are stored as hashes and expire after 30 days unless revoked sooner. If email/password accounts are enabled, passwords use a one-way password hash and account links use expiring, single-use tokens. Chat message content in the Preview version is encrypted in the browser, but account, profile, and order information is not end-to-end encrypted. The marketplace service can access those records to operate the product. Chat cryptography has not been independently audited; do not treat it as a fully audited secure-messaging system.</p>
+    <p>We take care to protect accounts and information. MakeLifeEasy can access account, profile, and order details needed to run the marketplace. The Preview chat is experimental and is not available in the live store.</p>
 
     <h2>Public information and sharing</h2>
     <p>Approved seller profiles and published product listings are visible to visitors. Relevant sellers receive the order information needed to fulfil their orders. Google, Cloudflare, and the configured email provider process information under their own terms and privacy notices. The service does not promise that information is stored only in India; infrastructure providers may process data in other locations. Do not include payment details, government identity numbers, or sensitive personal information in profile, product, or chat fields.</p>
