@@ -158,7 +158,7 @@
   function productCard(product) {
     const maker = getMaker(product.sellerId);
     const media = product.mediaType === 'video' ? `<video src="${escapeHtml(product.image)}" muted playsinline loop autoplay preload="metadata" aria-label="Video of ${escapeHtml(product.name)}"></video><span class="video-indicator">▶</span>` : `<img src="${escapeHtml(product.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80')}" alt="${escapeHtml(product.name)}" loading="lazy">`;
-    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color)}<span>${escapeHtml(maker.name)}</span></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div></article>`;
+    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color)}<span>${escapeHtml(maker.name)}</span></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div></article>`;
   }
   function renderHomeGrid() {
     const products = filteredProducts();
@@ -189,7 +189,7 @@
   }
   function renderMakers() {
     const makers=makerList().slice(0,4);
-    $('#makerList').innerHTML = makers.length?makers.map((maker) => `<div class="maker-row">${avatar(maker.name,maker.color)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div>${PREVIEW_MODE?`<button class="follow-button ${state.following.includes(maker.id)?'following':''}" data-action="follow" data-id="${escapeHtml(maker.id)}">${state.following.includes(maker.id)?'Following':'Follow +'}</button>`:''}</div>`).join(''):'<p class="faint">No local makers are listed yet.</p>';
+    $('#makerList').innerHTML = makers.length?makers.map((maker) => `<div class="maker-row">${avatar(maker.name,maker.color)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div>${PREVIEW_MODE||API_BASE_URL?`<button class="follow-button ${state.following.includes(maker.id)?'following':''}" data-action="follow" data-id="${escapeHtml(maker.id)}">${state.following.includes(maker.id)?'Following':'Follow +'}</button>`:''}</div>`).join(''):'<p class="faint">No local makers are listed yet.</p>';
   }
   function plansMarkup() {
     if(!PREVIEW_MODE)return '<div class="empty-state"><span>✳</span><h2>Seller plans are not available yet.</h2><p>Plan pricing, delivery coverage, and commissions will be published when these services are ready.</p></div>';
@@ -247,14 +247,14 @@
     $$('.nav-link').forEach((link)=>link.classList.toggle('active',link.dataset.page===page));
     $$('.mobile-nav button').forEach((link)=>link.classList.toggle('selected',link.dataset.page===page));
     if(page==='following'){
-      if(!PREVIEW_MODE){section.innerHTML='<div class="empty-state"><span>◎</span><h2>Following is not available yet.</h2><p>Followed makers will appear here when that feature is connected.</p></div>';return;}
+      if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>◎</span><h2>Following is not available yet.</h2><p>Followed makers will appear here when that feature is connected.</p></div>';return;}
       const followed=makerList().filter((maker)=>state.following.includes(maker.id));
       section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">YOUR PEOPLE, YOUR FEED</div><h1>Good things from<br>your <em>local circle.</em></h1><p>Follow makers to keep their new finds close.</p></div><span style="font:48px var(--serif);color:#9aa78e">◎</span></div>${followed.length?`<div class="section-heading"><div><div class="eyebrow plain">FRESH FROM YOUR CIRCLE</div><h2>Made by <em>your people.</em></h2></div></div><div class="product-grid">${state.products.filter((product)=>state.following.includes(product.sellerId)).map(productCard).join('')||'<p class="faint">Your makers’ next finds will show up here.</p>'}</div>`:`<div class="empty-state"><span>◎</span><h2>Find your people.</h2><p>Follow the local makers you love. Their newest products will find their way here.</p><button class="button-dark" data-page="home">Meet some makers <span>↗</span></button></div><div style="height:22px"></div><div class="maker-list">${makerList().map((maker)=>`<div class="maker-row">${avatar(maker.name,maker.color)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div><button class="follow-button" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow +</button></div>`).join('')}</div>`}`;
     }
     if(page==='messages')renderMessages();
     if(page==='profile'){section.innerHTML=profilePage();if(state.user?.role==='admin'&&!PREVIEW_MODE)renderAdminSellers();if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
     if(page==='saved'){
-      if(!PREVIEW_MODE){section.innerHTML='<div class="empty-state"><span>♡</span><h2>Saved picks are not available yet.</h2><p>Saved products will appear here when that feature is connected.</p></div>';return;}
+      if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>♡</span><h2>Saved picks are not available yet.</h2><p>Saved products will appear here when that feature is connected.</p></div>';return;}
       const saved=state.products.filter((product)=>state.saved.includes(product.id));
       section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">A LITTLE COLLECTION OF YOUR OWN</div><h1>Good things, <em>kept close.</em></h1><p>All the local finds you’ve saved for later.</p></div><span style="font:48px var(--serif);color:#9aa78e">♡</span></div><div class="product-grid">${saved.length?saved.map(productCard).join(''):'<div class="empty-state product-empty"><span>♡</span><h2>Save a thing you love.</h2><p>Tap the heart on anything that catches your eye. We’ll keep it here for you.</p><button class="button-dark" data-page="home">Browse the store <span>↗</span></button></div>'}</div>`;
     }
@@ -295,7 +295,7 @@
     const values=Object.fromEntries(new FormData(form));
     const result=await apiRequest('/auth/google',{method:'POST',body:JSON.stringify({credential:response.credential,account_type:values.role||'buyer',store_name:values.storeName||null,location:values.location||null})});
     if(!result)return;
-    csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);persist();closeModal();syncUser();renderPage('profile');toast('Signed in with Google.');
+    csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();persist();closeModal();syncUser();renderPage('profile');toast('Signed in with Google.');
   }
   function forgotPasswordModal() {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Reset your password.</h2><p>We’ll send instructions if an account matches that email.</p><form class="modal-form" id="passwordResetRequestForm"><div class="field"><label for="resetEmail">Email address</label><input id="resetEmail" name="email" type="email" autocomplete="email" required></div><button class="button-dark form-button" type="submit">Send instructions <span>↗</span></button></form>`);
@@ -361,7 +361,7 @@
     }
     showServiceNotice('Connecting to marketplace services…');
     const session=await apiRequest('/auth/me',{}, {silent:true});
-    if(session?.user){state.user=adaptApiUser(session.user);syncUser();}
+    if(session?.user){state.user=adaptApiUser(session.user);syncUser();await loadPreferences();}
     const districtList=await apiRequest('/districts');
     if(Array.isArray(districtList)){
       districts=districtList.filter((district)=>district.is_active).map((district)=>district.name_en);
@@ -383,6 +383,11 @@
     if(!banner)return;
     banner.innerHTML=`<span>SERVICE STATUS</span><b>${escapeHtml(message)}</b>`;
   }
+  async function loadPreferences() {
+    const preferences=await apiRequest('/users/me/preferences',{}, {silent:true});
+    state.saved=preferences?.saved_product_ids||[];
+    state.following=preferences?.followed_seller_ids||[];
+  }
   async function submitAuth(form) {
     if(GOOGLE_ONLY_AUTH){toast('Use Google sign-in to access your account.');return;}
     const values=Object.fromEntries(new FormData(form)); const signup=form.dataset.mode==='signup';
@@ -402,15 +407,15 @@
   }
   async function logout() {
     if(API_BASE_URL){const result=await apiRequest('/auth/logout',{method:'POST',body:'{}'});if(result===null)return;}
-    csrfToken=null;state.user=null;persist();syncUser();renderPage('profile');toast('You’re signed out.');
+    csrfToken=null;state.user=null;state.saved=[];state.following=[];persist();syncUser();renderPage('profile');toast('You’re signed out.');
   }
   function syncLocation() {
     const label=`${state.district}, Tamil Nadu`;
     $('#locationName').textContent=label;$('#topLocationName').textContent=label;
     $('#locationSwitch').setAttribute('aria-label',`Shopping in ${label}. Choose another district.`);
   }
-  function toggleFollow(id) { if(!PREVIEW_MODE){toast('Following makers is not connected yet.');return;}if(!state.user){authModal('login');return;}state.following=state.following.includes(id)?state.following.filter((item)=>item!==id):[...state.following,id];persist();renderHomeGrid();renderPage(document.querySelector('.page-view:not(.hidden)')?.id.replace('view-','')||'home');toast(state.following.includes(id)?'You’re following this maker.':'Removed from your following list.'); }
-  function toggleSaved(id) { if(!PREVIEW_MODE){toast('Saved picks are not connected yet.');return;}state.saved=state.saved.includes(id)?state.saved.filter((item)=>item!==id):[...state.saved,id];persist();renderHomeGrid();toast(state.saved.includes(id)?'Saved for later.':'Removed from your saved picks.'); }
+  async function toggleFollow(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Following is not available yet.');return;}if(!state.user){authModal('login');return;}const adding=!state.following.includes(id);if(API_BASE_URL){const result=await apiRequest(`/users/me/following/${encodeURIComponent(id)}`,{method:adding?'PUT':'DELETE',body:'{}'});if(!result)return;}state.following=adding?[...state.following,id]:state.following.filter((item)=>item!==id);persist();renderHomeGrid();renderPage(document.querySelector('.page-view:not(.hidden)')?.id.replace('view-','')||'home');toast(adding?'You’re following this maker.':'Removed from your following list.'); }
+  async function toggleSaved(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Saved picks are not available yet.');return;}if(!state.user){authModal('login');return;}const adding=!state.saved.includes(id);if(API_BASE_URL){const result=await apiRequest(`/users/me/saved/${encodeURIComponent(id)}`,{method:adding?'PUT':'DELETE',body:'{}'});if(!result)return;}state.saved=adding?[...state.saved,id]:state.saved.filter((item)=>item!==id);persist();renderHomeGrid();toast(adding?'Saved for later.':'Removed from saved picks.'); }
   function productDetails(id) {
     const product=state.products.find((item)=>item.id===id);if(!product)return;const maker=getMaker(product.sellerId);
     const media=product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" controls playsinline style="width:100%;height:215px;object-fit:cover;border-radius:5px"></video>`:`<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" style="width:100%;height:215px;object-fit:cover;border-radius:5px">`;

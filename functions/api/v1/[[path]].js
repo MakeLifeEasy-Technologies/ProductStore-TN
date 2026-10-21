@@ -503,6 +503,26 @@ async function handleRequest(request, env) {
     if (!auth) return fail(401, 'Sign in to continue.');
     return json({ user: auth.user, csrf_token: auth.session.csrf_token });
   }
+  if (method === 'GET' && path === '/api/v1/users/me/preferences') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    const [saved, followed] = await Promise.all([
+      env.DB.prepare('SELECT product_id FROM saved_products WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all(),
+      env.DB.prepare('SELECT seller_id FROM followed_sellers WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all(),
+    ]);
+    return json({ saved_product_ids: saved.results.map((row) => row.product_id), followed_seller_ids: followed.results.map((row) => row.seller_id) });
+  }
+  const preference = path.match(/^\/api\/v1\/users\/me\/(saved|following)\/([0-9a-f-]{36})$/i);
+  if (preference && ['PUT', 'DELETE'].includes(method)) {
+    const active = await requireMutation(request, env.DB);
+    const [kind, id] = [preference[1].toLowerCase(), preference[2]];
+    const table = kind === 'saved' ? 'saved_products' : 'followed_sellers';
+    const column = kind === 'saved' ? 'product_id' : 'seller_id';
+    const exists = await env.DB.prepare(`SELECT 1 FROM ${kind === 'saved' ? 'products' : 'sellers'} WHERE id = ?`).bind(id).first();
+    if (!exists) throw new HttpError(404, kind === 'saved' ? 'Product was not found.' : 'Shop was not found.');
+    if (method === 'PUT') await env.DB.prepare(`INSERT OR IGNORE INTO ${table} (user_id, ${column}) VALUES (?, ?)`).bind(active.user.id, id).run();
+    else await env.DB.prepare(`DELETE FROM ${table} WHERE user_id = ? AND ${column} = ?`).bind(active.user.id, id).run();
+    return json({ id, saved: method === 'PUT' });
+  }
   if (method === 'POST' && path === '/api/v1/auth/logout') {
     const active = await requireMutation(request, env.DB);
     await env.DB.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE id = ?')

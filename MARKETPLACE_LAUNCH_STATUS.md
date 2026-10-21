@@ -9,9 +9,10 @@
 - Inventory is reserved atomically when order items are inserted; an out-of-stock condition aborts the D1 batch. A buyer can cancel a pending placed order, which restores reserved stock.
 - Seller order list through `GET /api/v1/seller/orders` and guarded status changes from placed to accepted, packed, shipped, and delivered.
 - Buyer and seller order screens in the account area, with pending-order cancellation and seller fulfillment controls.
+- D1-backed saved products and followed shops, available through the existing storefront controls.
 - Cash-on-delivery and UPI-on-delivery are recorded as collection methods. The app does not collect or verify money online.
 
-Apply D1 migrations in numeric order before deploying this version. `0002_marketplace_orders.sql` adds the order tables. The UI obtains the final amount from the server response.
+Apply D1 migrations in numeric order before deploying this version. `0002_marketplace_orders.sql` adds order tables, `0003_inventory_reservations.sql` installs stock reservation triggers, and `0004_shopper_preferences.sql` adds saved products and followed shops. The UI obtains the final order amount from the server response.
 
 ## Launch blockers for a complete marketplace
 
@@ -21,7 +22,7 @@ This is a pilot implementation, not a complete production marketplace. The order
 - Durable inventory reservations, cancellation/refund policies, tax and invoice rules, and seller payout records.
 - Address book, shipping rate/coverage, delivery partner integration, tracking, and proof of delivery.
 - Product image uploads and moderation using managed object storage; current listing media is an HTTPS URL.
-- Persistent buyer/seller messaging, saved products, and followed shops; these remain unavailable in the production API.
+- Persistent buyer/seller messaging; this remains unavailable in the production API.
 - Seller order dashboard UI, buyer order tracking UI, customer support and dispute workflows, notifications, and admin controls.
 - Privacy/data retention review, abuse controls, backups/restore rehearsal, monitoring/alerts, load and security review, and end-to-end release verification.
 - App Store packaging, Apple developer account configuration, privacy disclosures, screenshots, and review submission if iOS distribution remains in scope.
@@ -34,6 +35,6 @@ This change does not deploy to Cloudflare or publish to an app store. Deployment
 
 `POST /api/v1/orders` requires a signed-in buyer, same-origin request, and CSRF token. The request contains `items` (`product_id`, `quantity`), `address` (`name`, `phone`, `line`, `district`, `postal_code`), and `payment_method` (`cash_on_delivery` or `upi_on_delivery`). Checkout is limited to one seller per order. Prices are read from D1; client totals are not trusted. Apply migration `0003_inventory_reservations.sql` to enable atomic stock reservation and cancellation release.
 
-`GET /api/v1/orders` returns the signed-in buyer's orders. `GET /api/v1/seller/orders` returns orders for the seller account. `PATCH /api/v1/seller/orders/{id}/status` accepts the next seller fulfillment status only.
+`GET /api/v1/orders` returns the signed-in buyer's orders. `GET /api/v1/seller/orders` returns orders for the seller account. `PATCH /api/v1/seller/orders/{id}/status` accepts the next seller fulfillment status only. Shopper preferences are exposed through `GET /api/v1/users/me/preferences` and `PUT`/`DELETE` `/api/v1/users/me/saved/{product_id}` or `/api/v1/users/me/following/{seller_id}`.
 
 `POST /api/v1/orders/{id}/cancel` allows the buyer to cancel an unpaid order while it is still `placed`. Once the seller accepts it, cancellation requires contacting the seller; an admin refund/dispute workflow is not implemented.
