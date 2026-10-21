@@ -62,6 +62,7 @@ class User(Base):
         CheckConstraint(
             "account_type IN ('buyer','seller','rider','admin')", name="ck_users_account_type"
         ),
+        UniqueConstraint("google_subject", name="uq_users_google_subject"),
         CheckConstraint(
             "status IN ('active','pending_verification','suspended')", name="ck_users_status"
         ),
@@ -76,6 +77,7 @@ class User(Base):
         ForeignKey("districts.id", ondelete="SET NULL")
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    google_subject: Mapped[str | None] = mapped_column(String(255))
     account_type: Mapped[str] = mapped_column(String(16), nullable=False)
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default=UserStatus.ACTIVE.value, server_default="active"

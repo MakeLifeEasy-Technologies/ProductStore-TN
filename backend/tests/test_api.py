@@ -62,6 +62,67 @@ def test_signup_uses_hashed_server_side_session_and_csrf_logout(client):
     assert client.get("/api/v1/auth/me").status_code == 401
 
 
+def test_google_signin_verifies_account_and_reuses_linked_user(client, monkeypatch):
+    from app.domains.auth import service
+
+    monkeypatch.setattr(
+        service,
+        "verify_google_id_token",
+        lambda _: {
+            "sub": "google-subject-123",
+            "email": "Google-Buyer@example.com",
+            "name": "Google Buyer",
+        },
+    )
+    payload = {"credential": "verified-google-credential", "account_type": "buyer"}
+
+    response = client.post("/api/v1/auth/google", json=payload)
+    assert response.status_code == 200, response.text
+    assert response.json()["user"]["email"] == "google-buyer@example.com"
+    assert response.json()["user"]["email_verified"] is True
+    assert client.get("/api/v1/auth/me").status_code == 200
+
+    again = client.post("/api/v1/auth/google", json=payload)
+    assert again.status_code == 200, again.text
+    with client.app.state.testing_sessions() as db:
+        users = db.scalars(select(User).where(User.google_subject == "google-subject-123")).all()
+        assert len(users) == 1
+
+
+def test_google_signin_links_only_verified_existing_password_account(client, monkeypatch):
+    from app.domains.auth import service
+
+    signup = client.post(
+        "/api/v1/auth/signup",
+        json={
+            "name": "Existing Buyer",
+            "email": "existing-google@example.com",
+            "password": "correct-horse-battery-staple",
+            "role": "buyer",
+        },
+    )
+    assert signup.status_code == 201
+    monkeypatch.setattr(
+        service,
+        "verify_google_id_token",
+        lambda _: {
+            "sub": "google-subject-existing",
+            "email": "existing-google@example.com",
+            "name": "Existing Buyer",
+        },
+    )
+    credential = "verified-google-credential"
+
+    conflict = client.post("/api/v1/auth/google", json={"credential": credential})
+    assert conflict.status_code == 409
+
+    token = queued_token(client, "existing-google@example.com", "email_verification")
+    verification = client.post("/api/v1/auth/verify-email", json={"token": token})
+    assert verification.status_code == 200
+    signin = client.post("/api/v1/auth/google", json={"credential": credential})
+    assert signin.status_code == 200, signin.text
+
+
 def test_public_signup_cannot_create_admin(client):
     response = client.post(
         "/api/v1/auth/signup",

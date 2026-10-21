@@ -1,0 +1,529 @@
+const SESSION_COOKIE = 'mle_session';
+const SESSION_SECONDS = 60 * 60 * 24 * 30;
+const MAX_BODY_BYTES = 32_000;
+const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
+const CATEGORIES = new Map([
+  ['food', 'Food'],
+  ['textiles', 'Textiles'],
+  ['home', 'Home'],
+  ['fresh', 'Fresh'],
+  ['bike', 'Bike'],
+  ['beauty', 'Beauty'],
+  ['wall-art', 'Wall art'],
+  ['fan-art', 'Fan art'],
+]);
+
+const json = (body, status = 200, headers = {}) =>
+  Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
+const fail = (status, message) => json({ error: { message } }, status);
+const uuid = () => crypto.randomUUID();
+const toBase64Url = (bytes) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+const randomToken = (size = 32) => toBase64Url(crypto.getRandomValues(new Uint8Array(size)));
+const sha256 = async (value) => toBase64Url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+const parseCookies = (request) =>
+  Object.fromEntries(
+    (request.headers.get('Cookie') || '')
+      .split(';')
+      .map((part) => part.trim().split(/=(.*)/s, 2))
+      .filter(([name, value]) => name && value !== undefined),
+  );
+const sessionCookie = (value, maxAge = SESSION_SECONDS) =>
+  `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+const originIsSame = (request) => request.headers.get('Origin') === new URL(request.url).origin;
+
+function districtName(row) {
+  return row?.name_en || 'Chennai';
+}
+
+async function readJson(request) {
+  const length = Number(request.headers.get('Content-Length') || 0);
+  if (length > MAX_BODY_BYTES) throw new HttpError(413, 'Request body is too large.');
+  try {
+    const value = await request.json();
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new HttpError(400, 'A JSON object is required.');
+    }
+    return value;
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(400, 'Request body must be valid JSON.');
+  }
+}
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function rateLimit(db, request, bucket, maxRequests, windowSeconds) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const key = await sha256(`${bucket}:${ip}`);
+  const now = Math.floor(Date.now() / 1000);
+  const start = Math.floor(now / windowSeconds) * windowSeconds;
+  const result = await db
+    .prepare(
+      `INSERT INTO auth_rate_limits (bucket_key, bucket_start, request_count)
+       VALUES (?, ?, 1)
+       ON CONFLICT(bucket_key) DO UPDATE SET
+         request_count = CASE WHEN bucket_start = excluded.bucket_start
+           THEN request_count + 1 ELSE 1 END,
+         bucket_start = excluded.bucket_start
+       RETURNING request_count`,
+    )
+    .bind(key, start)
+    .first();
+  if (result.request_count > maxRequests) throw new HttpError(429, 'Too many attempts. Try again later.');
+}
+
+async function verifyGoogleCredential(credential, clientId) {
+  if (typeof credential !== 'string' || credential.length > 10_000) {
+    throw new HttpError(422, 'A valid Google credential is required.');
+  }
+  const response = await fetch(
+    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+  );
+  if (!response.ok) throw new HttpError(401, 'Google sign-in could not be verified.');
+  const claims = await response.json();
+  if (
+    claims.aud !== clientId ||
+    !['accounts.google.com', 'https://accounts.google.com'].includes(claims.iss) ||
+    Number(claims.exp) <= Math.floor(Date.now() / 1000) ||
+    claims.email_verified !== 'true' ||
+    typeof claims.sub !== 'string' ||
+    typeof claims.email !== 'string' ||
+    typeof claims.name !== 'string'
+  ) {
+    throw new HttpError(401, 'Google sign-in could not be verified.');
+  }
+  return claims;
+}
+
+async function userOutput(db, userId) {
+  const user = await db
+    .prepare(
+      `SELECT u.id, u.display_name, u.email, u.bio, u.account_type, u.status,
+              u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
+       FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id WHERE u.id = ?`,
+    )
+    .bind(userId)
+    .first();
+  if (!user) throw new HttpError(401, 'Your session has expired. Sign in again.');
+  const memberships = await db
+    .prepare(
+      `SELECT s.id AS seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
+              s.status AS seller_status, sm.role, d.name_en AS location, s.bio
+       FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
+       LEFT JOIN districts d ON d.id = s.home_district_id
+       WHERE sm.user_id = ? AND sm.status = 'active' ORDER BY s.created_at`,
+    )
+    .bind(userId)
+    .all();
+  return {
+    ...user,
+    email_verified: true,
+    seller_memberships: memberships.results,
+  };
+}
+
+async function currentSession(request, db) {
+  const rawToken = parseCookies(request)[SESSION_COOKIE];
+  if (!rawToken) return null;
+  const session = await db
+    .prepare(
+      `SELECT id, user_id, csrf_token FROM auth_sessions
+       WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?`,
+    )
+    .bind(await sha256(rawToken), Math.floor(Date.now() / 1000))
+    .first();
+  if (!session) return null;
+  const user = await userOutput(db, session.user_id);
+  if (user.status !== 'active') throw new HttpError(403, 'This account is not active.');
+  return { session, user };
+}
+
+async function requireMutation(request, db) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  const auth = await currentSession(request, db);
+  if (!auth) throw new HttpError(401, 'Sign in to continue.');
+  if (request.headers.get('X-CSRF-Token') !== auth.session.csrf_token) {
+    throw new HttpError(403, 'Your security token expired. Refresh and try again.');
+  }
+  return auth;
+}
+
+async function issueSession(db, request, userId) {
+  const rawToken = randomToken();
+  const csrfToken = randomToken(24);
+  const expiresAt = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
+  const id = uuid();
+  await db
+    .prepare(
+      `INSERT INTO auth_sessions (id, user_id, token_hash, csrf_token, expires_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .bind(id, userId, await sha256(rawToken), csrfToken, expiresAt)
+    .run();
+  const user = await userOutput(db, userId);
+  return json(
+    { user, csrf_token: csrfToken },
+    200,
+    { 'set-cookie': sessionCookie(rawToken) },
+  );
+}
+
+async function sellerForUser(db, userId) {
+  return db
+    .prepare(
+      `SELECT s.id, s.display_name, s.slug, s.status, s.bio, s.home_district_id, d.name_en AS location
+       FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
+       LEFT JOIN districts d ON d.id = s.home_district_id
+       WHERE sm.user_id = ? AND sm.status = 'active' ORDER BY s.created_at LIMIT 1`,
+    )
+    .bind(userId)
+    .first();
+}
+
+function slugify(value) {
+  return value
+    .toLocaleLowerCase('en')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 90) || 'local-maker';
+}
+
+async function createSeller(db, user, storeName, location) {
+  const name = String(storeName || user.display_name).trim().slice(0, 160);
+  if (name.length < 2) throw new HttpError(422, 'Store name must have at least 2 characters.');
+  const district = location
+    ? await db
+        .prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
+        .bind(String(location).trim())
+        .first()
+    : null;
+  if (location && !district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+  const sellerId = uuid();
+  const memberId = uuid();
+  const slug = `${slugify(name)}-${crypto.randomUUID().slice(0, 8)}`;
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO sellers (id, slug, display_name, home_district_id, status)
+         VALUES (?, ?, ?, ?, 'pending')`,
+      )
+      .bind(sellerId, slug, name, district?.id ?? null),
+    db
+      .prepare(
+        `INSERT INTO seller_members (id, user_id, seller_id, role, status)
+         VALUES (?, ?, ?, 'owner', 'active')`,
+      )
+      .bind(memberId, user.id, sellerId),
+    db.prepare("UPDATE users SET account_type = 'seller' WHERE id = ?").bind(user.id),
+  ]);
+}
+
+async function loginGoogle(request, env) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, 'google-login', 20, 60);
+  const body = await readJson(request);
+  const claims = await verifyGoogleCredential(body.credential, env.GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID);
+  const email = claims.email.trim().toLocaleLowerCase('en');
+  let user = await env.DB
+    .prepare('SELECT id, email, display_name, account_type, status FROM users WHERE google_subject = ?')
+    .bind(claims.sub)
+    .first();
+  if (!user) {
+    const existing = await env.DB.prepare('SELECT id, status FROM users WHERE email = ? COLLATE NOCASE')
+      .bind(email)
+      .first();
+    if (existing) throw new HttpError(409, 'An account already exists for this email address.');
+    user = {
+      id: uuid(),
+      email,
+      display_name: claims.name.trim().slice(0, 120) || email.split('@')[0],
+      account_type: 'buyer',
+      status: 'active',
+    };
+    await env.DB
+      .prepare(
+        `INSERT INTO users (id, email, display_name, google_subject, account_type, status)
+         VALUES (?, ?, ?, ?, 'buyer', 'active')`,
+      )
+      .bind(user.id, email, user.display_name, claims.sub)
+      .run();
+  } else if (user.status !== 'active') {
+    throw new HttpError(403, 'This account is not active.');
+  }
+  if (body.account_type === 'seller' && !(await sellerForUser(env.DB, user.id))) {
+    await createSeller(env.DB, user, body.store_name, body.location);
+  }
+  return issueSession(env.DB, request, user.id);
+}
+
+function mapProduct(row) {
+  return {
+    id: row.id,
+    seller: {
+      id: row.seller_id,
+      display_name: row.seller_name,
+      slug: row.seller_slug,
+      status: row.seller_status,
+    },
+    name: row.name,
+    description: row.description,
+    status: row.status,
+    category: { id: row.category_id, code: row.category_code, name: row.category_name },
+    variant: {
+      id: row.variant_id,
+      price_paise: row.price_paise,
+      compare_at_price_paise: row.compare_at_price_paise,
+      currency: 'INR',
+      unit_label: row.unit_label,
+      available_quantity: row.available_quantity,
+    },
+    media_url: row.media_url,
+    media_type: row.media_type,
+    created_at: row.created_at,
+  };
+}
+
+const PRODUCT_SELECT = `
+  SELECT p.id, p.seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
+         s.status AS seller_status, p.name, p.description, p.status, p.media_url,
+         p.media_type, p.created_at, c.id AS category_id, c.code AS category_code,
+         c.name AS category_name, v.id AS variant_id, v.price_paise,
+         v.compare_at_price_paise, v.unit_label, v.available_quantity
+  FROM products p
+  JOIN sellers s ON s.id = p.seller_id
+  JOIN categories c ON c.id = p.category_id
+  JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
+  WHERE p.status = 'active' AND s.status = 'active' AND c.is_active = 1`;
+
+async function listProducts(db, url) {
+  const params = [];
+  let where = '';
+  const query = (url.searchParams.get('q') || '').trim().slice(0, 100);
+  const category = url.searchParams.get('category_code');
+  if (query) {
+    where += " AND (p.name LIKE ? ESCAPE '!' OR p.description LIKE ? ESCAPE '!')";
+    const term = `%${query.replace(/[!%_]/g, (match) => `!${match}`)}%`;
+    params.push(term, term);
+  }
+  if (category) {
+    where += ' AND c.code = ?';
+    params.push(category.toLocaleLowerCase('en'));
+  }
+  const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 24));
+  const statement = db.prepare(`${PRODUCT_SELECT}${where} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`);
+  const rows = await statement.bind(...params, limit).all();
+  return json({ items: rows.results.map(mapProduct), next_cursor: null });
+}
+
+async function createProduct(request, db, auth) {
+  if (!auth.user.email_verified) throw new HttpError(403, 'Sign in with a verified Google account to publish products.');
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') {
+    throw new HttpError(403, 'An approved seller account is required to publish products.');
+  }
+  const body = await readJson(request);
+  const name = String(body.name || '').trim();
+  const description = String(body.description || '').trim();
+  const categoryCode = String(body.category_code || '').toLocaleLowerCase('en');
+  const price = Number(body.price_paise);
+  const quantity = Number(body.available_quantity ?? 0);
+  const unit = String(body.unit_label || '1 piece').trim();
+  const mediaType = body.media_type || 'image';
+  const media = body.media_url ? String(body.media_url) : null;
+  const compare = body.compare_at_price_paise == null ? null : Number(body.compare_at_price_paise);
+  if (name.length < 2 || name.length > 160 || description.length > 5000) {
+    throw new HttpError(422, 'Product name or description is invalid.');
+  }
+  if (!CATEGORIES.has(categoryCode)) throw new HttpError(422, 'The selected product category is unavailable.');
+  if (!Number.isInteger(price) || price < 1 || price > 100_000_000) {
+    throw new HttpError(422, 'Enter a valid product price.');
+  }
+  if (compare !== null && (!Number.isInteger(compare) || compare < price || compare > 100_000_000)) {
+    throw new HttpError(422, 'Compare-at price must be at least the sale price.');
+  }
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 10_000_000) {
+    throw new HttpError(422, 'Enter a valid product quantity.');
+  }
+  if (!unit || unit.length > 80 || !['image', 'video'].includes(mediaType)) {
+    throw new HttpError(422, 'Product unit or media type is invalid.');
+  }
+  if (media) {
+    let parsed;
+    try {
+      parsed = new URL(media);
+    } catch {
+      throw new HttpError(422, 'Media URL must be a valid HTTPS URL.');
+    }
+    if (parsed.protocol !== 'https:') throw new HttpError(422, 'Media URL must use HTTPS.');
+  }
+  const category = await db
+    .prepare('SELECT id FROM categories WHERE code = ? AND is_active = 1')
+    .bind(categoryCode)
+    .first();
+  if (!category) throw new HttpError(422, 'The selected product category is unavailable.');
+  const productId = uuid();
+  const variantId = uuid();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO products (id, seller_id, category_id, name, description, media_url, media_type, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'active')`,
+      )
+      .bind(productId, seller.id, category.id, name, description, media, mediaType),
+    db
+      .prepare(
+        `INSERT INTO product_variants
+         (id, product_id, price_paise, compare_at_price_paise, unit_label, available_quantity)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(variantId, productId, price, compare, unit, quantity),
+  ]);
+  const row = await db
+    .prepare(`${PRODUCT_SELECT} AND p.id = ?`)
+    .bind(productId)
+    .first();
+  return json(await mapProduct(row), 201);
+}
+
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  const method = request.method.toUpperCase();
+  if (!path.startsWith('/api/v1/')) return fail(404, 'Route not found.');
+  if (method === 'GET' && path === '/api/v1/health/live') return json({ status: 'ok' });
+  if (method === 'GET' && path === '/api/v1/health/ready') {
+    await env.DB.prepare('SELECT 1').first();
+    return json({ status: 'ready', database: 'ok' });
+  }
+  if (method === 'GET' && path === '/api/v1/districts') {
+    const result = await env.DB.prepare('SELECT id, code, name_en, NULL AS name_ta, state_code, is_active FROM districts WHERE is_active = 1 ORDER BY name_en').all();
+    return json(result.results);
+  }
+  if (method === 'GET' && path === '/api/v1/categories') {
+    const result = await env.DB.prepare('SELECT id, code, name, is_active, sort_order FROM categories WHERE is_active = 1 ORDER BY sort_order').all();
+    return json(result.results);
+  }
+  if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url);
+  if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
+
+  const auth = await currentSession(request, env.DB);
+  if (method === 'GET' && path === '/api/v1/auth/me') {
+    if (!auth) return fail(401, 'Sign in to continue.');
+    return json({ user: auth.user, csrf_token: auth.session.csrf_token });
+  }
+  if (method === 'POST' && path === '/api/v1/auth/logout') {
+    const active = await requireMutation(request, env.DB);
+    await env.DB.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE id = ?')
+      .bind(Math.floor(Date.now() / 1000), active.session.id)
+      .run();
+    return new Response(null, {
+      status: 204,
+      headers: { 'cache-control': 'no-store', 'set-cookie': sessionCookie('', 0) },
+    });
+  }
+  if (method === 'POST' && path === '/api/v1/seller/products') {
+    const active = await requireMutation(request, env.DB);
+    return createProduct(request, env.DB, active);
+  }
+  if (method === 'PATCH' && path === '/api/v1/users/me') {
+    const active = await requireMutation(request, env.DB);
+    const body = await readJson(request);
+    const name = body.display_name == null ? active.user.display_name : String(body.display_name).trim();
+    const bio = body.bio == null ? active.user.bio : String(body.bio).trim();
+    if (name.length < 2 || name.length > 120 || bio.length > 2000) {
+      throw new HttpError(422, 'Profile name or bio is invalid.');
+    }
+    let districtId = active.user.shopping_district_id;
+    if (body.location !== undefined) {
+      if (!body.location) districtId = null;
+      else {
+        const district = await env.DB
+          .prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
+          .bind(String(body.location).trim())
+          .first();
+        if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+        districtId = district.id;
+      }
+    }
+    await env.DB.prepare('UPDATE users SET display_name = ?, bio = ?, shopping_district_id = ? WHERE id = ?')
+      .bind(name, bio, districtId, active.user.id)
+      .run();
+    const user = await userOutput(env.DB, active.user.id);
+    return json({ user, csrf_token: active.session.csrf_token });
+  }
+  if (method === 'PATCH' && path === '/api/v1/seller/me') {
+    const active = await requireMutation(request, env.DB);
+    const seller = await sellerForUser(env.DB, active.user.id);
+    if (!seller) throw new HttpError(403, 'Seller profile access is required.');
+    const body = await readJson(request);
+    const name = String(body.display_name ?? body.storeName ?? seller.display_name).trim();
+    const bio = String(body.bio ?? seller.bio).trim();
+    if (name.length < 2 || name.length > 160 || bio.length > 2000) {
+      throw new HttpError(422, 'Seller name or bio is invalid.');
+    }
+    let districtId = seller.home_district_id;
+    if (body.location !== undefined) {
+      if (!body.location) districtId = null;
+      else {
+        const district = await env.DB
+          .prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
+          .bind(String(body.location).trim())
+          .first();
+        if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+        districtId = district.id;
+      }
+    }
+    await env.DB.prepare('UPDATE sellers SET display_name = ?, bio = ?, home_district_id = ? WHERE id = ?')
+      .bind(name, bio, districtId, seller.id)
+      .run();
+    return json({ id: seller.id, display_name: name, slug: seller.slug, status: seller.status, bio, home_district_id: districtId });
+  }
+  if (method === 'GET' && path === '/api/v1/admin/sellers') {
+    if (!auth || auth.user.account_type !== 'admin') throw new HttpError(403, 'Administrator access is required.');
+    const result = await env.DB
+      .prepare(
+        `SELECT s.id, s.display_name, s.slug, s.status, s.bio, d.name_en AS location,
+                u.email, u.display_name AS owner_name, s.created_at
+         FROM sellers s JOIN seller_members sm ON sm.seller_id = s.id
+         JOIN users u ON u.id = sm.user_id LEFT JOIN districts d ON d.id = s.home_district_id
+         WHERE s.status = 'pending' ORDER BY s.created_at`,
+      )
+      .all();
+    return json(result.results);
+  }
+  const adminDecision = path.match(/^\/api\/v1\/admin\/sellers\/([0-9a-f-]{36})\/(approve|reject)$/i);
+  if (method === 'POST' && adminDecision) {
+    const active = await requireMutation(request, env.DB);
+    if (active.user.account_type !== 'admin') throw new HttpError(403, 'Administrator access is required.');
+    const status = adminDecision[2] === 'approve' ? 'active' : 'suspended';
+    const update = await env.DB
+      .prepare("UPDATE sellers SET status = ? WHERE id = ? AND status = 'pending'")
+      .bind(status, adminDecision[1])
+      .run();
+    if (!update.meta.changes) throw new HttpError(404, 'Pending seller application was not found.');
+    return json({ id: adminDecision[1], status });
+  }
+  if (method === 'OPTIONS') return new Response(null, { status: 204 });
+  return fail(404, 'Route not found.');
+}
+
+export async function onRequest({ request, env }) {
+  try {
+    return await handleRequest(request, env);
+  } catch (error) {
+    if (error instanceof HttpError) return fail(error.status, error.message);
+    console.error('Product Store API request failed', error);
+    return fail(500, 'The marketplace service could not complete that request.');
+  }
+}

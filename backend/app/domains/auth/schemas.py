@@ -33,6 +33,25 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(min_length=20, max_length=10000)
+    account_type: AccountTypeValue = Field(
+        default="buyer", validation_alias=AliasChoices("account_type", "role")
+    )
+    store_name: str | None = Field(
+        default=None, validation_alias=AliasChoices("store_name", "storeName"), max_length=160
+    )
+    location: str | None = Field(default=None, max_length=100)
+
+    @field_validator("store_name", "location")
+    @classmethod
+    def trim_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
 class PasswordResetRequest(BaseModel):
     email: EmailStr
 

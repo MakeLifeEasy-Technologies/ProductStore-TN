@@ -9,9 +9,12 @@ const files = ['index.html', 'app.js', 'styles.css', 'media.css', 'favicon.svg']
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 for (const file of files) cpSync(join(root, file), join(output, file));
-for (const directory of ['products', 'stickers']) {
+for (const directory of ['products', 'stickers', 'privacy']) {
   cpSync(join(root, directory), join(output, directory), { recursive: true });
 }
 
 const apiBaseUrl = JSON.stringify(process.env.API_BASE_URL || '');
-writeFileSync(join(output, 'runtime-config.js'), `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl} };\n`);
+const googleClientId = JSON.stringify(process.env.GOOGLE_CLIENT_ID || '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com');
+const appMode = JSON.stringify(process.env.APP_MODE === 'preview' ? 'preview' : 'production');
+const authMode = JSON.stringify(process.env.AUTH_MODE === 'google-only' ? 'google-only' : 'email');
+writeFileSync(join(output, 'runtime-config.js'), `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode} };\n`);

@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import security
@@ -18,9 +19,11 @@ from app.db.models import (
     SellerMember,
     User,
 )
+from app.domains.auth.google import verify_google_id_token
 from app.domains.auth.schemas import (
     AuthResponse,
     EmailVerificationResponse,
+    GoogleLoginRequest,
     SellerMembershipOut,
     SignupRequest,
     UserOut,
@@ -136,6 +139,81 @@ def signup(db: Session, payload: SignupRequest) -> tuple[User, str, AuthResponse
     return user, raw_secret, _auth_response(db, user, raw_secret)
 
 
+def google_login(db: Session, payload: GoogleLoginRequest) -> tuple[User, str, AuthResponse]:
+    claims = verify_google_id_token(payload.credential)
+    subject = claims["sub"]
+    email = normalize_email(claims["email"])
+    display_name = claims.get("name") or email.partition("@")[0]
+
+    user = db.scalar(select(User).where(User.google_subject == subject).with_for_update())
+    if user is not None:
+        if user.status != "active":
+            raise HTTPException(status_code=403, detail="This account is not active.")
+        return _start_session(db, user)
+
+    existing_user = db.scalar(select(User).where(User.email == email).with_for_update())
+    if existing_user is not None:
+        if existing_user.status != "active":
+            raise HTTPException(status_code=403, detail="This account is not active.")
+        if existing_user.email_verified_at is None:
+            raise HTTPException(
+                status_code=409,
+                detail="Sign in with your password and verify your email before using Google.",
+            )
+        if existing_user.google_subject is not None:
+            raise HTTPException(status_code=409, detail="A different Google account is linked.")
+        try:
+            existing_user.google_subject = subject
+            db.flush()
+            return _start_session(db, existing_user)
+        except IntegrityError:
+            db.rollback()
+            linked_user = db.scalar(select(User).where(User.google_subject == subject))
+            if linked_user is not None and linked_user.status == "active":
+                return _start_session(db, linked_user)
+            raise HTTPException(status_code=409, detail="This Google account is already linked.") from None
+
+    try:
+        district = _district_for_location(db, payload.location)
+        user = User(
+            email=email,
+            display_name=display_name[:120],
+            password_hash=security.hash_password(secrets.token_urlsafe(48)),
+            google_subject=subject,
+            account_type=payload.account_type,
+            status="active",
+            email_verified_at=datetime.now(UTC),
+            shopping_district_id=district.id if district else None,
+        )
+        db.add(user)
+        db.flush()
+
+        if payload.account_type == "seller":
+            store_name = payload.store_name or display_name
+            seller = Seller(
+                slug=f"{_slug_base(store_name)}-{secrets.token_hex(3)}",
+                display_name=store_name,
+                home_district_id=district.id if district else None,
+                status="pending",
+            )
+            db.add(seller)
+            db.flush()
+            db.add(SellerMember(user_id=user.id, seller_id=seller.id, role="owner"))
+
+        return _start_session(db, user)
+    except IntegrityError:
+        db.rollback()
+        linked_user = db.scalar(select(User).where(User.google_subject == subject))
+        if linked_user is not None and linked_user.status == "active":
+            return _start_session(db, linked_user)
+        if db.scalar(select(User.id).where(User.email == email)):
+            raise HTTPException(
+                status_code=409,
+                detail="An account with this email exists. Sign in and link Google from your profile.",
+            ) from None
+        raise
+
+
 def login(db: Session, email_value: str, password: str) -> tuple[User, str, AuthResponse]:
     email = normalize_email(email_value)
     user = db.scalar(select(User).where(User.email == email).with_for_update())
@@ -161,6 +239,14 @@ def login(db: Session, email_value: str, password: str) -> tuple[User, str, Auth
         user.password_hash = security.hash_password(password)
     user.failed_login_count = 0
     user.locked_until = None
+    raw_secret, auth_session = _new_session(user.id)
+    db.add(auth_session)
+    db.commit()
+    db.refresh(user)
+    return user, raw_secret, _auth_response(db, user, raw_secret)
+
+
+def _start_session(db: Session, user: User) -> tuple[User, str, AuthResponse]:
     raw_secret, auth_session = _new_session(user.id)
     db.add(auth_session)
     db.commit()

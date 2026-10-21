@@ -68,7 +68,7 @@ Run with dedicated synthetic buyer, seller, and admin accounts. Keep a record of
 Run the bounded, read-only endpoint check from `backend/` after deployment; the URL should be the public API base ending in `/api/v1`:
 
 ```sh
-uv run --no-sync python scripts/smoke_check.py --api-base-url https://productstoretn-dev01.makelifeeasy.co.in/api/v1
+uv run --no-sync python scripts/smoke_check.py --api-base-url https://mvp.makelifeeasy.co.in/api/v1
 ```
 
 It checks liveness, readiness, districts, categories, and one product-list response. It makes five GET requests, does not authenticate or write data, and does not replace the browser/auth/worker checks below. For local HTTP only, pass `--allow-http` with the local API URL.
