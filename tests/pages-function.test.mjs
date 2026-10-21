@@ -35,6 +35,7 @@ function mockEnv() {
           return this;
         },
         async first() {
+          if (sql.includes('RETURNING request_count')) return { request_count: 1 };
           return sql.includes('SELECT 1') ? { value: 1 } : null;
         },
         async all() {
@@ -52,7 +53,7 @@ async function sessionCookie(rawToken) {
   return { hash, cookie: `mle_session=${rawToken}` };
 }
 
-function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', memberRole = 'owner' } = {}) {
+function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', memberRole = 'owner', superadmin = false } = {}) {
   const userId = 'user-id';
   const sellerId = 'seller-id';
   const csrfToken = 'csrf-token';
@@ -71,7 +72,7 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
           if (sql.includes('FROM users u')) {
             return {
               id: userId, display_name: 'Test User', email: 'test@example.com', bio: '',
-              account_type: accountType, status: 'active', shopping_district_id: null,
+              account_type: accountType, status: 'active', email_verified_at: '2026-10-22T00:00:00Z', shopping_district_id: null,
             };
           }
           if (sql.includes('FROM seller_members sm JOIN sellers s')) {
@@ -81,6 +82,7 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
           return null;
         },
         async all() {
+          if (sql.includes('FROM user_roles')) return { results: superadmin ? [{ role_code: 'superadmin' }] : [] };
           if (sql.includes('FROM seller_members sm JOIN sellers s')) return { results: [] };
           if (sql.includes('FROM orders o')) return { results: [] };
           return { results: [] };
@@ -126,6 +128,19 @@ test('Google sign-in rejects cross-origin requests', async () => {
   });
 
   assert.equal(response.status, 403);
+});
+
+test('password signup stays unavailable until account email delivery is configured', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/signup', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Test Shopper', email: 'shopper@example.com', password: 'a-long-test-password', role: 'buyer' }),
+    }),
+    env: mockEnv(),
+  });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error.message, /email is not configured/i);
 });
 
 test('private order and admin routes reject anonymous requests', async () => {
@@ -184,4 +199,11 @@ test('admin seller review is unavailable to authenticated shoppers', async () =>
     env: shopper.env,
   });
   assert.equal(response.status, 403);
+
+  const superadmin = authenticatedEnv({ accountType: 'buyer', superadmin: true });
+  const superadminResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/sellers', { headers: { Cookie: cookie } }),
+    env: superadmin.env,
+  });
+  assert.equal(superadminResponse.status, 200);
 });
