@@ -2,6 +2,7 @@ const SESSION_COOKIE = 'mle_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_BODY_BYTES = 32_000;
 const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
+const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$fKTodsLhG1DFmrTE14CJGK3eYqxM1kecmDevCR8Opn0';
 const CATEGORIES = new Map([
   ['food', 'Food'],
   ['textiles', 'Textiles'],
@@ -24,6 +25,8 @@ const toBase64Url = (bytes) =>
     .replaceAll('=', '');
 const randomToken = (size = 32) => toBase64Url(crypto.getRandomValues(new Uint8Array(size)));
 const sha256 = async (value) => toBase64Url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+const decodeBase64Url = (value) => Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - value.length % 4) % 4)), (char) => char.charCodeAt(0));
+const encodeBytes = (value) => toBase64Url(value);
 const parseCookies = (request) =>
   Object.fromEntries(
     (request.headers.get('Cookie') || '')
@@ -52,6 +55,140 @@ async function readJson(request) {
     if (error instanceof HttpError) throw error;
     throw new HttpError(400, 'Request body must be valid JSON.');
   }
+}
+
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600_000 }, key, 256);
+  return `pbkdf2-sha256$600000$${encodeBytes(salt)}$${encodeBytes(bits)}`;
+}
+
+async function verifyPassword(password, stored) {
+  const [algorithm, iterationsText, saltText, expectedText] = String(stored || '').split('$');
+  const iterations = Number(iterationsText);
+  if (algorithm !== 'pbkdf2-sha256' || iterations < 600_000 || iterations > 2_000_000 || !saltText || !expectedText) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const actual = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: decodeBase64Url(saltText), iterations }, key, 256));
+  const expected = decodeBase64Url(expectedText);
+  if (actual.length !== expected.length) return false;
+  let difference = 0;
+  for (let index = 0; index < actual.length; index++) difference |= actual[index] ^ expected[index];
+  return difference === 0;
+}
+
+async function sendAccountEmail(env, to, subject, text) {
+  if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ from: env.AUTH_EMAIL_FROM, to: [to], subject, text }),
+  });
+  if (!response.ok) throw new HttpError(503, 'Account email could not be sent. Please try again later.');
+}
+
+async function createAccountToken(db, userId, purpose, lifetimeSeconds) {
+  const raw = randomToken();
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare(`UPDATE account_tokens SET used_at = ? WHERE user_id = ? AND purpose = ? AND used_at IS NULL`)
+    .bind(now, userId, purpose).run();
+  await db.prepare(`INSERT INTO account_tokens (id, user_id, purpose, token_hash, expires_at) VALUES (?, ?, ?, ?, ?)`)
+    .bind(uuid(), userId, purpose, await sha256(raw), now + lifetimeSeconds).run();
+  return raw;
+}
+
+async function createPasswordAccount(request, env) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, 'password-signup', 5, 60);
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  const name = String(body.name || '').trim();
+  const password = String(body.password || '');
+  const accountType = (body.account_type || body.role) === 'seller' ? 'seller' : 'buyer';
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(422, 'Enter a valid email address.');
+  if (name.length < 2 || name.length > 120) throw new HttpError(422, 'Enter your name.');
+  if (password.length < 12 || password.length > 128) throw new HttpError(422, 'Use a password between 12 and 128 characters.');
+  if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
+  const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').bind(email).first();
+  if (existing) throw new HttpError(409, 'An account already exists for this email address. Sign in or use account recovery.');
+  const passwordHash = await hashPassword(password);
+  const user = { id: uuid(), email, display_name: name, account_type: accountType };
+  const subject = `password:${uuid()}`;
+  await env.DB.prepare(`INSERT INTO users (id, email, display_name, google_subject, account_type, status, password_hash, email_verified_at)
+    VALUES (?, ?, ?, ?, ?, 'active', ?, NULL)`)
+    .bind(user.id, email, name, subject, accountType, passwordHash).run();
+  if (accountType === 'seller') {
+    try { await createSeller(env.DB, user, body.store_name, body.location); }
+    catch (error) { await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run(); throw error; }
+  }
+  const token = await createAccountToken(env.DB, user.id, 'email_verification', 24 * 60 * 60);
+  const link = `${new URL(request.url).origin}/#verify_token=${encodeURIComponent(token)}`;
+  await sendAccountEmail(env, email, 'Verify your MakeLifeEasy account', `Verify your email address within 24 hours:\n\n${link}\n\nIf you did not create this account, you can ignore this email.`);
+  return json({ message: 'Account created. Check your email for a verification link before signing in.' }, 201);
+}
+
+async function loginPassword(request, env) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, 'password-login', 10, 60);
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  if (!password || password.length > 128) throw new HttpError(401, 'Email or password is incorrect.');
+  const user = await env.DB.prepare('SELECT id, password_hash, email_verified_at, status FROM users WHERE email = ? COLLATE NOCASE')
+    .bind(email).first();
+  const valid = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
+  if (!user || !valid) throw new HttpError(401, 'Email or password is incorrect.');
+  if (user.status !== 'active') throw new HttpError(403, 'This account is not active.');
+  if (!user.email_verified_at) throw new HttpError(403, 'Verify your email address before signing in. Use the verification email or request another link.');
+  return issueSession(env.DB, request, user.id);
+}
+
+async function requestAccountEmail(request, env, purpose) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, purpose === 'password_reset' ? 'password-reset' : 'email-verify-resend', 3, 600);
+  if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  const user = await env.DB.prepare('SELECT id, email_verified_at, password_hash FROM users WHERE email = ? COLLATE NOCASE')
+    .bind(email).first();
+  let message = purpose === 'password_reset'
+    ? 'If an account matches that address, password reset instructions will be sent.'
+    : 'If an account needs email verification, a verification link will be sent.';
+  if (user && (purpose === 'password_reset' ? Boolean(user.password_hash) : !user.email_verified_at)) {
+    const token = await createAccountToken(env.DB, user.id, purpose, purpose === 'password_reset' ? 30 * 60 : 24 * 60 * 60);
+    const fragment = purpose === 'password_reset' ? 'reset_token' : 'verify_token';
+    const action = purpose === 'password_reset' ? 'Reset your password' : 'Verify your email address';
+    const link = `${new URL(request.url).origin}/#${fragment}=${encodeURIComponent(token)}`;
+    await sendAccountEmail(env, email, `${action} - MakeLifeEasy`, `${action}:\n\n${link}\n\nIf you did not request this, you can ignore this email.`);
+  }
+  return json({ message }, 202);
+}
+
+async function confirmAccountAction(request, env, purpose) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, purpose === 'password_reset' ? 'password-reset-confirm' : 'email-verify-confirm', 10, 600);
+  const body = await readJson(request);
+  const token = String(body.token || '');
+  const record = await env.DB.prepare(`SELECT id, user_id FROM account_tokens WHERE token_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > ?`)
+    .bind(await sha256(token), purpose, Math.floor(Date.now() / 1000)).first();
+  if (!record) throw new HttpError(400, 'This link is invalid or has expired. Request a new one.');
+  if (purpose === 'email_verification') {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET email_verified_at = strftime(\'%Y-%m-%dT%H:%M:%fZ\', \'now\') WHERE id = ?').bind(record.user_id),
+      env.DB.prepare('UPDATE account_tokens SET used_at = ? WHERE id = ?').bind(Math.floor(Date.now() / 1000), record.id),
+    ]);
+    return json({ email_verified: true, message: 'Email verified. You can now sign in.' });
+  }
+  const password = String(body.new_password || '');
+  if (password.length < 12 || password.length > 128) throw new HttpError(422, 'Use a password between 12 and 128 characters.');
+  const hash = await hashPassword(password);
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(hash, record.user_id),
+    env.DB.prepare('UPDATE account_tokens SET used_at = ? WHERE id = ?').bind(now, record.id),
+    env.DB.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').bind(now, record.user_id),
+  ]);
+  return json({ message: 'Password updated. Sign in with your new password.' });
 }
 
 class HttpError extends Error {
@@ -107,7 +244,7 @@ async function verifyGoogleCredential(credential, clientId) {
 async function userOutput(db, userId) {
   const user = await db
     .prepare(
-      `SELECT u.id, u.display_name, u.email, u.bio, u.account_type, u.status,
+      `SELECT u.id, u.display_name, u.email, u.bio, u.account_type, u.status, u.email_verified_at,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
        FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id WHERE u.id = ?`,
     )
@@ -124,11 +261,17 @@ async function userOutput(db, userId) {
     )
     .bind(userId)
     .all();
+  const roles = await db.prepare(`SELECT role_code FROM user_roles WHERE user_id = ? AND revoked_at IS NULL`).bind(userId).all();
   return {
     ...user,
-    email_verified: true,
+    email_verified: Boolean(user.email_verified_at),
+    is_superadmin: roles.results.some((role) => role.role_code === 'superadmin'),
     seller_memberships: memberships.results,
   };
+}
+
+async function isAdministrator(db, user) {
+  return user.account_type === 'admin' || user.is_superadmin === true;
 }
 
 async function currentSession(request, db) {
@@ -151,6 +294,7 @@ async function requireMutation(request, db) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   const auth = await currentSession(request, db);
   if (!auth) throw new HttpError(401, 'Sign in to continue.');
+  if (!auth.user.email_verified) throw new HttpError(403, 'Verify your email address before using account features.');
   if (request.headers.get('X-CSRF-Token') !== auth.session.csrf_token) {
     throw new HttpError(403, 'Your security token expired. Refresh and try again.');
   }
@@ -241,10 +385,19 @@ async function loginGoogle(request, env) {
     .bind(claims.sub)
     .first();
   if (!user) {
-    const existing = await env.DB.prepare('SELECT id, status FROM users WHERE email = ? COLLATE NOCASE')
+    const existing = await env.DB.prepare('SELECT id, status, google_subject, email_verified_at FROM users WHERE email = ? COLLATE NOCASE')
       .bind(email)
       .first();
-    if (existing) throw new HttpError(409, 'An account already exists for this email address.');
+    if (existing) {
+      if (existing.status !== 'active') throw new HttpError(403, 'This account is not active.');
+      if (!existing.email_verified_at || !String(existing.google_subject).startsWith('password:')) {
+        throw new HttpError(409, 'An account already exists for this email address. Sign in with its current method first.');
+      }
+      await env.DB.prepare('UPDATE users SET google_subject = ? WHERE id = ?').bind(claims.sub, existing.id).run();
+      user = { ...existing, id: existing.id, email, display_name: claims.name.trim().slice(0, 120) || email.split('@')[0] };
+    }
+  }
+  if (!user) {
     user = {
       id: uuid(),
       email,
@@ -254,8 +407,8 @@ async function loginGoogle(request, env) {
     };
     await env.DB
       .prepare(
-        `INSERT INTO users (id, email, display_name, google_subject, account_type, status)
-         VALUES (?, ?, ?, ?, 'buyer', 'active')`,
+        `INSERT INTO users (id, email, display_name, google_subject, account_type, status, email_verified_at)
+         VALUES (?, ?, ?, ?, 'buyer', 'active', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
       )
       .bind(user.id, email, user.display_name, claims.sub)
       .run();
@@ -415,7 +568,7 @@ async function updateSellerProduct(request, db, auth, productId) {
 }
 
 async function placeOrder(request, db, auth) {
-  if (auth.user.account_type === 'admin') throw new HttpError(403, 'Use a shopper account to place an order.');
+  if (await isAdministrator(db, auth.user)) throw new HttpError(403, 'Use a shopper account to place an order.');
   const body = await readJson(request);
   const address = body.address || {};
   const required = ['name', 'phone', 'line', 'district', 'postal_code'];
@@ -513,6 +666,124 @@ async function declineSellerOrder(db, auth, orderId) {
   return json({ id: orderId, status: 'cancelled' });
 }
 
+function validBase64Url(value, min, max) {
+  return typeof value === 'string' && value.length >= min && value.length <= max && /^[A-Za-z0-9_-]+$/.test(value);
+}
+
+async function getChatKey(db, userId) {
+  const key = await db.prepare('SELECT public_key_jwk, private_key_backup, backup_salt, backup_iv, kdf_iterations, key_version FROM user_chat_keys WHERE user_id = ?')
+    .bind(userId).first();
+  return json({ key: key || null });
+}
+
+async function saveChatKey(request, db, auth) {
+  const body = await readJson(request);
+  if (typeof body.public_key_jwk !== 'string' || body.public_key_jwk.length > 2048) {
+    throw new HttpError(422, 'A valid public chat key is required.');
+  }
+  let publicKey;
+  try { publicKey = JSON.parse(body.public_key_jwk); } catch { throw new HttpError(422, 'The public chat key is invalid.'); }
+  if (publicKey.kty !== 'EC' || publicKey.crv !== 'P-256' || typeof publicKey.x !== 'string' || typeof publicKey.y !== 'string' || publicKey.d !== undefined) {
+    throw new HttpError(422, 'Only a public P-256 chat key can be registered.');
+  }
+  if (!validBase64Url(body.private_key_backup, 100, 8192) || !validBase64Url(body.backup_salt, 22, 22) || !validBase64Url(body.backup_iv, 16, 16) || body.kdf_iterations !== 600000 || body.key_version !== 1) {
+    throw new HttpError(422, 'The encrypted chat-key backup is invalid.');
+  }
+  const existing = await db.prepare('SELECT public_key_jwk FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
+  if (existing && existing.public_key_jwk !== body.public_key_jwk) {
+    throw new HttpError(409, 'A chat key already exists. Key rotation is not enabled yet.');
+  }
+  const result = await db.prepare(`INSERT INTO user_chat_keys (user_id, public_key_jwk, private_key_backup, backup_salt, backup_iv, kdf_iterations, key_version)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET private_key_backup = excluded.private_key_backup,
+      backup_salt = excluded.backup_salt, backup_iv = excluded.backup_iv,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE user_chat_keys.public_key_jwk = excluded.public_key_jwk`)
+    .bind(auth.user.id, body.public_key_jwk, body.private_key_backup, body.backup_salt, body.backup_iv, body.kdf_iterations, body.key_version).run();
+  if (!result.meta.changes) throw new HttpError(409, 'A chat key already exists. Key rotation is not enabled yet.');
+  return json({ saved: true });
+}
+
+async function createConversation(request, db, auth) {
+  const ownKey = await db.prepare('SELECT 1 FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
+  if (!ownKey) throw new HttpError(409, 'Set up your encrypted chat key before starting a conversation.');
+  const body = await readJson(request);
+  if (typeof body.seller_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.seller_id)) {
+    throw new HttpError(422, 'A valid seller is required.');
+  }
+  const seller = await db.prepare(`SELECT s.id, s.display_name, sm.user_id AS owner_id
+    FROM sellers s JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    WHERE s.id = ? AND s.status = 'active'`).bind(body.seller_id).first();
+  if (!seller) throw new HttpError(404, 'Approved seller was not found.');
+  if (seller.owner_id === auth.user.id) throw new HttpError(422, 'You cannot start a chat with your own shop.');
+  const peerKey = await db.prepare('SELECT public_key_jwk FROM user_chat_keys WHERE user_id = ?').bind(seller.owner_id).first();
+  if (!peerKey) throw new HttpError(409, 'This seller has not set up an encrypted chat key yet.');
+  const id = uuid();
+  await db.prepare('INSERT OR IGNORE INTO conversations (id, buyer_id, seller_id) VALUES (?, ?, ?)')
+    .bind(id, auth.user.id, seller.id).run();
+  const conversation = await db.prepare('SELECT id FROM conversations WHERE buyer_id = ? AND seller_id = ?')
+    .bind(auth.user.id, seller.id).first();
+  return json({ id: conversation.id, seller_id: seller.id, peer_user_id: seller.owner_id, peer_name: seller.display_name, peer_public_key_jwk: peerKey.public_key_jwk });
+}
+
+async function listConversations(db, auth) {
+  const result = await db.prepare(`SELECT c.id, c.seller_id, c.buyer_id, c.updated_at,
+      CASE WHEN c.buyer_id = ? THEN owner.id ELSE buyer.id END AS peer_user_id,
+      CASE WHEN c.buyer_id = ? THEN owner.display_name ELSE buyer.display_name END AS peer_name,
+      peer_key.public_key_jwk AS peer_public_key_jwk
+    FROM conversations c
+    JOIN sellers s ON s.id = c.seller_id AND s.status = 'active'
+    JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
+    JOIN users buyer ON buyer.id = c.buyer_id AND buyer.status = 'active'
+    LEFT JOIN user_chat_keys peer_key ON peer_key.user_id = CASE WHEN c.buyer_id = ? THEN owner.id ELSE buyer.id END
+    WHERE c.buyer_id = ? OR sm.user_id = ?
+    ORDER BY c.updated_at DESC LIMIT 100`)
+    .bind(auth.user.id, auth.user.id, auth.user.id, auth.user.id, auth.user.id).all();
+  return json({ items: result.results });
+}
+
+async function chatConversationForUser(db, conversationId, userId) {
+  return db.prepare(`SELECT c.id, c.buyer_id, c.seller_id,
+      CASE WHEN c.buyer_id = ? THEN 1 ELSE 0 END AS is_buyer
+    FROM conversations c JOIN sellers s ON s.id = c.seller_id
+    WHERE c.id = ? AND (c.buyer_id = ? OR EXISTS (
+      SELECT 1 FROM seller_members sm WHERE sm.seller_id = c.seller_id AND sm.user_id = ?
+        AND sm.status = 'active' AND sm.role = 'owner'
+    )) AND s.status = 'active'`)
+    .bind(userId, conversationId, userId, userId).first();
+}
+
+async function getConversationMessages(db, auth, conversationId) {
+  const conversation = await chatConversationForUser(db, conversationId, auth.user.id);
+  if (!conversation) throw new HttpError(404, 'Conversation was not found.');
+  const result = await db.prepare(`SELECT m.id, m.sender_id, m.ciphertext, m.nonce, m.salt, m.created_at,
+      k.public_key_jwk AS sender_public_key_jwk
+    FROM chat_messages m LEFT JOIN user_chat_keys k ON k.user_id = m.sender_id
+    WHERE m.conversation_id = ? ORDER BY m.created_at, m.id LIMIT 200`)
+    .bind(conversationId).all();
+  return json({ items: result.results });
+}
+
+async function sendConversationMessage(request, db, auth, conversationId) {
+  const conversation = await chatConversationForUser(db, conversationId, auth.user.id);
+  if (!conversation) throw new HttpError(404, 'Conversation was not found.');
+  const body = await readJson(request);
+  if (!validBase64Url(body.ciphertext, 24, 16384) || !validBase64Url(body.nonce, 16, 16) || !validBase64Url(body.salt, 22, 22)) {
+    throw new HttpError(422, 'Only a valid encrypted message can be sent.');
+  }
+  const key = await db.prepare('SELECT 1 FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
+  if (!key) throw new HttpError(409, 'Set up your encrypted chat key before sending a message.');
+  const id = uuid();
+  await db.batch([
+    db.prepare('INSERT INTO chat_messages (id, conversation_id, sender_id, ciphertext, nonce, salt) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, conversationId, auth.user.id, body.ciphertext, body.nonce, body.salt),
+    db.prepare("UPDATE conversations SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
+      .bind(conversationId),
+  ]);
+  return json({ id, sender_id: auth.user.id }, 201);
+}
+
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -533,8 +804,39 @@ async function handleRequest(request, env) {
   }
   if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url);
   if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/signup') return createPasswordAccount(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/login') return loginPassword(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/password-reset/request') return requestAccountEmail(request, env, 'password_reset');
+  if (method === 'POST' && path === '/api/v1/auth/password-reset/confirm') return confirmAccountAction(request, env, 'password_reset');
+  if (method === 'POST' && path === '/api/v1/auth/verify-email') return confirmAccountAction(request, env, 'email_verification');
+  if (method === 'POST' && path === '/api/v1/auth/verify-email/resend') return requestAccountEmail(request, env, 'email_verification');
 
   const auth = await currentSession(request, env.DB);
+  if (path === '/api/v1/chat/keys/me' && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return getChatKey(env.DB, auth.user.id);
+  }
+  if (path === '/api/v1/chat/keys/me' && method === 'PUT') {
+    const active = await requireMutation(request, env.DB);
+    return saveChatKey(request, env.DB, active);
+  }
+  if (path === '/api/v1/conversations' && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listConversations(env.DB, auth);
+  }
+  if (path === '/api/v1/conversations' && method === 'POST') {
+    const active = await requireMutation(request, env.DB);
+    return createConversation(request, env.DB, active);
+  }
+  const conversationMessages = path.match(/^\/api\/v1\/conversations\/([0-9a-f-]{36})\/messages$/i);
+  if (conversationMessages && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return getConversationMessages(env.DB, auth, conversationMessages[1]);
+  }
+  if (conversationMessages && method === 'POST') {
+    const active = await requireMutation(request, env.DB);
+    return sendConversationMessage(request, env.DB, active, conversationMessages[1]);
+  }
   if (method === 'GET' && path === '/api/v1/auth/me') {
     if (!auth) return fail(401, 'Sign in to continue.');
     return json({ user: auth.user, csrf_token: auth.session.csrf_token });
@@ -659,7 +961,7 @@ async function handleRequest(request, env) {
     return json({ id: seller.id, display_name: name, slug: seller.slug, status: seller.status, bio, home_district_id: districtId });
   }
   if (method === 'GET' && path === '/api/v1/admin/sellers') {
-    if (!auth || auth.user.account_type !== 'admin') throw new HttpError(403, 'Administrator access is required.');
+    if (!auth || !(await isAdministrator(env.DB, auth.user))) throw new HttpError(403, 'Administrator access is required.');
     const result = await env.DB
       .prepare(
         `SELECT s.id, s.display_name, s.slug, s.status, s.bio, d.name_en AS location,
@@ -674,7 +976,7 @@ async function handleRequest(request, env) {
   const adminDecision = path.match(/^\/api\/v1\/admin\/sellers\/([0-9a-f-]{36})\/(approve|reject)$/i);
   if (method === 'POST' && adminDecision) {
     const active = await requireMutation(request, env.DB);
-    if (active.user.account_type !== 'admin') throw new HttpError(403, 'Administrator access is required.');
+    if (!(await isAdministrator(env.DB, active.user))) throw new HttpError(403, 'Administrator access is required.');
     const status = adminDecision[2] === 'approve' ? 'active' : 'suspended';
     const update = await env.DB
       .prepare("UPDATE sellers SET status = ? WHERE id = ? AND status = 'pending'")
