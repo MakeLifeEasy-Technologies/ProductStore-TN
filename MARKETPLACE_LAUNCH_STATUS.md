@@ -6,6 +6,7 @@
 - Google sign-in, user profiles, seller applications, seller approval, and product publishing.
 - Seller product creation includes opening stock; sellers can update their listed price and available stock.
 - Bag and checkout for signed-in buyers, with seller-verified pricing and address validation.
+- The shopping bag survives page reloads, supports removing individual units, and drops products that are no longer in the live catalog.
 - Orders and item price/name snapshots in D1; buyers can retrieve their orders through `GET /api/v1/orders`.
 - Inventory is reserved atomically when order items are inserted; an out-of-stock condition aborts the D1 batch. A buyer can cancel a pending placed order, which restores reserved stock.
 - Seller order list through `GET /api/v1/seller/orders` and guarded status changes from placed to accepted, packed, shipped, and delivered.

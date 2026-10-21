@@ -60,7 +60,9 @@
     { id:'maker-frame', name:'Frame by Frame', type:'Tamil cinema fan art', place:'Chennai', initials:'FF', color:'sage', note:'Original fan-made graphic stickers' },
   ];
   const seed = { user:null, products:[], following:[], saved:[], cart:[], conversations:[], selectedCategory:'All', search:'', district:'Chennai', roleView:null };
-  let state = { ...seed };
+  let savedCart=[];
+  try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
+  let state = { ...seed, cart:savedCart };
   if(PREVIEW_MODE)categories=previewCategories;
   let pendingPlanId = null;
   // Search and category are temporary discovery controls; don't let a stale
@@ -72,8 +74,8 @@
     : [];
   const handloomProduct = state.products.find((item) => item.id === 'p5');
   if (handloomProduct) Object.assign(handloomProduct, { name:'Kanchi handloom tote bag', image:'/products/handloom-tote.svg', unit:'1 bag', category:'Handwoven · Kanchipuram', type:'Textiles' });
-  // UI state stays in memory. The API owns all durable user and marketplace data.
-  const persist = () => {};
+  // Only non-sensitive product IDs are saved locally so an interrupted bag survives refresh.
+  const persist = () => { try { localStorage.setItem('mle-product-store-cart',JSON.stringify(state.cart.slice(0,100))); } catch {} };
   const productList = () => state.products;
   const makerList = () => PREVIEW_MODE
     ? defaultMakers
@@ -374,6 +376,7 @@
     if(!catalog){showServiceNotice('Marketplace services are temporarily unavailable.');return;}
     if(!Array.isArray(catalog.items)){showServiceNotice('The product catalog is temporarily unavailable.');return;}
     state.products=catalog.items.map(adaptApiProduct);
+    state.cart=state.cart.filter((id)=>state.products.some((product)=>product.id===id));persist();$('#cartCount').textContent=state.cart.length;
     renderHomeGrid();
     $('#previewBanner')?.remove();
     if(state.user?.location&&districts.includes(state.user.location)){state.district=state.user.location;syncLocation();}
@@ -425,11 +428,13 @@
   function openCart() {
     const items=state.cart.map((id)=>state.products.find((product)=>product.id===id)).filter(Boolean);
     if(!items.length){showModal('<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle">Your bag is empty.</h2><p>Find something local and add it to your bag.</p><button class="button-dark" data-action="close-modal">Keep looking <span>↗</span></button>');return;}
-    const rows=items.map((product)=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.seller)}</small></div><strong>${money(product.price)}</strong></div>`).join('');
+    const lines=[...new Map(items.map((product)=>[product.id,{product,quantity:items.filter((item)=>item.id===product.id).length}])).values()];
+    const rows=lines.map(({product,quantity})=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.seller)} · Qty ${quantity}</small></div><strong>${money(product.price*quantity)}</strong><button class="text-link" data-action="remove-cart-item" data-id="${escapeHtml(product.id)}" aria-label="Remove one ${escapeHtml(product.name)}">−</button></div>`).join('');
     if(!API_BASE_URL){showModal(`<div class="modal-kicker">DEMO BAG · NO PURCHASE</div><h2 id="modalTitle">A preview of your bag.</h2>${rows}<p>This preview cannot create orders or accept payments.</p>`);return;}
     if(!state.user){showModal(`<div class="modal-kicker">YOUR BAG</div><h2 id="modalTitle">Sign in to continue.</h2>${rows}<button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button>`);return;}
     const sellers=new Set(items.map((item)=>item.sellerId));
-    showModal(`<div class="modal-kicker">YOUR BAG · ${items.length} ITEM${items.length===1?'':'S'}</div><h2 id="modalTitle">Ready for a local find?</h2>${rows}<p><b>Subtotal ${money(items.reduce((sum,item)=>sum+item.price,0))}</b></p>${sellers.size>1?'<p class="faint">Orders are placed one shop at a time. Remove items from other shops to continue.</p>':''}<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>Payment at delivery</label><select name="payment_method"><option value="cash_on_delivery">Cash on delivery</option><option value="upi_on_delivery">UPI on delivery</option></select></div><button class="button-dark form-button" type="submit" ${sellers.size>1?'disabled':''}>Place order · ${money(items.reduce((sum,item)=>sum+item.price,0))} <span>↗</span></button><small>Payment is collected by the seller at delivery. Online payment is not enabled.</small></form>`);
+    const subtotal=items.reduce((sum,item)=>sum+item.price,0);
+    showModal(`<div class="modal-kicker">YOUR BAG · ${items.length} ITEM${items.length===1?'':'S'}</div><h2 id="modalTitle">Ready for a local find?</h2>${rows}<p><b>Subtotal ${money(subtotal)}</b></p>${sellers.size>1?'<p class="faint">Orders are placed one shop at a time. Remove items from other shops to continue.</p>':''}<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>Payment at delivery</label><select name="payment_method"><option value="cash_on_delivery">Cash on delivery</option><option value="upi_on_delivery">UPI on delivery</option></select></div><button class="button-dark form-button" type="submit" ${sellers.size>1?'disabled':''}>Place order · ${money(subtotal)} <span>↗</span></button><small>Payment is collected by the seller at delivery. Online payment is not enabled.</small></form>`);
   }
   function openChat(sellerId) {
     if(API_BASE_URL){toast('Messaging is a preview and is not connected to the API yet.');return;}
@@ -477,6 +482,7 @@
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='view-orders'){openOrders(button.dataset.mode==='seller');return;}
+    if(action==='remove-cart-item'){const index=state.cart.indexOf(id);if(index>=0)state.cart.splice(index,1);persist();$('#cartCount').textContent=state.cart.length;openCart();return;}
     if(action==='edit-inventory'){inventoryModal(id);return;}
     if(action==='order-status'){apiRequest(`/seller/orders/${encodeURIComponent(id)}/status`,{method:'PATCH',body:JSON.stringify({status:button.dataset.status})}).then((result)=>{if(result){toast('Order status updated.');openOrders(true);}});return;}
     if(action==='cancel-order'){apiRequest(`/orders/${encodeURIComponent(id)}/cancel`,{method:'POST',body:'{}'}).then((result)=>{if(result){toast('Order cancelled and stock released.');openOrders(false);}});return;}
@@ -510,7 +516,7 @@
     else if(form.id==='checkoutForm'){
       const values=Object.fromEntries(new FormData(form));
       const result=await apiRequest('/orders',{method:'POST',body:JSON.stringify({address:values,payment_method:values.payment_method,items:state.cart.reduce((list,id)=>{const found=list.find((entry)=>entry.product_id===id);if(found)found.quantity++;else list.push({product_id:id,quantity:1});return list;},[])})});
-      if(result){state.cart=[];$('#cartCount').textContent='0';closeModal();toast(`Order ${result.order_number} placed. Pay ${money(result.total_paise/100)} on delivery.`);}
+      if(result){state.cart=[];persist();$('#cartCount').textContent='0';closeModal();toast(`Order ${result.order_number} placed. Pay ${money(result.total_paise/100)} on delivery.`);}
     }
     else if(form.id==='messageForm'){
       if(API_BASE_URL){toast('Messaging is a preview and is not connected to the API yet.');return;}const sellerId=form.dataset.id;const text=String(new FormData(form).get('text')||'').trim();if(!text)return;let chat=state.conversations.find((item)=>item.sellerId===sellerId);if(!chat){chat={sellerId,messages:[]};state.conversations.push(chat);}chat.messages.push({text,from:state.user.id,at:new Date().toISOString()});persist();openChat(sellerId);toast('Message sent.');
