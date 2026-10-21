@@ -183,7 +183,8 @@ async function sellerForUser(db, userId) {
       `SELECT s.id, s.display_name, s.slug, s.status, s.bio, s.home_district_id, d.name_en AS location
        FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
        LEFT JOIN districts d ON d.id = s.home_district_id
-       WHERE sm.user_id = ? AND sm.status = 'active' ORDER BY s.created_at LIMIT 1`,
+       WHERE sm.user_id = ? AND sm.status = 'active' AND sm.role = 'owner'
+       ORDER BY s.created_at LIMIT 1`,
     )
     .bind(userId)
     .first();
@@ -463,9 +464,17 @@ async function placeOrder(request, db, auth) {
 }
 
 async function listOrders(db, auth, sellerMode = false) {
+  let ownerSellerId;
+  if (sellerMode) {
+    const seller = await sellerForUser(db, auth.user.id);
+    if (!seller || seller.status !== 'active') {
+      throw new HttpError(403, 'An approved seller account is required to view seller orders.');
+    }
+    ownerSellerId = seller.id;
+  }
   const result = await db.prepare(`SELECT o.id, o.order_number, o.status, o.payment_method, o.payment_status, o.total_paise, o.currency, o.address_name, o.address_phone, o.address_line, o.address_district, o.address_postal_code, o.created_at, s.display_name AS seller_name, u.display_name AS buyer_name
     FROM orders o JOIN sellers s ON s.id = o.seller_id JOIN users u ON u.id = o.buyer_id
-    WHERE o.${sellerMode ? 'seller_id' : 'buyer_id'} = ? ORDER BY o.created_at DESC LIMIT 100`).bind(sellerMode ? (await sellerForUser(db, auth.user.id))?.id || '' : auth.user.id).all();
+    WHERE o.${sellerMode ? 'seller_id' : 'buyer_id'} = ? ORDER BY o.created_at DESC LIMIT 100`).bind(sellerMode ? ownerSellerId : auth.user.id).all();
   const orders = [];
   for (const order of result.results) {
     const items = await db.prepare('SELECT product_name, unit_label, unit_price_paise, quantity, line_total_paise FROM order_items WHERE order_id = ?').bind(order.id).all();

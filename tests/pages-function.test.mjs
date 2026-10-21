@@ -46,6 +46,51 @@ function mockEnv() {
   return { DB: db, GOOGLE_CLIENT_ID: 'test-client' };
 }
 
+async function sessionCookie(rawToken) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawToken));
+  const hash = Buffer.from(digest).toString('base64url');
+  return { hash, cookie: `mle_session=${rawToken}` };
+}
+
+function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', memberRole = 'owner' } = {}) {
+  const userId = 'user-id';
+  const sellerId = 'seller-id';
+  const csrfToken = 'csrf-token';
+  const calls = [];
+  const db = {
+    prepare(sql) {
+      const call = { sql, values: [] };
+      calls.push(call);
+      return {
+        bind(...values) {
+          call.values = values;
+          return this;
+        },
+        async first() {
+          if (sql.includes('FROM auth_sessions')) return { id: 'session-id', user_id: userId, csrf_token: csrfToken };
+          if (sql.includes('FROM users u')) {
+            return {
+              id: userId, display_name: 'Test User', email: 'test@example.com', bio: '',
+              account_type: accountType, status: 'active', shopping_district_id: null,
+            };
+          }
+          if (sql.includes('FROM seller_members sm JOIN sellers s')) {
+            if (!sql.includes("sm.role = 'owner'") || memberRole !== 'owner') return null;
+            return { id: sellerId, display_name: 'Test Shop', slug: 'test-shop', status: sellerStatus };
+          }
+          return null;
+        },
+        async all() {
+          if (sql.includes('FROM seller_members sm JOIN sellers s')) return { results: [] };
+          if (sql.includes('FROM orders o')) return { results: [] };
+          return { results: [] };
+        },
+      };
+    },
+  };
+  return { env: { DB: db }, calls, csrfToken, userId, sellerId };
+}
+
 test('readiness route checks D1 and returns ready', async () => {
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/health/ready'),
@@ -80,5 +125,58 @@ test('Google sign-in rejects cross-origin requests', async () => {
     env: mockEnv(),
   });
 
+  assert.equal(response.status, 403);
+});
+
+test('private order and admin routes reject anonymous requests', async () => {
+  const routes = [
+    ['GET', '/api/v1/orders'],
+    ['GET', '/api/v1/seller/orders'],
+    ['GET', '/api/v1/admin/sellers'],
+  ];
+  for (const [method, path] of routes) {
+    const response = await onRequest({
+      request: new Request(`https://store.example${path}`, { method }),
+      env: mockEnv(),
+    });
+    assert.equal(response.status, path.includes('/admin/') ? 403 : 401, path);
+  }
+});
+
+test('seller order access requires an approved owner membership', async () => {
+  const inactive = authenticatedEnv({ sellerStatus: 'suspended' });
+  const { cookie: inactiveCookie } = await sessionCookie('valid-session');
+  const inactiveResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/orders', { headers: { Cookie: inactiveCookie } }),
+    env: inactive.env,
+  });
+  assert.equal(inactiveResponse.status, 403);
+
+  const nonOwner = authenticatedEnv({ memberRole: 'staff' });
+  const { cookie: nonOwnerCookie } = await sessionCookie('valid-session');
+  const nonOwnerResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/orders', { headers: { Cookie: nonOwnerCookie } }),
+    env: nonOwner.env,
+  });
+  assert.equal(nonOwnerResponse.status, 403);
+
+  const active = authenticatedEnv();
+  const { cookie: activeCookie } = await sessionCookie('valid-session');
+  const activeResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/orders', { headers: { Cookie: activeCookie } }),
+    env: active.env,
+  });
+  assert.equal(activeResponse.status, 200);
+  const orderQuery = active.calls.find((call) => call.sql.includes('FROM orders o'));
+  assert.deepEqual(orderQuery.values, [active.sellerId]);
+});
+
+test('admin seller review is unavailable to authenticated shoppers', async () => {
+  const shopper = authenticatedEnv({ accountType: 'buyer' });
+  const { cookie } = await sessionCookie('valid-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/sellers', { headers: { Cookie: cookie } }),
+    env: shopper.env,
+  });
   assert.equal(response.status, 403);
 });
