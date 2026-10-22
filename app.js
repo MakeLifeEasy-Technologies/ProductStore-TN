@@ -15,7 +15,7 @@ import {
   const PREVIEW_MODE = window.MLE_CONFIG?.APP_MODE === 'preview';
   const GOOGLE_ONLY_AUTH = window.MLE_CONFIG?.AUTH_MODE === 'google-only';
   const THEME_KEY = 'mle-product-store-theme';
-  let currentTheme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+  let currentTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   let csrfToken = null;
   let chatIdentity = null;
   let googleScriptPromise = null;

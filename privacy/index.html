@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,8 +72,8 @@
         button.textContent=dark?'Light appearance':'Dark appearance';
         button.setAttribute('aria-label',`Use ${dark?'light':'dark'} appearance`);
       };
-      let saved='dark';
-      try{saved=localStorage.getItem(key)==='light'?'light':'dark';}catch{}
+      let saved='light';
+      try{saved=localStorage.getItem(key)==='dark'?'dark':'light';}catch{}
       apply(saved);
       button.addEventListener('click',()=>{
         const next=root.dataset.theme==='dark'?'light':'dark';
