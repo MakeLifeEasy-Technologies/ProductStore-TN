@@ -198,6 +198,19 @@ test('email OTP verification returns a generic failure for unknown accounts', as
   assert.match((await response.json()).error.message, /invalid or has expired/i);
 });
 
+test('signup email verification OTP returns a generic failure for unknown accounts', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/signup/verify-otp', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'unknown@example.com', code: '123456' }),
+    }),
+    env: mockEnv(),
+  });
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error.message, /invalid or has expired/i);
+});
+
 test('private order and admin routes reject anonymous requests', async () => {
   const routes = [
     ['GET', '/api/v1/orders'],

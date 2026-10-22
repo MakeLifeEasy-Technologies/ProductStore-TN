@@ -17,10 +17,11 @@
 - Seller order access is limited to active, approved seller accounts with an active owner membership. Admin seller review requires the manually assigned `admin` account type; public signup and Google sign-in cannot grant it.
 - Production Pages/D1 supports Google and email/password sign-in, with 600,000-round PBKDF2-SHA-256 password hashes, verified-email gating, expiring single-use recovery tokens, and session revocation after password reset. The local, not-yet-deployed OTP sign-in flow sends six-digit codes to verified email accounts; codes expire after 10 minutes, are single-use, and have attempt and request limits. Resend sender domain `makelifeasy.co.in` is verified, the `RESEND_API_KEY` production secret is present, and the sender is `MakeLifeEasy <info@makelifeeasy.co.in>`. End-to-end signup, verification, login, OTP, and recovery still need a real mailbox check after deployment; do not claim email delivery was verified until that succeeds.
 - New Google accounts receive a profile setup step after Google confirms the email. It collects shopper/seller choice, display name, district, and (for sellers) shop name; seller approval remains required before listing products.
+- Email/password signup sends a six-digit email verification code. Sign-in is enabled only after OTP verification. Codes are stored as hashes, expire after 10 minutes, are single-use, and have request and attempt limits. Migration `0009_email_verification_otp.sql` is required before deploying this flow.
 - Admin and superadmin roles are never self-selected during signup. The admin page reviews seller applications; the superadmin role is manually bootstrapped in D1 by a trusted operator and currently shares those admin tools. Full user, product moderation, audit, payment, and delivery operations pages are still outstanding. See [RBAC_ACCESS_GUIDE.md](./RBAC_ACCESS_GUIDE.md).
 - Browser-side encrypted chat scaffolding: users create a P-256 chat key in the browser, store only its passphrase-wrapped backup with the public key, and send AES-GCM ciphertext through D1-backed chat endpoints. The private key is held in memory after unlock and cleared on sign-out.
 
-Production migration `0008_email_sign_in_codes.sql` has been applied; it adds storage for hashed, expiring OTP challenges. The UI obtains the final order amount from the server response.
+Production migrations `0008_email_sign_in_codes.sql` and `0009_email_verification_otp.sql` have been applied. They support separate hashed OTP challenges for sign-in and signup email verification. The UI obtains the final order amount from the server response.
 
 ## Launch blockers for a complete marketplace
 
@@ -39,9 +40,9 @@ This is a pilot implementation, not a complete production marketplace. The order
 
 ## Deployment boundary
 
-The current release is deployed from the `production` branch. Email/password and email OTP sign-in are enabled. Google profile setup after first sign-in is implemented locally and is not deployed yet.
+The current release is deployed from the `production` branch. Email/password and email OTP sign-in are enabled, and Google profile setup after first sign-in is deployed. Email/password signup OTP verification is implemented locally and ready to deploy; migration `0009` is applied.
 
-On 2026-10-22, production D1 `productstoretn-production` was inspected. Its existing base tables matched migration `0001`, but its migration ledger was empty. A schema-only export was used to rehearse migrations `0001` through `0007` against the live schema in isolated SQLite; all passed. Cloudflare D1 Time Travel provided a pre-migration bookmark. Migrations `0001` through `0007` were applied, followed by `0008_email_sign_in_codes.sql` for OTP challenges. Production Pages code has not been deployed with the OTP routes. `/api/v1/health/ready` returned 200 after database changes.
+On 2026-10-22, production D1 `productstoretn-production` was inspected. Its existing base tables matched migration `0001`, but its migration ledger was empty. A schema-only export was used to rehearse migrations `0001` through `0007` against the live schema in isolated SQLite; all passed. Cloudflare D1 Time Travel provided pre-migration bookmarks. Migrations `0001` through `0007` were applied, followed by `0008_email_sign_in_codes.sql` and `0009_email_verification_otp.sql`. Signup OTP API code is not yet deployed. `/api/v1/health/ready` returned 200 after database changes.
 
 Payment, mail, storage, and logistics integrations still require provider setup. Do not advertise online payments, email/password signup, encrypted chat, seller subscriptions, or managed delivery until the corresponding code is deployed, configured, and verified.
 

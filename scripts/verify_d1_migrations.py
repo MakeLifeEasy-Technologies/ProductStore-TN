@@ -38,7 +38,11 @@ def main() -> None:
         missing = EXPECTED_TABLES - tables
         if missing:
             raise SystemExit(f"Missing expected tables: {', '.join(sorted(missing))}")
+        code_columns = {row[1] for row in db.execute("PRAGMA table_info('email_sign_in_codes')")}
+        if "purpose" not in code_columns:
+            raise SystemExit("Missing email OTP purpose column")
         print(f"PASS expected tables present ({len(EXPECTED_TABLES)})")
+        print("PASS email OTP purpose column present")
     finally:
         db.close()
 
