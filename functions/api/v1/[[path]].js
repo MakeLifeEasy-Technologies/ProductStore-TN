@@ -87,6 +87,101 @@ async function sendAccountEmail(env, to, subject, text) {
   if (!response.ok) throw new HttpError(503, 'Account email could not be sent. Please try again later.');
 }
 
+function normalizeIndianPhone(value) {
+  const digits = String(value || '').replace(/[\s()-]/g, '');
+  const normalized = digits.startsWith('+91') ? digits : digits.startsWith('91') && digits.length === 12 ? `+${digits}` : digits.length === 10 ? `+91${digits}` : digits;
+  if (!/^\+91[6-9]\d{9}$/.test(normalized)) throw new HttpError(422, 'Enter a valid 10-digit Indian mobile number.');
+  return normalized;
+}
+
+function twilioVerifyReady(env) {
+  return Boolean(env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET && env.TWILIO_VERIFY_SERVICE_SID);
+}
+
+async function twilioVerifyRequest(env, path, values) {
+  if (!twilioVerifyReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
+  const form = new URLSearchParams(values);
+  const auth = btoa(`${env.TWILIO_API_KEY_SID}:${env.TWILIO_API_KEY_SECRET}`);
+  const response = await fetch(`https://verify.twilio.com/v2/Services/${encodeURIComponent(env.TWILIO_VERIFY_SERVICE_SID)}/${path}`, {
+    method: 'POST',
+    headers: { authorization: `Basic ${auth}`, 'content-type': 'application/x-www-form-urlencoded' },
+    body: form,
+  });
+  if (!response.ok) throw new HttpError(503, 'We could not send or verify the mobile code. Please try again later.');
+  return response.json();
+}
+
+async function requestPhoneCode(request, env, signup) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  if (!twilioVerifyReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
+  await rateLimit(env.DB, request, signup ? 'phone-signup-otp-ip' : 'phone-login-otp-ip', 5, 600);
+  const body = await readJson(request);
+  const phone = normalizeIndianPhone(body.phone);
+  await rateLimit(env.DB, request, signup ? 'phone-signup-otp-phone' : 'phone-login-otp-phone', 3, 600, phone);
+  if (signup) {
+    const name = String(body.display_name || body.name || '').trim();
+    const accountType = body.account_type === 'seller' || body.role === 'seller' ? 'seller' : 'buyer';
+    const storeName = String(body.store_name || body.storeName || '').trim();
+    const location = String(body.location || '').trim();
+    if (name.length < 2 || name.length > 120) throw new HttpError(422, 'Enter your name.');
+    if (accountType === 'seller' && (storeName.length < 2 || storeName.length > 160)) throw new HttpError(422, 'Enter a shop name between 2 and 160 characters.');
+    if (location) {
+      const district = await env.DB.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE').bind(location).first();
+      if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+    }
+  } else {
+    const account = await env.DB.prepare('SELECT id FROM users WHERE phone_number = ? AND phone_verified_at IS NOT NULL AND status = ?')
+      .bind(phone, 'active').first();
+    if (!account) return json({ message: 'If an active account matches that number, a sign-in code will be sent.' }, 202);
+  }
+  await twilioVerifyRequest(env, 'Verifications', { To: phone, Channel: 'sms' });
+  return json({ message: signup ? 'If this number can be used, a verification code has been sent.' : 'If an active account matches that number, a sign-in code will be sent.' }, 202);
+}
+
+async function checkPhoneCode(request, env, signup) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, signup ? 'phone-signup-verify-ip' : 'phone-login-verify-ip', 10, 600);
+  const body = await readJson(request);
+  const phone = normalizeIndianPhone(body.phone);
+  const code = String(body.code || '').trim();
+  if (!/^\d{4,10}$/.test(code)) throw new HttpError(401, 'The mobile code is invalid or has expired.');
+  await rateLimit(env.DB, request, signup ? 'phone-signup-verify-phone' : 'phone-login-verify-phone', 5, 600, phone);
+  const verification = await twilioVerifyRequest(env, 'VerificationCheck', { To: phone, Code: code });
+  if (verification.status !== 'approved') throw new HttpError(401, 'The mobile code is invalid or has expired.');
+  if (signup) {
+    const name = String(body.display_name || body.name || '').trim();
+    const accountType = body.account_type === 'seller' ? 'seller' : body.account_type === 'buyer' ? 'buyer' : null;
+    const storeName = String(body.store_name || '').trim();
+    const location = String(body.location || '').trim();
+    if (name.length < 2 || name.length > 120 || !accountType) throw new HttpError(422, 'The signup details are invalid. Start again.');
+    if (accountType === 'seller' && (storeName.length < 2 || storeName.length > 160)) throw new HttpError(422, 'Enter a valid shop name.');
+    let district = null;
+    if (location) {
+      district = await env.DB.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE').bind(location).first();
+      if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+    }
+    const existing = await env.DB.prepare('SELECT id FROM users WHERE phone_number = ?').bind(phone).first();
+    if (existing) throw new HttpError(409, 'An account already uses this mobile number. Sign in instead.');
+    const id = uuid();
+    const hiddenEmail = `phone+${await sha256(phone)}@phone.invalid`;
+    const user = { id, email: hiddenEmail, display_name: name, account_type: accountType };
+    await env.DB.prepare(`INSERT INTO users (id, email, display_name, google_subject, account_type, status, phone_number, phone_verified_at)
+      VALUES (?, ?, ?, ?, ?, 'active', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
+      .bind(id, hiddenEmail, name, `phone:${uuid()}`, accountType, phone).run();
+    if (accountType === 'seller') {
+      try { await createSeller(env.DB, user, storeName, location); }
+      catch (error) { await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id).run(); throw error; }
+    } else if (district) {
+      await env.DB.prepare('UPDATE users SET shopping_district_id = ? WHERE id = ?').bind(district.id, id).run();
+    }
+    return issueSession(env.DB, request, id);
+  }
+  const account = await env.DB.prepare('SELECT id, status, phone_verified_at FROM users WHERE phone_number = ?')
+    .bind(phone).first();
+  if (!account || account.status !== 'active' || !account.phone_verified_at) throw new HttpError(401, 'The mobile code is invalid or has expired.');
+  return issueSession(env.DB, request, account.id);
+}
+
 async function createAccountToken(db, userId, purpose, lifetimeSeconds) {
   const raw = randomToken();
   const now = Math.floor(Date.now() / 1000);
@@ -365,7 +460,8 @@ async function verifyGoogleCredential(credential, clientId) {
 async function userOutput(db, userId) {
   const user = await db
     .prepare(
-      `SELECT u.id, u.display_name, u.email, u.bio, u.account_type, u.status, u.email_verified_at,
+      `SELECT u.id, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
+              u.phone_number, u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
        FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id WHERE u.id = ?`,
     )
@@ -385,7 +481,7 @@ async function userOutput(db, userId) {
   const roles = await db.prepare(`SELECT role_code FROM user_roles WHERE user_id = ? AND revoked_at IS NULL`).bind(userId).all();
   return {
     ...user,
-    email_verified: Boolean(user.email_verified_at),
+    email_verified: Boolean(user.email_verified_at || user.phone_verified_at),
     is_superadmin: roles.results.some((role) => role.role_code === 'superadmin'),
     seller_memberships: memberships.results,
   };
@@ -938,6 +1034,7 @@ async function handleRequest(request, env) {
   const method = request.method.toUpperCase();
   if (!path.startsWith('/api/v1/')) return fail(404, 'Route not found.');
   if (method === 'GET' && path === '/api/v1/health/live') return json({ status: 'ok' });
+  if (method === 'GET' && path === '/api/v1/auth/methods') return json({ phone_auth_enabled: twilioVerifyReady(env) });
   if (method === 'GET' && path === '/api/v1/health/ready') {
     await env.DB.prepare('SELECT 1').first();
     return json({ status: 'ready', database: 'ok' });
@@ -958,6 +1055,10 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/auth/otp/request') return requestEmailOtp(request, env);
   if (method === 'POST' && path === '/api/v1/auth/otp/verify') return verifyEmailOtp(request, env);
   if (method === 'POST' && path === '/api/v1/auth/signup/verify-otp') return verifySignupEmailOtp(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/phone/signup/request') return requestPhoneCode(request, env, true);
+  if (method === 'POST' && path === '/api/v1/auth/phone/signup/verify') return checkPhoneCode(request, env, true);
+  if (method === 'POST' && path === '/api/v1/auth/phone/login/request') return requestPhoneCode(request, env, false);
+  if (method === 'POST' && path === '/api/v1/auth/phone/login/verify') return checkPhoneCode(request, env, false);
   if (method === 'POST' && path === '/api/v1/auth/password-reset/request') return requestAccountEmail(request, env, 'password_reset');
   if (method === 'POST' && path === '/api/v1/auth/password-reset/confirm') return confirmAccountAction(request, env, 'password_reset');
   if (method === 'POST' && path === '/api/v1/auth/verify-email') return confirmAccountAction(request, env, 'email_verification');
@@ -1117,7 +1218,8 @@ async function handleRequest(request, env) {
     const result = await env.DB
       .prepare(
         `SELECT s.id, s.display_name, s.slug, s.status, s.bio, d.name_en AS location,
-                u.email, u.display_name AS owner_name, s.created_at
+                CASE WHEN u.phone_number IS NOT NULL THEN u.phone_number ELSE u.email END AS email,
+                u.display_name AS owner_name, s.created_at
          FROM sellers s JOIN seller_members sm ON sm.seller_id = s.id
          JOIN users u ON u.id = sm.user_id LEFT JOIN districts d ON d.id = s.home_district_id
          WHERE s.status = 'pending' ORDER BY s.created_at`,

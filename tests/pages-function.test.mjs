@@ -211,6 +211,28 @@ test('signup email verification OTP returns a generic failure for unknown accoun
   assert.match((await response.json()).error.message, /invalid or has expired/i);
 });
 
+test('phone signup fails closed when the SMS provider is not configured', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/phone/signup/request', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876543210', name: 'Test Seller', role: 'seller', store_name: 'Test Shop' }),
+    }),
+    env: mockEnv(),
+  });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error.message, /mobile verification is not available/i);
+});
+
+test('phone auth methods stay hidden until the SMS provider is configured', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/methods'),
+    env: mockEnv(),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { phone_auth_enabled: false });
+});
+
 test('private order and admin routes reject anonymous requests', async () => {
   const routes = [
     ['GET', '/api/v1/orders'],

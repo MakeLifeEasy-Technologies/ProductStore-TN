@@ -43,6 +43,10 @@ def main() -> None:
             raise SystemExit("Missing email OTP purpose column")
         print(f"PASS expected tables present ({len(EXPECTED_TABLES)})")
         print("PASS email OTP purpose column present")
+        user_columns = {row[1] for row in db.execute("PRAGMA table_info('users')")}
+        if not {"phone_number", "phone_verified_at"}.issubset(user_columns):
+            raise SystemExit("Missing verified phone account columns")
+        print("PASS phone account columns present")
     finally:
         db.close()
 
