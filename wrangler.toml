@@ -6,6 +6,7 @@ compatibility_date = "2026-10-20"
 [env.production.vars]
 API_BASE_URL = "/api/v1"
 AUTH_MODE = "google-only"
+AUTH_EMAIL_FROM = "MakeLifeEasy <info@makelifeeasy.co.in>"
 
 [[env.production.d1_databases]]
 database_id = "b05d74bc-c371-4050-ae06-dddf4dc03e00"
