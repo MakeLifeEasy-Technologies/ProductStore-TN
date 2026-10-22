@@ -14,6 +14,7 @@ import {
   const GOOGLE_CLIENT_ID = window.MLE_CONFIG?.GOOGLE_CLIENT_ID || '';
   const PREVIEW_MODE = window.MLE_CONFIG?.APP_MODE === 'preview';
   const GOOGLE_ONLY_AUTH = window.MLE_CONFIG?.AUTH_MODE === 'google-only';
+  const DISABLE_CHECKOUT = window.MLE_CONFIG?.DISABLE_CHECKOUT === true;
   const THEME_KEY = 'mle-product-store-theme';
   let currentTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   let csrfToken = null;
@@ -533,7 +534,8 @@ import {
     if(!state.user){showModal(`<div class="modal-kicker">YOUR BAG</div><h2 id="modalTitle">Sign in to continue.</h2>${rows}<button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button>`);return;}
     const sellers=new Set(items.map((item)=>item.sellerId));
     const subtotal=items.reduce((sum,item)=>sum+item.price,0);
-    showModal(`<div class="modal-kicker">YOUR BAG · ${items.length} ITEM${items.length===1?'':'S'}</div><h2 id="modalTitle">Ready for a local find?</h2>${rows}<p><b>Subtotal ${money(subtotal)}</b></p>${sellers.size>1?'<p class="faint">Orders are placed one shop at a time. Remove items from other shops to continue.</p>':''}<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>Payment at delivery</label><select name="payment_method"><option value="cash_on_delivery">Cash on delivery</option><option value="upi_on_delivery">UPI on delivery</option></select></div><button class="button-dark form-button" type="submit" ${sellers.size>1?'disabled':''}>Place order · ${money(subtotal)} <span>↗</span></button><small>Payment is collected by the seller at delivery. Google Pay will be the only online option; online checkout is not enabled yet.</small></form>`);
+    const checkoutForm=DISABLE_CHECKOUT?'<p class="faint">Checkout is temporarily unavailable. Your bag is saved.</p>':`<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>Payment at delivery</label><select name="payment_method"><option value="cash_on_delivery">Cash on delivery</option><option value="upi_on_delivery">UPI on delivery</option></select></div><button class="button-dark form-button" type="submit" ${sellers.size>1?'disabled':''}>Place order · ${money(subtotal)} <span>↗</span></button><small>Payment is collected by the seller at delivery. Google Pay will be the only online option; online checkout is not enabled yet.</small></form>`;
+    showModal(`<div class="modal-kicker">YOUR BAG · ${items.length} ITEM${items.length===1?'':'S'}</div><h2 id="modalTitle">Ready for a local find?</h2>${rows}<p><b>Subtotal ${money(subtotal)}</b></p>${sellers.size>1?'<p class="faint">Orders are placed one shop at a time. Remove items from other shops to continue.</p>':''}${checkoutForm}`);
   }
   function openChat(sellerId) {
     if(API_BASE_URL){startEncryptedConversation(sellerId);return;}
@@ -652,6 +654,7 @@ import {
       if(result){const updated=adaptApiProduct(result);state.products=state.products.map((item)=>item.id===updated.id?updated:item);closeModal();renderPage('profile');renderHomeGrid();toast('Price and inventory updated.');}
     }
     else if(form.id==='checkoutForm'){
+      if(DISABLE_CHECKOUT){toast('Checkout is temporarily unavailable.');return;}
       const values=Object.fromEntries(new FormData(form));
       const result=await apiRequest('/orders',{method:'POST',body:JSON.stringify({address:values,payment_method:values.payment_method,items:state.cart.reduce((list,id)=>{const found=list.find((entry)=>entry.product_id===id);if(found)found.quantity++;else list.push({product_id:id,quantity:1});return list;},[])})});
       if(result){state.cart=[];persist();$('#cartCount').textContent='0';closeModal();toast(`Order ${result.order_number} placed. Pay ${money(result.total_paise/100)} on delivery.`);}

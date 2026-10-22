@@ -1134,6 +1134,9 @@ async function handleRequest(request, env) {
     return updateSellerProduct(request, env.DB, active, sellerProduct[1]);
   }
   if (method === 'POST' && path === '/api/v1/orders') {
+    if (env.DISABLE_CHECKOUT?.toLowerCase() !== 'false') {
+      throw new HttpError(503, 'Checkout is temporarily unavailable.');
+    }
     const active = await requireMutation(request, env.DB);
     return placeOrder(request, env.DB, active);
   }

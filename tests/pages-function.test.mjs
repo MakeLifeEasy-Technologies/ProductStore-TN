@@ -118,6 +118,51 @@ test('product listing maps D1 rows into the public API shape', async () => {
   assert.equal(result.next_cursor, null);
 });
 
+test('order creation is unavailable when checkout is disabled', async () => {
+  const env = mockEnv();
+  env.DISABLE_CHECKOUT = 'true';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/orders', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    }),
+    env,
+  });
+
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error.message, /checkout is temporarily unavailable/i);
+});
+
+test('order creation is disabled when the checkout setting is missing', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/orders', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    }),
+    env: mockEnv(),
+  });
+
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error.message, /checkout is temporarily unavailable/i);
+});
+
+test('order creation can be explicitly enabled with DISABLE_CHECKOUT=false', async () => {
+  const env = mockEnv();
+  env.DISABLE_CHECKOUT = 'false';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/orders', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    }),
+    env,
+  });
+
+  assert.equal(response.status, 401);
+});
+
 test('Google sign-in rejects cross-origin requests', async () => {
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/auth/google', {
