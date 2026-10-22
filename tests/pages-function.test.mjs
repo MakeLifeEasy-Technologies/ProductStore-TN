@@ -143,6 +143,49 @@ test('password signup stays unavailable until account email delivery is configur
   assert.match((await response.json()).error.message, /email is not configured/i);
 });
 
+test('email OTP request rejects cross-origin requests', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/otp/request', {
+      method: 'POST',
+      headers: { Origin: 'https://attacker.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'shopper@example.com' }),
+    }),
+    env: mockEnv(),
+  });
+  assert.equal(response.status, 403);
+});
+
+test('email OTP request does not reveal whether an account exists', async () => {
+  const env = mockEnv();
+  env.RESEND_API_KEY = 'test-api-key';
+  env.AUTH_EMAIL_FROM = 'MakeLifeEasy <accounts@example.com>';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/otp/request', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'unknown@example.com' }),
+    }),
+    env,
+  });
+  assert.equal(response.status, 202);
+  assert.match((await response.json()).message, /if an active, verified account matches/i);
+});
+
+test('email OTP verification returns a generic failure for unknown accounts', async () => {
+  const env = mockEnv();
+  env.RESEND_API_KEY = 'test-api-key';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/otp/verify', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'unknown@example.com', code: '123456' }),
+    }),
+    env,
+  });
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error.message, /invalid or has expired/i);
+});
+
 test('private order and admin routes reject anonymous requests', async () => {
   const routes = [
     ['GET', '/api/v1/orders'],

@@ -334,8 +334,14 @@ import {
       if(GOOGLE_CLIENT_ID)renderGoogleButton();
       return;
     }
-    showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}<p class="security-note"><strong>Account security</strong><br>Your privacy and account safety matter to us. <a href="/privacy" target="_blank" rel="noopener">Read the privacy notice</a>.</p>${API_BASE_URL&&GOOGLE_CLIENT_ID?'<div class="google-signin"><div id="googleSignInButton"></div><p class="faint" style="text-align:center">or use your email and password</p></div>':''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer">Shopper</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller">Seller</button>${PREVIEW_MODE?'<button type="button" class="role-option" data-role="rider">Rider</button>':''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName">Your name</label><input id="authName" name="name" autocomplete="name" placeholder="Full name" required minlength="2"></div>${presetRole==='seller'?'<div class="field"><label for="storeName">Store name</label><input id="storeName" name="storeName" placeholder="Store name" required></div>':''}<div class="field"><label for="authLocation">${presetRole==='seller'?'Your city':'Your district'}</label><input id="authLocation" name="location" placeholder="Chennai"></div>`:''}<div class="field"><label for="authEmail">Email address · username</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?'At least 12 characters':'Password'}" required ${signup?'minlength="12"':''}></div><button class="button-dark form-button" type="submit">${signup?'Create account':'Sign in'} <span>↗</span></button>${signup?'':'<button type="button" class="text-button" data-action="resend-verification">Resend email verification</button><button type="button" class="text-button" data-action="forgot-password">Forgot your password?</button>'}</form>`);
+    showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}<p class="security-note"><strong>Account security</strong><br>Your privacy and account safety matter to us. <a href="/privacy" target="_blank" rel="noopener">Read the privacy notice</a>.</p>${API_BASE_URL&&GOOGLE_CLIENT_ID?'<div class="google-signin"><div id="googleSignInButton"></div><p class="faint" style="text-align:center">or use your email and password</p></div>':''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer">Shopper</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller">Seller</button>${PREVIEW_MODE?'<button type="button" class="role-option" data-role="rider">Rider</button>':''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName">Your name</label><input id="authName" name="name" autocomplete="name" placeholder="Full name" required minlength="2"></div>${presetRole==='seller'?'<div class="field"><label for="storeName">Store name</label><input id="storeName" name="storeName" placeholder="Store name" required></div>':''}<div class="field"><label for="authLocation">${presetRole==='seller'?'Your city':'Your district'}</label><input id="authLocation" name="location" placeholder="Chennai"></div>`:''}<div class="field"><label for="authEmail">Email address · username</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?'At least 12 characters':'Password'}" required ${signup?'minlength="12"':''}></div><button class="button-dark form-button" type="submit">${signup?'Create account':'Sign in'} <span>↗</span></button>${signup?'':'<button type="button" class="text-button" data-action="forgot-password">Forgot your password?</button><button type="button" class="text-button" data-action="email-otp-signin">Sign in with an email code</button>'}</form>`);
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();
+  }
+  function emailOtpRequestModal(email='') {
+    showModal(`<div class="modal-kicker">SIGN IN WITH A CODE</div><h2 id="modalTitle">Get a one-time code.</h2><p>We’ll email a six-digit sign-in code if your address has a verified account. New accounts need to verify their email first.</p><form class="modal-form" id="emailOtpRequestForm"><div class="field"><label for="emailOtpEmail">Email address</label><input id="emailOtpEmail" name="email" type="email" autocomplete="email" value="${escapeHtml(email)}" required></div><button class="button-dark form-button" type="submit">Send sign-in code <span>↗</span></button></form><button type="button" class="text-button" data-action="email-otp-back">Use password instead</button>`);
+  }
+  function emailOtpVerifyModal(email) {
+    showModal(`<div class="modal-kicker">SIGN IN WITH A CODE</div><h2 id="modalTitle">Check your email.</h2><p>If an eligible account matches <b>${escapeHtml(email)}</b>, a six-digit code is on its way. It expires in 10 minutes.</p><form class="modal-form" id="emailOtpVerifyForm" data-email="${escapeHtml(email)}"><div class="field"><label for="emailOtpCode">Sign-in code</label><input id="emailOtpCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></div><button class="button-dark form-button" type="submit">Verify and sign in <span>↗</span></button></form><button type="button" class="text-button" data-action="email-otp-resend" data-email="${escapeHtml(email)}">Send a new code</button><button type="button" class="text-button" data-action="email-otp-back">Use password instead</button>`);
   }
   async function renderGoogleButton() {
     try {
@@ -362,9 +368,9 @@ import {
   function forgotPasswordModal() {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Reset your password.</h2><p>We’ll send instructions if an account matches that email.</p><form class="modal-form" id="passwordResetRequestForm"><div class="field"><label for="resetEmail">Email address</label><input id="resetEmail" name="email" type="email" autocomplete="email" required></div><button class="button-dark form-button" type="submit">Send instructions <span>↗</span></button></form>`);
   }
-  function verificationPendingModal(email) {
+  function verificationPendingModal(email, newlyCreated=false) {
     const accountEmail = email ? `<b>${escapeHtml(email)}</b>` : 'your email address';
-    showModal(`<div class="modal-kicker">CHECK YOUR INBOX</div><h2 id="modalTitle">Verify your email.</h2><p>Your account is created, but account features stay locked until you confirm ownership of ${accountEmail}.</p><form class="modal-form" id="verificationResendForm"><div class="field"><label for="verifyEmail">Email address</label><input id="verifyEmail" name="email" type="email" autocomplete="email" value="${escapeHtml(email)}" required></div><button class="button-dark form-button" type="submit">Resend verification link <span>↗</span></button></form><p class="faint">The link expires after 24 hours. Check your spam folder if it does not arrive.</p>`);
+    showModal(`<div class="modal-kicker">${newlyCreated?'CHECK YOUR INBOX':'EMAIL VERIFICATION'}</div><h2 id="modalTitle">${newlyCreated?'Confirm your email address.':'Verify your email to continue.'}</h2><p>${newlyCreated?`We sent a verification link to ${accountEmail}. Confirm your email to finish setting up your account.`:`This account’s email address ${accountEmail} needs verification before sign-in. We can send a fresh link.`}</p><form class="modal-form" id="verificationResendForm"><div class="field"><label for="verifyEmail">Email address</label><input id="verifyEmail" name="email" type="email" autocomplete="email" value="${escapeHtml(email)}" required></div><button class="button-dark form-button" type="submit">Resend verification link <span>↗</span></button></form><p class="faint">The link expires after 24 hours. Check your spam folder if it does not arrive.</p>`);
   }
   function passwordResetModal(token) {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Choose a new password.</h2><p>Use at least 12 characters. This link can only be used once.</p><form class="modal-form" id="passwordResetConfirmForm" data-token="${escapeHtml(token)}"><div class="field"><label for="newPassword">New password</label><input id="newPassword" name="new_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><button class="button-dark form-button" type="submit">Update password <span>↗</span></button></form>`);
@@ -393,7 +399,7 @@ import {
     if(!PREVIEW_MODE){toast('Your seller account uses the free launch plan.');return;}
     state.user.planId=plan.id;persist();closeModal();renderPage('profile');toast(`${plan.name} plan selected.`);
   }
-  async function apiRequest(path, options={}, {silent=false}={}) {
+  async function apiRequest(path, options={}, {silent=false,onError}={}) {
     if(!API_BASE_URL) return null;
     try {
       const method=(options.method||'GET').toUpperCase();
@@ -404,7 +410,7 @@ import {
       if(data.csrf_token)csrfToken=data.csrf_token;
       if(!response.ok)throw new Error(data.error?.message||data.message||'The API could not complete that request.');
       return data;
-    } catch(error){if(!silent)toast(error.message||'Please try again in a moment.');return null;}
+    } catch(error){const handled=onError?.(error)===true;if(!handled&&!silent)toast(error.message||'Please try again in a moment.');return null;}
   }
   function adaptApiUser(user) {
     const membership=user?.seller_memberships?.[0];
@@ -460,9 +466,9 @@ import {
     const values=Object.fromEntries(new FormData(form)); const signup=form.dataset.mode==='signup';
     if(signup&&values.password.length<12){toast('Use a password with at least 12 characters.');return;}
     if(!API_BASE_URL){toast('Connect the backend API to enable sign in and account creation.');return;}
-    const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)});
+    const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)},{onError:(error)=>{if(!signup&&/verify your email address before signing in/i.test(error.message)){verificationPendingModal(values.email);return true;}return false;}});
     if(!apiUser)return;
-    if(signup){verificationPendingModal(values.email);return;}
+    if(signup){verificationPendingModal(values.email,true);return;}
     state.user=adaptApiUser(apiUser.user||apiUser);
     pendingPlanId=null;
     persist();closeModal();syncUser();renderPage('profile');toast(signup?'Account created. Check your email to verify it.':'Signed in successfully.');
@@ -542,7 +548,7 @@ import {
     if(!product||state.user?.sellerId!==product.sellerId){toast('You can only edit your own products.');return;}
     showModal(`<div class="modal-kicker">SELLER INVENTORY</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><form class="modal-form" id="inventoryForm" data-id="${escapeHtml(product.id)}"><div class="field"><label>Price (₹)</label><input name="price" type="number" min="0.01" step="0.01" required value="${product.price}"></div><div class="field"><label>Available quantity (${escapeHtml(product.unit||'units')})</label><input name="quantity" type="number" min="0" max="10000000" required value="${product.availableQuantity??0}"></div><button class="button-dark form-button">Save product <span>↗</span></button></form>`);
   }
-  function handleClick(event) {
+  async function handleClick(event) {
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
@@ -559,7 +565,7 @@ import {
     else if(action==='support-info')supportInfoModal();
     else if(action==='save'){event.stopPropagation();toggleSaved(id);} else if(action==='follow')toggleFollow(id);
     else if(action==='product')productDetails(id);
-    else if(action==='auth-login')authModal('login'); else if(action==='auth-signup')authModal('signup'); else if(action==='auth-seller')authModal('signup','seller'); else if(action==='auth-mode')authModal(button.dataset.mode,($('#authForm')||$('#googleAuthForm'))?.querySelector('[name=role]')?.value||'buyer'); else if(action==='forgot-password')forgotPasswordModal(); else if(action==='resend-verification')verificationPendingModal(state.user?.email||'');
+    else if(action==='auth-login')authModal('login'); else if(action==='auth-signup')authModal('signup'); else if(action==='auth-seller')authModal('signup','seller'); else if(action==='auth-mode')authModal(button.dataset.mode,($('#authForm')||$('#googleAuthForm'))?.querySelector('[name=role]')?.value||'buyer'); else if(action==='forgot-password')forgotPasswordModal(); else if(action==='resend-verification')verificationPendingModal(state.user?.email||''); else if(action==='email-otp-signin')emailOtpRequestModal($('#authEmail')?.value||''); else if(action==='email-otp-back')authModal('login'); else if(action==='email-otp-resend'){const email=button.dataset.email;const result=await apiRequest('/auth/otp/request',{method:'POST',body:JSON.stringify({email})});if(result)toast(result.message);}
     else if(action==='choose-plan')selectPlan(id);else if(action==='select-district')updateDistrict(id);else if(action==='add-product')addProductModal();else if(action==='add-cart')addCart(id);else if(action==='message-maker')openChat(id);else if(action==='open-chat')openChat(id);else if(action==='edit-profile')editProfileModal();
     else if(action==='logout')logout();
     else if(action==='approve-seller'||action==='reject-seller'){apiRequest(`/admin/sellers/${encodeURIComponent(id)}/${action==='approve-seller'?'approve':'reject'}`,{method:'POST',body:'{}'}).then((result)=>{if(result){toast(action==='approve-seller'?'Seller approved.':'Seller application rejected.');renderAdminSellers();}});}
@@ -574,6 +580,15 @@ import {
   document.addEventListener('submit',async (event)=>{
     event.preventDefault();const form=event.target;
     if(form.id==='authForm')await submitAuth(form);
+    else if(form.id==='emailOtpRequestForm'){
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest('/auth/otp/request',{method:'POST',body:JSON.stringify(values)});
+      if(result)emailOtpVerifyModal(String(values.email||'').trim());
+    }
+    else if(form.id==='emailOtpVerifyForm'){
+      const result=await apiRequest('/auth/otp/verify',{method:'POST',body:JSON.stringify({email:form.dataset.email,code:new FormData(form).get('code')})});
+      if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();pendingPlanId=null;persist();closeModal();syncUser();renderPage('profile');toast('Signed in with email code.');}
+    }
     else if(form.id==='chatKeyForm')await submitChatKey(form);
     else if(form.id==='verificationResendForm'){const result=await apiRequest('/auth/verify-email/resend',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(result)toast(result.message);}
     else if(form.id==='passwordResetRequestForm'){const result=await apiRequest('/auth/password-reset/request',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(result){closeModal();toast(result.message);}}

@@ -16,6 +16,7 @@ EXPECTED_TABLES = {
     "conversations",
     "chat_messages",
     "account_tokens",
+    "email_sign_in_codes",
     "user_roles",
 }
 

@@ -143,6 +143,83 @@ async function loginPassword(request, env) {
   return issueSession(env.DB, request, user.id);
 }
 
+function createEmailCode() {
+  const limit = Math.floor(0x1_0000_0000 / 1_000_000) * 1_000_000;
+  const bytes = new Uint32Array(1);
+  do crypto.getRandomValues(bytes); while (bytes[0] >= limit);
+  return String(bytes[0] % 1_000_000).padStart(6, '0');
+}
+
+function emailOtpHash(secret, userId, code) {
+  return sha256(`makelifeeasy:email-otp:v1:${secret}:${userId}:${code}`);
+}
+
+async function requestEmailOtp(request, env) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, 'email-otp-request-ip', 5, 600);
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(422, 'Enter a valid email address.');
+  await rateLimit(env.DB, request, 'email-otp-request-email', 3, 600, email);
+  if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
+
+  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND email_verified_at IS NOT NULL AND status = ?')
+    .bind(email, 'active').first();
+  const responseMessage = 'If an active, verified account matches that email, a sign-in code will be sent.';
+  if (!user) return json({ message: responseMessage }, 202);
+
+  const code = createEmailCode();
+  const now = Math.floor(Date.now() / 1000);
+  const id = uuid();
+  await env.DB.prepare('UPDATE email_sign_in_codes SET used_at = ? WHERE user_id = ? AND used_at IS NULL')
+    .bind(now, user.id).run();
+  await env.DB.prepare('INSERT INTO email_sign_in_codes (id, user_id, code_hash, expires_at) VALUES (?, ?, ?, ?)')
+    .bind(id, user.id, await emailOtpHash(env.RESEND_API_KEY, user.id, code), now + 10 * 60).run();
+  try {
+    await sendAccountEmail(env, email, 'Your MakeLifeEasy sign-in code', `Your sign-in code is ${code}. It expires in 10 minutes.\n\nIf you did not request this code, you can ignore this email.`);
+  } catch (error) {
+    await env.DB.prepare('UPDATE email_sign_in_codes SET used_at = ? WHERE id = ? AND used_at IS NULL').bind(now, id).run();
+    throw error;
+  }
+  return json({ message: responseMessage }, 202);
+}
+
+async function verifyEmailOtp(request, env) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, 'email-otp-verify-ip', 10, 600);
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  const code = String(body.code || '').trim();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) {
+    throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  }
+  await rateLimit(env.DB, request, 'email-otp-verify-email', 5, 600, email);
+  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND email_verified_at IS NOT NULL AND status = ?')
+    .bind(email, 'active').first();
+  if (!user) throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+
+  const now = Math.floor(Date.now() / 1000);
+  const challenge = await env.DB.prepare(`SELECT id, code_hash, expires_at, attempts FROM email_sign_in_codes
+    WHERE user_id = ? AND used_at IS NULL ORDER BY created_at DESC LIMIT 1`).bind(user.id).first();
+  if (!challenge || challenge.expires_at <= now || challenge.attempts >= 5) {
+    if (challenge) await env.DB.prepare('UPDATE email_sign_in_codes SET used_at = ? WHERE id = ? AND used_at IS NULL').bind(now, challenge.id).run();
+    throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  }
+
+  const expected = await emailOtpHash(env.RESEND_API_KEY || '', user.id, code);
+  if (expected !== challenge.code_hash) {
+    await env.DB.prepare('UPDATE email_sign_in_codes SET attempts = attempts + 1, used_at = CASE WHEN attempts + 1 >= 5 THEN ? ELSE used_at END WHERE id = ? AND used_at IS NULL AND attempts < 5')
+      .bind(now, challenge.id).run();
+    throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  }
+
+  const claimed = await env.DB.prepare(`UPDATE email_sign_in_codes SET used_at = ?, attempts = attempts + 1
+    WHERE id = ? AND used_at IS NULL AND expires_at > ? AND attempts < 5 RETURNING user_id`)
+    .bind(now, challenge.id, now).first();
+  if (!claimed) throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  return issueSession(env.DB, request, claimed.user_id);
+}
+
 async function requestAccountEmail(request, env, purpose) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   await rateLimit(env.DB, request, purpose === 'password_reset' ? 'password-reset' : 'email-verify-resend', 3, 600);
@@ -198,9 +275,9 @@ class HttpError extends Error {
   }
 }
 
-async function rateLimit(db, request, bucket, maxRequests, windowSeconds) {
+async function rateLimit(db, request, bucket, maxRequests, windowSeconds, subject = null) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const key = await sha256(`${bucket}:${ip}`);
+  const key = await sha256(subject === null ? `${bucket}:${ip}` : `${bucket}:subject:${subject}`);
   const now = Math.floor(Date.now() / 1000);
   const start = Math.floor(now / windowSeconds) * windowSeconds;
   const result = await db
@@ -806,6 +883,8 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
   if (method === 'POST' && path === '/api/v1/auth/signup') return createPasswordAccount(request, env);
   if (method === 'POST' && path === '/api/v1/auth/login') return loginPassword(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/otp/request') return requestEmailOtp(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/otp/verify') return verifyEmailOtp(request, env);
   if (method === 'POST' && path === '/api/v1/auth/password-reset/request') return requestAccountEmail(request, env, 'password_reset');
   if (method === 'POST' && path === '/api/v1/auth/password-reset/confirm') return confirmAccountAction(request, env, 'password_reset');
   if (method === 'POST' && path === '/api/v1/auth/verify-email') return confirmAccountAction(request, env, 'email_verification');
