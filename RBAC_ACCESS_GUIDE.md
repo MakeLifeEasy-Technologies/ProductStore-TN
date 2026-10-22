@@ -5,25 +5,31 @@
 | Role | How it is assigned | Page access currently implemented |
 | --- | --- | --- |
 | Shopper | Public signup or Google sign-in | Account profile, saved items/followed shops, and buyer orders when those services are enabled |
-| Seller | Public seller application, then admin approval | Seller profile, own products, and own order queue when approved |
-| Admin | Set by an existing trusted operator in D1 | Review pending seller applications; approve or reject them |
-| Superadmin | Manually assigned in D1; never selectable at signup | Current admin tools plus the platform-owner role label. Superadmin management and broader platform controls are not implemented yet. |
+| Seller | Account signup, completed seller application, then admin approval | Seller profile and application while pending; own product/media tools and order queue when approved |
+| Admin | Granted by a superadmin to an active, email-verified account | Review completed seller applications; approve or reject them |
+| Superadmin | One-time bootstrap by a trusted operator; never selectable at signup | Seller review plus verified-user search and admin role grant/revoke |
 
 Riders and delivery partners do not have production role access yet. No role selector in the public signup form can grant admin or superadmin. The API checks authorization on each protected request; hiding a page in the browser is not the security boundary.
 
-## Opening the operations page
+## Admin access and credentials
 
-Sign in with the account that has the role, then open the account/profile page from the avatar button. Admins and superadmins see the seller application review panel there. There is no public `/admin` URL and no public admin signup.
+Do not create shared employee passwords or send credentials to employees. Each employee creates and verifies their own account. A superadmin searches for the employee by verified name/email and grants admin access; the employee signs in using their own account. Admins and superadmins see role-appropriate operations in their profile page. The API enforces roles on every protected request; hiding a control in the UI is not authorization.
+
+Admin and superadmin are role assignments on the existing user account, not separate user tables. This keeps one identity/session and lets the service audit who granted or revoked access.
+
+## Seller application review
+
+Sellers submit a business name/type, contact phone, business address and district, product categories, business description, and policy acknowledgement. Do not request PAN, GSTIN, bank information, or identity document uploads in this pilot. Admins review the submitted information; pending sellers cannot publish products or upload media. Approval unlocks their seller product workspace.
 
 ## Bootstrap the first superadmin
 
-Apply the database migrations through `0007_superadmin_rbac.sql` to the intended environment. Then create a normal account and verify its email (or use an existing verified Google account). In the Cloudflare D1 console for that environment, replace the email placeholder and run:
+Apply migrations through `0012_seller_applications_and_admin_roles.sql` to the intended environment. Create your owner account and verify its email. In the Cloudflare D1 console for that environment, verify that exactly one active, email-verified account matches your owner email, then grant the initial superadmin role using that account's user ID:
 
 ```sql
 INSERT INTO user_roles (id, user_id, role_code, granted_by_user_id)
 SELECT lower(hex(randomblob(16))), u.id, 'superadmin', NULL
 FROM users AS u
-WHERE u.email = 'YOUR_VERIFIED_OWNER_EMAIL' COLLATE NOCASE
+WHERE u.id = 'VERIFIED_OWNER_USER_ID'
   AND u.status = 'active'
   AND u.email_verified_at IS NOT NULL
   AND NOT EXISTS (
@@ -32,8 +38,8 @@ WHERE u.email = 'YOUR_VERIFIED_OWNER_EMAIL' COLLATE NOCASE
   );
 ```
 
-Confirm exactly one row was added. Sign out and sign back in so the session profile reflects the new role. Keep the number of superadmins small. To revoke this assignment, set `revoked_at` to the current UTC timestamp for that user's active `superadmin` row. Do not edit the public signup path to grant elevated roles.
+Confirm exactly one row was added. Never paste credentials into the application or chat. Sign out and sign back in so the session profile reflects the new role. Keep superadmins limited to trusted owners. The UI cannot grant or revoke superadmin. To revoke a superadmin, use the trusted operator process and preserve at least one owner.
 
 ## Known limits
 
-The current admin panel only reviews seller applications. It does not yet provide user suspension, product moderation queues, payment/refund controls, audit-log review, admin-role management, or delivery operations. Superadmin currently uses the same implemented seller-review controls; it is not a complete enterprise control panel.
+The admin panel currently reviews seller applications. The superadmin panel can search verified accounts and grant/revoke admin roles with an audit record. It does not yet provide user suspension, product moderation queues, payment/refund controls, or delivery operations.

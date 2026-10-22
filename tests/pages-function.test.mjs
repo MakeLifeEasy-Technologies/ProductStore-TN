@@ -36,12 +36,18 @@ function mockEnv() {
         },
         async first() {
           if (sql.includes('RETURNING request_count')) return { request_count: 1 };
+          if (sql.includes('SELECT storage_key, content_type FROM seller_media_assets')) {
+            return { storage_key: 'seller-id/media-id.png', content_type: 'image/png' };
+          }
           return sql.includes('SELECT 1') ? { value: 1 } : null;
         },
         async all() {
           return sql.includes('FROM products') ? { results: [productRow] } : { results: [] };
         },
       };
+    },
+    async batch(statements) {
+      return statements.map(() => ({ meta: { changes: 1 } }));
     },
   };
   return { DB: db, GOOGLE_CLIENT_ID: 'test-client' };
@@ -54,7 +60,7 @@ async function sessionCookie(rawToken) {
 }
 
 function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', memberRole = 'owner', superadmin = false } = {}) {
-  const userId = 'user-id';
+  const userId = '00000000-0000-4000-8000-000000000001';
   const sellerId = 'seller-id';
   const csrfToken = 'csrf-token';
   const calls = [];
@@ -69,6 +75,13 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
         },
         async first() {
           if (sql.includes('FROM auth_sessions')) return { id: 'session-id', user_id: userId, csrf_token: csrfToken };
+          if (sql.includes('SELECT id, status, email_verified_at FROM users WHERE id =')) {
+            return { id: call.values[0], status: 'active', email_verified_at: '2026-10-22T00:00:00Z' };
+          }
+          if (sql.includes('SELECT id, account_type FROM users WHERE id =')) {
+            return { id: call.values[0], account_type: 'buyer' };
+          }
+          if (sql.includes('FROM districts WHERE is_active = 1 AND name_en =')) return { id: 3 };
           if (sql.includes('FROM users u')) {
             return {
               id: userId, display_name: 'Test User', email: 'test@example.com', bio: '',
@@ -81,13 +94,22 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
           }
           return null;
         },
+        async run() {
+          return { meta: { changes: 1 } };
+        },
+        async batch(statements) {
+          return statements.map(() => ({ meta: { changes: 1 } }));
+        },
         async all() {
-          if (sql.includes('FROM user_roles')) return { results: superadmin ? [{ role_code: 'superadmin' }] : [] };
+          if (sql.includes('FROM user_roles')) return { results: superadmin && call.values[0] === userId ? [{ role_code: 'superadmin' }] : [] };
           if (sql.includes('FROM seller_members sm JOIN sellers s')) return { results: [] };
           if (sql.includes('FROM orders o')) return { results: [] };
           return { results: [] };
         },
       };
+    },
+    async batch(statements) {
+      return statements.map(() => ({ meta: { changes: 1 } }));
     },
   };
   return { env: { DB: db }, calls, csrfToken, userId, sellerId };
@@ -161,6 +183,175 @@ test('order creation can be explicitly enabled with DISABLE_CHECKOUT=false', asy
   });
 
   assert.equal(response.status, 401);
+});
+
+test('approved sellers can upload supported product photos to R2', async () => {
+  const auth = authenticatedEnv();
+  const storedObjects = [];
+  auth.env.PRODUCT_MEDIA = {
+    async put(key, value, options) {
+      storedObjects.push({ key, value, options });
+    },
+  };
+  const session = await sessionCookie('media-upload-session');
+  const form = new FormData();
+  form.append('file', new Blob([Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: 'image/png' }), 'product.png');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/media', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: session.cookie, 'X-CSRF-Token': auth.csrfToken },
+      body: form,
+    }),
+    env: auth.env,
+  });
+
+  const result = await response.json();
+  assert.equal(response.status, 201);
+  assert.equal(result.media_type, 'image');
+  assert.match(result.media_url, /^\/api\/v1\/media\/[0-9a-f-]{36}$/i);
+  assert.equal(storedObjects.length, 1);
+  assert.equal(storedObjects[0].options.httpMetadata.contentType, 'image/png');
+});
+
+test('seller media upload rejects pending sellers', async () => {
+  const auth = authenticatedEnv({ sellerStatus: 'pending' });
+  auth.env.PRODUCT_MEDIA = { async put() { assert.fail('Pending seller media must not be stored.'); } };
+  const session = await sessionCookie('pending-media-session');
+  const form = new FormData();
+  form.append('file', new Blob([Uint8Array.from([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }), 'product.jpg');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/media', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: session.cookie, 'X-CSRF-Token': auth.csrfToken },
+      body: form,
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 403);
+});
+
+test('public product media is served from R2 with its stored content type', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/media/00000000-0000-4000-8000-000000000001'),
+    env: {
+      ...mockEnv(),
+      PRODUCT_MEDIA: {
+        async get(key) {
+          assert.equal(key, 'seller-id/media-id.png');
+          return { body: new Blob(['png']).stream() };
+        },
+      },
+    },
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(await response.text(), 'png');
+});
+
+test('pending sellers can submit a business application for review', async () => {
+  const auth = authenticatedEnv({ sellerStatus: 'pending' });
+  const session = await sessionCookie('seller-application-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/application', {
+      method: 'PUT',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        business_name: 'Test Shop',
+        seller_type: 'individual',
+        contact_phone: '9876543210',
+        business_address: '12 Market Road, Chennai',
+        district: 'Chennai',
+        product_categories: ['food', 'home'],
+        business_description: 'Small-batch products made in Chennai.',
+        policy_accepted: true,
+      }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).status, 'submitted');
+  assert.ok(auth.calls.some((call) => call.sql.includes('INSERT INTO seller_applications')));
+});
+
+test('admin user search is superadmin-only', async () => {
+  const auth = authenticatedEnv({ accountType: 'admin' });
+  const session = await sessionCookie('admin-search-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/users?q=employee', {
+      headers: { Cookie: session.cookie },
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 403);
+});
+
+test('superadmins can search verified employee accounts by name or email', async () => {
+  const auth = authenticatedEnv({ superadmin: true });
+  const session = await sessionCookie('superadmin-search-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/users?q=employee%40example.com', {
+      headers: { Cookie: session.cookie },
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.ok(auth.calls.some((call) => call.sql.includes('u.display_name LIKE ? ESCAPE') && call.values[0] === '%employee@example.com%'));
+});
+
+test('superadmins can grant admin access to verified employee accounts', async () => {
+  const auth = authenticatedEnv({ superadmin: true });
+  const session = await sessionCookie('superadmin-grant-session');
+  const employeeId = '00000000-0000-4000-8000-000000000002';
+  const response = await onRequest({
+    request: new Request(`https://store.example/api/v1/admin/users/${employeeId}/admin`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { id: employeeId, is_admin: true });
+  assert.ok(auth.calls.some((call) => call.sql.includes("VALUES (?, ?, 'admin', ?)")));
+  assert.ok(auth.calls.some((call) => call.sql.includes("'admin_granted'")));
+});
+
+test('superadmins cannot grant admin access to themselves', async () => {
+  const auth = authenticatedEnv({ superadmin: true });
+  const session = await sessionCookie('superadmin-self-grant-session');
+  const response = await onRequest({
+    request: new Request(`https://store.example/api/v1/admin/users/${auth.userId}/admin`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error.message, /already has superadmin access/i);
 });
 
 test('Google sign-in rejects cross-origin requests', async () => {

@@ -18,6 +18,9 @@ EXPECTED_TABLES = {
     "account_tokens",
     "email_sign_in_codes",
     "user_roles",
+    "seller_applications",
+    "seller_media_assets",
+    "admin_role_audit",
 }
 
 
@@ -47,6 +50,12 @@ def main() -> None:
         if not {"phone_number", "phone_verified_at"}.issubset(user_columns):
             raise SystemExit("Missing verified phone account columns")
         print("PASS phone account columns present")
+        role_sql = db.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'user_roles'"
+        ).fetchone()[0]
+        if "'admin'" not in role_sql or "'superadmin'" not in role_sql:
+            raise SystemExit("Admin and superadmin roles are not supported")
+        print("PASS admin and superadmin role assignments supported")
     finally:
         db.close()
 

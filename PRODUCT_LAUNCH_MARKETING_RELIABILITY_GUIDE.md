@@ -4,9 +4,9 @@ This guide describes how to introduce Product Store TN to customers and sellers 
 
 ## 1. Product and launch position
 
-Product Store TN is intended to help people discover products from Tamil Nadu sellers. The current application has a static UI and a Python/PostgreSQL MVP for accounts, seller applications, public catalog browsing, and seller product creation. Checkout, payment processing, order management, delivery tracking, product image uploads, messaging, and persistent social features are not implemented.
+Product Store TN is intended to help people discover products from Tamil Nadu sellers. The Pages/D1 application includes accounts, catalog, seller approval, product and order flows, saved/followed products, and encrypted-message scaffolding. Checkout is intentionally disabled for all users; no payment provider is connected and delivery is seller-managed. Seller application forms, managed photo/video uploads, and superadmin employee-access management require the latest code, migrations, R2 buckets, and deployment before they are available in production. Paid marketing packages are not offered; the free seller package is the only launch package.
 
-Until those flows exist and pass acceptance testing:
+Until the remaining deployment and operational gates are completed:
 
 - Market the live service as a **catalog/discovery and seller onboarding experience**, not a complete online shopping or delivery service.
 - Do not claim secure checkout, payment protection, guaranteed delivery, verified products, returns, or buyer protection unless the relevant policies and working product capabilities have been implemented and operationally tested.
@@ -59,7 +59,7 @@ Choose a privacy-conscious analytics approach, document retention and access, an
 | Campaign efficiency | cost per qualified seller; cost per engaged catalog visitor; attributable return visits | Do not optimize for impressions or clicks alone. |
 | Reliability | availability, user-facing error rate, p95 latency, failed email jobs, support incidents | Pause promotion when the service or support capacity is degraded. |
 
-Because checkout is not implemented, do not label a product view, external contact, or signup as a purchase. Define funnel steps with their actual names and report their limitations.
+Because checkout is disabled, do not label a product view, external contact, or signup as a purchase. Define funnel steps with their actual names and report their limitations.
 
 ## 4. Channels and partnership ideas
 
@@ -96,7 +96,7 @@ Do not share production database access, cloud credentials, admin accounts, user
 >
 > Hello [name],
 >
-> We are preparing a focused Product Store TN catalog for [category/region] and would like to learn whether it could help people discover your products. The current service supports seller applications and product listings; checkout and delivery are not handled in the application yet. Would you be open to a short conversation about your catalog, listing requirements, and how you currently serve customers?
+> We are preparing a focused Product Store TN catalog for [category/region] and would like to learn whether it could help people discover your products. Seller applications and product listings are available after review; checkout is currently turned off, and the marketplace does not collect payments or provide managed delivery. Would you be open to a short conversation about your catalog, listing requirements, and how you currently serve customers?
 >
 > Thanks,\
 > [owner / contact]
@@ -151,7 +151,7 @@ Change one main variable per small experiment when practical. Review whether tra
 
 - Serve the site and API through HTTPS; use the production UI origin and API base consistently.
 - Check small-screen layout, keyboard navigation, focus visibility, form labels/errors, contrast, and screen-reader names on critical pages.
-- Use compressed, rights-cleared images with useful alt text. Since application uploads are not implemented, establish a controlled, approved way to publish listing images before advertising image-rich listings; do not imply the app accepts uploads.
+- Use compressed, rights-cleared media with useful alt text/captions. Before advertising uploads, verify the production R2 buckets, migrations, supported media limits, playback on mobile, and moderation/support procedures.
 - Set page titles, descriptions, canonical URLs, favicon, Open Graph/social preview image, and a working not-found page. Keep metadata and search snippets accurate as features change. Search visibility is not guaranteed; prioritize useful, indexable pages over keyword repetition.
 - Make loading, no-results, offline/API-error, and stale-listing states clear. Avoid rendering a success message before the backend confirms a write.
 - Test production API configuration and cookie/CSRF behavior from the actual public origin. Never include secrets in frontend build output.

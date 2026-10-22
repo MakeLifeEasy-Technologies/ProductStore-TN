@@ -3,7 +3,11 @@
 ## Implemented in this workspace
 
 - Public product and category catalog backed by Cloudflare D1.
-- Google sign-in, user profiles, seller applications, seller approval, and product publishing.
+- Google sign-in, user profiles, structured seller applications, seller approval, and product publishing.
+- Seller applications collect business name/type, contact phone, address, district, product categories, business description, and policy acknowledgement. PAN, GSTIN, bank details, and identity documents are not collected.
+- Superadmins can search active email-verified users by name/email and grant or revoke individual admin roles. Role changes are audited; superadmin roles are never granted by the employee workflow.
+- Seller photo/video uploads are authenticated and restricted to approved sellers. JPEG/PNG/WebP photos (up to 10 MB) and MP4/WebM videos (up to 40 MB) are stored in environment-specific R2 buckets and served through the API.
+- The free seller package is the launch package. Paid marketing packages are displayed as coming soon and are not purchasable.
 - Seller product creation includes opening stock; sellers can update their listed price and available stock.
 - Bag and checkout for signed-in buyers, with seller-verified pricing and address validation.
 - The shopping bag survives page reloads, supports removing individual units, and drops products that are no longer in the live catalog.
@@ -19,7 +23,7 @@
 - New Google accounts receive a profile setup step after Google confirms the email. It collects shopper/seller choice, display name, district, and (for sellers) shop name; seller approval remains required before listing products.
 - Email/password signup sends a six-digit email verification code. Sign-in is enabled only after OTP verification. Codes are stored as hashes, expire after 10 minutes, are single-use, and have request and attempt limits. Migration `0009_email_verification_otp.sql` is required before deploying this flow.
 - Phone-only buyer and seller signup/login with Twilio Verify SMS OTP is implemented locally. Options remain hidden unless the three Twilio production secrets are configured. Migration `0010_phone_accounts.sql` is pending production; see [PHONE_OTP_SETUP.md](./PHONE_OTP_SETUP.md). SMS has not been configured or delivery-tested.
-- Admin and superadmin roles are never self-selected during signup. The admin page reviews seller applications; the superadmin role is manually bootstrapped in D1 by a trusted operator and currently shares those admin tools. Full user, product moderation, audit, payment, and delivery operations pages are still outstanding. See [RBAC_ACCESS_GUIDE.md](./RBAC_ACCESS_GUIDE.md).
+- Admin and superadmin roles are never self-selected during signup. Admins review completed seller applications; superadmins also manage employee admin access. The initial superadmin remains a one-time, verified-account bootstrap by a trusted operator. Product moderation, payment, and delivery operations pages are still outstanding. See [RBAC_ACCESS_GUIDE.md](./RBAC_ACCESS_GUIDE.md).
 - Browser-side encrypted chat scaffolding: users create a P-256 chat key in the browser, store only its passphrase-wrapped backup with the public key, and send AES-GCM ciphertext through D1-backed chat endpoints. The private key is held in memory after unlock and cleared on sign-out.
 
 Production migrations `0008_email_sign_in_codes.sql` and `0009_email_verification_otp.sql` have been applied. They support separate hashed OTP challenges for sign-in and signup email verification. The UI obtains the final order amount from the server response.
@@ -31,9 +35,9 @@ This is a pilot implementation, not a complete production marketplace. The order
 - Google Pay online checkout, server-side payment verification, refunds, reconciliation, and seller settlement. See [GOOGLE_PAY_ONLINE_CHECKOUT.md](./GOOGLE_PAY_ONLINE_CHECKOUT.md) for merchant prerequisites and the verification plan.
 - Durable inventory reservations, cancellation/refund policies, tax and invoice rules, and seller payout records.
 - Address book, shipping rate/coverage, delivery partner integration, tracking, and proof of delivery.
-- Product image uploads and moderation using managed object storage; current listing media is an HTTPS URL.
+- Product moderation beyond seller application review and listing media checks.
 - Production rollout of encrypted buyer/seller messaging: apply migration `0005_e2ee_chat.sql`, verify multi-user flows, and complete a focused security review. The current browser implementation uses long-lived ECDH keys and does not provide forward secrecy, key verification, multi-device sync, or administrator recovery. Do not describe it as a fully audited secure messaging system.
-- Published, purchasable seller subscription plans. Plan cards and plan selection only work in the local UI preview; production pricing and billing are intentionally unavailable.
+- Paid seller subscription/marketing packages, package billing, and promotion analytics. Only the free launch package is available.
 - Seller order dashboard UI, buyer order tracking UI, customer support and dispute workflows, notifications, and admin controls.
 - Privacy/data retention review, abuse controls, backups/restore rehearsal, monitoring/alerts, load and security review, and end-to-end release verification. Public security copy now describes implemented protections and does not claim the service is fully E2EE, India-only hosted, or independently certified as India's safest marketplace.
 - Verify email signup, verification, login, and account recovery with real addresses, and measure password-hash performance against Cloudflare runtime limits.

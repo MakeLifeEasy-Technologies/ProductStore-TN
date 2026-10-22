@@ -1,6 +1,8 @@
 const SESSION_COOKIE = 'mle_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_BODY_BYTES = 32_000;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
 const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$fKTodsLhG1DFmrTE14CJGK3eYqxM1kecmDevCR8Opn0';
 const CATEGORIES = new Map([
@@ -482,13 +484,14 @@ async function userOutput(db, userId) {
   return {
     ...user,
     email_verified: Boolean(user.email_verified_at || user.phone_verified_at),
+    is_admin: roles.results.some((role) => role.role_code === 'admin'),
     is_superadmin: roles.results.some((role) => role.role_code === 'superadmin'),
     seller_memberships: memberships.results,
   };
 }
 
 async function isAdministrator(db, user) {
-  return user.account_type === 'admin' || user.is_superadmin === true;
+  return user.account_type === 'admin' || user.is_admin === true || user.is_superadmin === true;
 }
 
 async function currentSession(request, db) {
@@ -589,6 +592,145 @@ async function createSeller(db, user, storeName, location) {
       .bind(memberId, user.id, sellerId),
     db.prepare("UPDATE users SET account_type = 'seller' WHERE id = ?").bind(user.id),
   ]);
+}
+
+async function sellerApplication(db, userId) {
+  const seller = await sellerForUser(db, userId);
+  if (!seller) throw new HttpError(403, 'Seller profile access is required.');
+  const application = await db.prepare(
+    `SELECT sa.id, sa.seller_type, sa.contact_phone, sa.business_address, sa.district_id,
+            d.name_en AS district, sa.product_categories, sa.business_description,
+            sa.policy_accepted_at, sa.status, sa.created_at
+     FROM seller_applications sa JOIN districts d ON d.id = sa.district_id
+     WHERE sa.seller_id = ?`,
+  ).bind(seller.id).first();
+  if (!application) return { application: null };
+  return {
+    application: {
+      ...application,
+      product_categories: JSON.parse(application.product_categories),
+    },
+  };
+}
+
+async function submitSellerApplication(request, db, auth) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'pending') {
+    throw new HttpError(403, 'Only a pending seller can submit an application.');
+  }
+  const body = await readJson(request);
+  const businessName = String(body.business_name || '').trim();
+  const sellerType = String(body.seller_type || '');
+  const phone = normalizeIndianPhone(body.contact_phone);
+  const address = String(body.business_address || '').trim();
+  const description = String(body.business_description || '').trim();
+  const categoryCodes = [...new Set(Array.isArray(body.product_categories) ? body.product_categories : [])];
+  if (businessName.length < 2 || businessName.length > 160) throw new HttpError(422, 'Enter a valid business name.');
+  if (!['individual', 'proprietorship', 'partnership', 'company'].includes(sellerType)) {
+    throw new HttpError(422, 'Choose a valid business type.');
+  }
+  if (address.length < 8 || address.length > 500) throw new HttpError(422, 'Enter a business address between 8 and 500 characters.');
+  if (!description || description.length > 2000) throw new HttpError(422, 'Describe your business in 1 to 2,000 characters.');
+  if (!categoryCodes.length || categoryCodes.length > CATEGORIES.size || categoryCodes.some((code) => !CATEGORIES.has(code))) {
+    throw new HttpError(422, 'Choose at least one valid product category.');
+  }
+  if (body.policy_accepted !== true) throw new HttpError(422, 'Accept the seller and listing policies to submit.');
+  const district = await db.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
+    .bind(String(body.district || '').trim()).first();
+  if (!district) throw new HttpError(422, 'Choose a valid Tamil Nadu district.');
+  const applicationId = uuid();
+  await db.batch([
+    db.prepare('UPDATE sellers SET display_name = ?, home_district_id = ? WHERE id = ? AND status = ?')
+      .bind(businessName, district.id, seller.id, 'pending'),
+    db.prepare(
+      `INSERT INTO seller_applications
+       (id, seller_id, seller_type, contact_phone, business_address, district_id, product_categories, business_description, policy_accepted_at, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'submitted')
+       ON CONFLICT(seller_id) DO UPDATE SET id = excluded.id, seller_type = excluded.seller_type,
+         contact_phone = excluded.contact_phone, business_address = excluded.business_address,
+         district_id = excluded.district_id, product_categories = excluded.product_categories,
+         business_description = excluded.business_description, policy_accepted_at = excluded.policy_accepted_at,
+         status = 'submitted', reviewed_by_user_id = NULL, reviewed_at = NULL`,
+    ).bind(applicationId, seller.id, sellerType, phone, address, district.id, JSON.stringify(categoryCodes), description),
+  ]);
+  return json({ id: applicationId, status: 'submitted' }, 201);
+}
+
+async function searchAdminUsers(db, query) {
+  const term = query.trim();
+  if (term.length < 2 || term.length > 100) throw new HttpError(422, 'Search with 2 to 100 characters.');
+  const escaped = term.replace(/[!%_]/g, (character) => `!${character}`);
+  const result = await db.prepare(
+    `SELECT u.id, u.display_name, u.email, u.account_type,
+            EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'admin' AND r.revoked_at IS NULL)
+              OR u.account_type = 'admin' AS is_admin,
+            EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'superadmin' AND r.revoked_at IS NULL)
+              AS is_superadmin
+     FROM users u
+     WHERE u.status = 'active' AND u.email_verified_at IS NOT NULL
+       AND (u.display_name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!')
+     ORDER BY u.display_name LIMIT 20`,
+  ).bind(`%${escaped}%`, `%${escaped}%`).all();
+  return result.results;
+}
+
+async function grantAdminRole(db, actor, userId) {
+  const target = await db.prepare(
+    'SELECT id, status, email_verified_at FROM users WHERE id = ?',
+  ).bind(userId).first();
+  if (!target || target.status !== 'active' || !target.email_verified_at) {
+    throw new HttpError(404, 'An active, email-verified account was not found.');
+  }
+  const currentRoles = await db.prepare(
+    'SELECT role_code FROM user_roles WHERE user_id = ? AND revoked_at IS NULL',
+  ).bind(userId).all();
+  if (currentRoles.results.some((role) => role.role_code === 'superadmin')) {
+    throw new HttpError(409, 'This account already has superadmin access.');
+  }
+  if (currentRoles.results.some((role) => role.role_code === 'admin')) return { id: userId, is_admin: true };
+  await db.batch([
+    db.prepare(
+      `INSERT INTO user_roles (id, user_id, role_code, granted_by_user_id)
+       VALUES (?, ?, 'admin', ?)`,
+    ).bind(uuid(), userId, actor.id),
+    db.prepare(
+      "INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action) VALUES (?, ?, ?, 'admin_granted')",
+    ).bind(uuid(), actor.id, userId),
+  ]);
+  return { id: userId, is_admin: true };
+}
+
+async function revokeAdminRole(db, actor, userId) {
+  if (actor.id === userId) throw new HttpError(409, 'You cannot remove your own admin access here.');
+  const target = await db.prepare(
+    'SELECT id, account_type FROM users WHERE id = ? AND status = ?',
+  ).bind(userId, 'active').first();
+  if (!target) throw new HttpError(404, 'The active account was not found.');
+  const roles = await db.prepare(
+    'SELECT role_code FROM user_roles WHERE user_id = ? AND revoked_at IS NULL',
+  ).bind(userId).all();
+  if (roles.results.some((role) => role.role_code === 'superadmin')) {
+    throw new HttpError(409, 'Superadmin access cannot be removed with the employee admin controls.');
+  }
+  const hasAdminRole = roles.results.some((role) => role.role_code === 'admin') || target.account_type === 'admin';
+  if (!hasAdminRole) throw new HttpError(404, 'This account does not have admin access.');
+  const revokedAt = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE user_roles SET revoked_at = ? WHERE user_id = ? AND role_code = 'admin' AND revoked_at IS NULL")
+      .bind(revokedAt, userId),
+    db.prepare(
+      `UPDATE users SET account_type = CASE
+         WHEN account_type = 'admin' THEN CASE WHEN EXISTS (
+           SELECT 1 FROM seller_members WHERE user_id = users.id AND status = 'active'
+         ) THEN 'seller' ELSE 'buyer' END
+         ELSE account_type END
+       WHERE id = ?`,
+    ).bind(userId),
+    db.prepare(
+      "INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action) VALUES (?, ?, ?, 'admin_revoked')",
+    ).bind(uuid(), actor.id, userId),
+  ]);
+  return { id: userId, is_admin: false };
 }
 
 async function loginGoogle(request, env) {
@@ -757,13 +899,23 @@ async function createProduct(request, db, auth) {
     throw new HttpError(422, 'Product unit or media type is invalid.');
   }
   if (media) {
-    let parsed;
-    try {
-      parsed = new URL(media);
-    } catch {
-      throw new HttpError(422, 'Media URL must be a valid HTTPS URL.');
+    const managedMedia = media.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
+    if (managedMedia) {
+      const asset = await db.prepare(
+        'SELECT content_type FROM seller_media_assets WHERE id = ? AND seller_id = ?',
+      ).bind(managedMedia[1], seller.id).first();
+      if (!asset || (asset.content_type.startsWith('video/') ? 'video' : 'image') !== mediaType) {
+        throw new HttpError(422, 'Upload a product photo or video that belongs to your shop.');
+      }
+    } else {
+      let parsed;
+      try {
+        parsed = new URL(media);
+      } catch {
+        throw new HttpError(422, 'Media URL must be a valid HTTPS URL.');
+      }
+      if (parsed.protocol !== 'https:') throw new HttpError(422, 'Media URL must use HTTPS.');
     }
-    if (parsed.protocol !== 'https:') throw new HttpError(422, 'Media URL must use HTTPS.');
   }
   const category = await db
     .prepare('SELECT id FROM categories WHERE code = ? AND is_active = 1')
@@ -809,6 +961,75 @@ async function updateSellerProduct(request, db, auth, productId) {
     .bind(price, quantity, current.variant_id).run();
   const row = await db.prepare(`${PRODUCT_SELECT} AND p.id = ?`).bind(productId).first();
   return json(await mapProduct(row));
+}
+
+function mediaFileType(bytes, declaredType) {
+  const startsWith = (...signature) => signature.every((byte, index) => bytes[index] === byte);
+  if (declaredType === 'image/jpeg' && startsWith(0xff, 0xd8, 0xff)) return 'jpg';
+  if (declaredType === 'image/png' && startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'png';
+  if (declaredType === 'image/webp' && startsWith(0x52, 0x49, 0x46, 0x46) && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP') return 'webp';
+  if (declaredType === 'video/mp4' && String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp') return 'mp4';
+  if (declaredType === 'video/webm' && startsWith(0x1a, 0x45, 0xdf, 0xa3)) return 'webm';
+  return null;
+}
+
+async function uploadSellerMedia(request, env, auth) {
+  const seller = await sellerForUser(env.DB, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Product media storage is not configured yet.');
+  const contentLength = Number(request.headers.get('Content-Length') || 0);
+  if (contentLength > MAX_VIDEO_BYTES + 1_000_000) throw new HttpError(413, 'Videos must be 40 MB or smaller.');
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    throw new HttpError(400, 'Choose a valid photo or video file.');
+  }
+  const file = form.get('file');
+  if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1) {
+    throw new HttpError(422, 'Choose a photo or video file to upload.');
+  }
+  const mediaType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : null;
+  const maxBytes = mediaType === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+  if (!mediaType || file.size > maxBytes) {
+    throw new HttpError(422, mediaType === 'image' ? 'Photos must be 10 MB or smaller.' : 'Choose a supported video up to 40 MB.');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const extension = mediaFileType(bytes, file.type);
+  if (!extension) throw new HttpError(422, 'The file contents do not match a supported photo or video format.');
+
+  const mediaId = uuid();
+  const storageKey = `${seller.id}/${mediaId}.${extension}`;
+  await env.PRODUCT_MEDIA.put(storageKey, bytes, {
+    httpMetadata: { contentType: file.type, cacheControl: 'public, max-age=31536000, immutable' },
+  });
+  try {
+    await env.DB.prepare(
+      'INSERT INTO seller_media_assets (id, seller_id, storage_key, content_type, byte_size) VALUES (?, ?, ?, ?, ?)',
+    ).bind(mediaId, seller.id, storageKey, file.type, file.size).run();
+  } catch (error) {
+    await env.PRODUCT_MEDIA.delete(storageKey);
+    throw error;
+  }
+  return json({ id: mediaId, media_url: `/api/v1/media/${mediaId}`, media_type: mediaType }, 201);
+}
+
+async function serveSellerMedia(env, mediaId) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Product media storage is not configured yet.');
+  const asset = await env.DB.prepare(
+    'SELECT storage_key, content_type FROM seller_media_assets WHERE id = ?',
+  ).bind(mediaId).first();
+  if (!asset) throw new HttpError(404, 'Product media was not found.');
+  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
+  if (!object) throw new HttpError(404, 'Product media was not found.');
+  return new Response(object.body, {
+    headers: {
+      'cache-control': 'public, max-age=31536000, immutable',
+      'content-type': asset.content_type,
+      'x-content-type-options': 'nosniff',
+    },
+  });
 }
 
 async function placeOrder(request, db, auth) {
@@ -1048,6 +1269,8 @@ async function handleRequest(request, env) {
     return json(result.results);
   }
   if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url);
+  const publicMedia = path.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
+  if (method === 'GET' && publicMedia) return serveSellerMedia(env, publicMedia[1]);
   if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
   if (method === 'POST' && path === '/api/v1/auth/google/complete-profile') return completeGoogleProfile(request, env);
   if (method === 'POST' && path === '/api/v1/auth/signup') return createPasswordAccount(request, env);
@@ -1094,6 +1317,14 @@ async function handleRequest(request, env) {
     if (!auth) return fail(401, 'Sign in to continue.');
     return json({ user: auth.user, csrf_token: auth.session.csrf_token });
   }
+  if (method === 'GET' && path === '/api/v1/seller/application') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return json(await sellerApplication(env.DB, auth.user.id));
+  }
+  if (method === 'PUT' && path === '/api/v1/seller/application') {
+    const active = await requireMutation(request, env.DB);
+    return submitSellerApplication(request, env.DB, active);
+  }
   if (method === 'GET' && path === '/api/v1/users/me/preferences') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
     const [saved, followed] = await Promise.all([
@@ -1127,6 +1358,10 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/seller/products') {
     const active = await requireMutation(request, env.DB);
     return createProduct(request, env.DB, active);
+  }
+  if (method === 'POST' && path === '/api/v1/seller/media') {
+    const active = await requireMutation(request, env.DB);
+    return uploadSellerMedia(request, env, active);
   }
   const sellerProduct = path.match(/^\/api\/v1\/seller\/products\/([0-9a-f-]{36})$/i);
   if (method === 'PATCH' && sellerProduct) {
@@ -1222,24 +1457,51 @@ async function handleRequest(request, env) {
       .prepare(
         `SELECT s.id, s.display_name, s.slug, s.status, s.bio, d.name_en AS location,
                 CASE WHEN u.phone_number IS NOT NULL THEN u.phone_number ELSE u.email END AS email,
-                u.display_name AS owner_name, s.created_at
+                u.display_name AS owner_name, s.created_at, sa.seller_type, sa.contact_phone,
+                sa.business_address, sa.product_categories, sa.business_description,
+                sa.policy_accepted_at, sa.created_at AS application_created_at
          FROM sellers s JOIN seller_members sm ON sm.seller_id = s.id
          JOIN users u ON u.id = sm.user_id LEFT JOIN districts d ON d.id = s.home_district_id
-         WHERE s.status = 'pending' ORDER BY s.created_at`,
+         JOIN seller_applications sa ON sa.seller_id = s.id AND sa.status = 'submitted'
+         WHERE s.status = 'pending' ORDER BY sa.created_at`,
       )
       .all();
-    return json(result.results);
+    return json(result.results.map((seller) => ({
+      ...seller,
+      product_categories: JSON.parse(seller.product_categories),
+    })));
+  }
+  if (method === 'GET' && path === '/api/v1/admin/users') {
+    if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+    return json(await searchAdminUsers(env.DB, url.searchParams.get('q') || ''));
+  }
+  const adminUserRole = path.match(/^\/api\/v1\/admin\/users\/([0-9a-f-]{36})\/admin$/i);
+  if (adminUserRole && ['POST', 'DELETE'].includes(method)) {
+    const active = await requireMutation(request, env.DB);
+    if (!active.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+    const result = method === 'POST'
+      ? await grantAdminRole(env.DB, active.user, adminUserRole[1])
+      : await revokeAdminRole(env.DB, active.user, adminUserRole[1]);
+    return json(result);
   }
   const adminDecision = path.match(/^\/api\/v1\/admin\/sellers\/([0-9a-f-]{36})\/(approve|reject)$/i);
   if (method === 'POST' && adminDecision) {
     const active = await requireMutation(request, env.DB);
     if (!(await isAdministrator(env.DB, active.user))) throw new HttpError(403, 'Administrator access is required.');
     const status = adminDecision[2] === 'approve' ? 'active' : 'suspended';
-    const update = await env.DB
-      .prepare("UPDATE sellers SET status = ? WHERE id = ? AND status = 'pending'")
-      .bind(status, adminDecision[1])
-      .run();
-    if (!update.meta.changes) throw new HttpError(404, 'Pending seller application was not found.');
+    const application = await env.DB.prepare(
+      "SELECT id FROM seller_applications WHERE seller_id = ? AND status = 'submitted'",
+    ).bind(adminDecision[1]).first();
+    if (!application) throw new HttpError(404, 'A completed seller application awaiting review was not found.');
+    const update = await env.DB.batch([
+      env.DB.prepare("UPDATE sellers SET status = ? WHERE id = ? AND status = 'pending'")
+        .bind(status, adminDecision[1]),
+      env.DB.prepare(
+        `UPDATE seller_applications SET status = ?, reviewed_by_user_id = ?, reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE seller_id = ? AND status = 'submitted'`,
+      ).bind(adminDecision[2] === 'approve' ? 'approved' : 'rejected', active.user.id, adminDecision[1]),
+    ]);
+    if (!update[0].meta.changes || !update[1].meta.changes) throw new HttpError(404, 'Pending seller application was not found.');
     return json({ id: adminDecision[1], status });
   }
   if (method === 'OPTIONS') return new Response(null, { status: 204 });
