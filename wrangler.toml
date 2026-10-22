@@ -14,10 +14,6 @@ database_id = "b05d74bc-c371-4050-ae06-dddf4dc03e00"
 binding = "DB"
 database_name = "productstoretn-production"
 
-[[env.production.r2_buckets]]
-binding = "PRODUCT_MEDIA"
-bucket_name = "productstoretn-media-production"
-
 [env.preview.vars]
 API_BASE_URL = "/api/v1"
 AUTH_MODE = "google-and-password"
@@ -28,7 +24,3 @@ binding = "DB"
 database_name = "productstoretn-preview"
 database_id = "7b778ff0-76c7-4fc0-bc11-af3883595bf6"
 migrations_dir = "migrations"
-
-[[env.preview.r2_buckets]]
-binding = "PRODUCT_MEDIA"
-bucket_name = "productstoretn-media-preview"

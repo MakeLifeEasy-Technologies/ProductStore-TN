@@ -213,6 +213,24 @@ test('approved sellers can upload supported product photos to R2', async () => {
   assert.equal(storedObjects[0].options.httpMetadata.contentType, 'image/png');
 });
 
+test('seller media uploads fail clearly when storage is not configured', async () => {
+  const auth = authenticatedEnv();
+  const session = await sessionCookie('media-unavailable-session');
+  const form = new FormData();
+  form.append('file', new Blob([Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: 'image/png' }), 'product.png');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/media', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: session.cookie, 'X-CSRF-Token': auth.csrfToken },
+      body: form,
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error.message, /media storage is not configured/i);
+});
+
 test('seller media upload rejects pending sellers', async () => {
   const auth = authenticatedEnv({ sellerStatus: 'pending' });
   auth.env.PRODUCT_MEDIA = { async put() { assert.fail('Pending seller media must not be stored.'); } };
@@ -249,6 +267,16 @@ test('public product media is served from R2 with its stored content type', asyn
   assert.equal(response.headers.get('content-type'), 'image/png');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(await response.text(), 'png');
+});
+
+test('public media reads fail clearly when storage is not configured', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/media/00000000-0000-4000-8000-000000000001'),
+    env: mockEnv(),
+  });
+
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error.message, /media storage is not configured/i);
 });
 
 test('pending sellers can submit a business application for review', async () => {

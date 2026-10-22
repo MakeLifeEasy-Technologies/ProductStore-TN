@@ -6,7 +6,7 @@
 - Google sign-in, user profiles, structured seller applications, seller approval, and product publishing.
 - Seller applications collect business name/type, contact phone, address, district, product categories, business description, and policy acknowledgement. PAN, GSTIN, bank details, and identity documents are not collected.
 - Superadmins can search active email-verified users by name/email and grant or revoke individual admin roles. Role changes are audited; superadmin roles are never granted by the employee workflow.
-- Seller photo/video uploads are authenticated and restricted to approved sellers. JPEG/PNG/WebP photos (up to 10 MB) and MP4/WebM videos (up to 40 MB) are stored in environment-specific R2 buckets and served through the API.
+- Seller photo/video upload code is restricted to approved sellers, but storage is not configured in production or preview yet. Until an R2 bucket is configured, upload/read endpoints return 503 and media publishing is unavailable. When enabled, supported formats are JPEG/PNG/WebP photos (up to 10 MB) and MP4/WebM videos (up to 40 MB).
 - The free seller package is the launch package. Paid marketing packages are displayed as coming soon and are not purchasable.
 - Seller product creation includes opening stock; sellers can update their listed price and available stock.
 - Bag and checkout for signed-in buyers, with seller-verified pricing and address validation.
