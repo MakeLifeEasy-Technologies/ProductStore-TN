@@ -16,6 +16,7 @@
 - Cash-on-delivery and UPI-on-delivery are recorded as collection methods. The app does not collect or verify money online. When online checkout is integrated, Google Pay will be the only online option.
 - Seller order access is limited to active, approved seller accounts with an active owner membership. Admin seller review requires the manually assigned `admin` account type; public signup and Google sign-in cannot grant it.
 - Production Pages/D1 supports Google and email/password sign-in, with 600,000-round PBKDF2-SHA-256 password hashes, verified-email gating, expiring single-use recovery tokens, and session revocation after password reset. The local, not-yet-deployed OTP sign-in flow sends six-digit codes to verified email accounts; codes expire after 10 minutes, are single-use, and have attempt and request limits. Resend sender domain `makelifeasy.co.in` is verified, the `RESEND_API_KEY` production secret is present, and the sender is `MakeLifeEasy <info@makelifeeasy.co.in>`. End-to-end signup, verification, login, OTP, and recovery still need a real mailbox check after deployment; do not claim email delivery was verified until that succeeds.
+- New Google accounts receive a profile setup step after Google confirms the email. It collects shopper/seller choice, display name, district, and (for sellers) shop name; seller approval remains required before listing products.
 - Admin and superadmin roles are never self-selected during signup. The admin page reviews seller applications; the superadmin role is manually bootstrapped in D1 by a trusted operator and currently shares those admin tools. Full user, product moderation, audit, payment, and delivery operations pages are still outstanding. See [RBAC_ACCESS_GUIDE.md](./RBAC_ACCESS_GUIDE.md).
 - Browser-side encrypted chat scaffolding: users create a P-256 chat key in the browser, store only its passphrase-wrapped backup with the public key, and send AES-GCM ciphertext through D1-backed chat endpoints. The private key is held in memory after unlock and cleared on sign-out.
 
@@ -38,7 +39,7 @@ This is a pilot implementation, not a complete production marketplace. The order
 
 ## Deployment boundary
 
-The current release is deployed from the `production` branch. Email/password authentication is enabled in production. The OTP sign-in interface and API are currently local changes and are not deployed; verify the deployed `runtime-config.js` and latest Pages deployment before treating any auth change as live.
+The current release is deployed from the `production` branch. Email/password and email OTP sign-in are enabled. Google profile setup after first sign-in is implemented locally and is not deployed yet.
 
 On 2026-10-22, production D1 `productstoretn-production` was inspected. Its existing base tables matched migration `0001`, but its migration ledger was empty. A schema-only export was used to rehearse migrations `0001` through `0007` against the live schema in isolated SQLite; all passed. Cloudflare D1 Time Travel provided a pre-migration bookmark. Migrations `0001` through `0007` were applied, followed by `0008_email_sign_in_codes.sql` for OTP challenges. Production Pages code has not been deployed with the OTP routes. `/api/v1/health/ready` returned 200 after database changes.
 

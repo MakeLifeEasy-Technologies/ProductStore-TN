@@ -361,9 +361,15 @@ import {
     const form=$('#authForm')||$('#googleAuthForm');
     if(!response.credential||!form)return;
     const values=Object.fromEntries(new FormData(form));
-    const result=await apiRequest('/auth/google',{method:'POST',body:JSON.stringify({credential:response.credential,account_type:values.role||'buyer',store_name:values.storeName||null,location:values.location||null})});
+    const result=await apiRequest('/auth/google',{method:'POST',body:JSON.stringify({credential:response.credential})});
     if(!result)return;
-    csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();persist();closeModal();syncUser();renderPage('profile');toast('Signed in with Google.');
+    csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();persist();syncUser();
+    if(result.is_new_account){googleProfileSetupModal(result.user);return;}
+    closeModal();renderPage('profile');toast('Signed in with Google.');
+  }
+  function googleProfileSetupModal(user) {
+    showModal(`<div class="modal-kicker">FINISH SETTING UP</div><h2 id="modalTitle">Make your account yours.</h2><p>Google confirmed your email. Add a few details to get your MakeLifeEasy account ready.</p><form class="modal-form" id="googleProfileSetupForm"><div class="field"><label for="googleProfileName">Your name</label><input id="googleProfileName" name="display_name" autocomplete="name" value="${escapeHtml(user.display_name||'')}" minlength="2" maxlength="120" required></div><div class="field"><label for="googleProfileType">Account type</label><select id="googleProfileType" name="account_type" required><option value="buyer">Shopper</option><option value="seller">Seller</option></select></div><div class="field hidden" id="googleStoreNameField"><label for="googleStoreName">Shop name</label><input id="googleStoreName" name="store_name" maxlength="160" placeholder="Your shop name" disabled></div><div class="field"><label for="googleProfileDistrict">District (optional)</label><select id="googleProfileDistrict" name="location"><option value="">Choose your district</option>${districts.map((district)=>`<option value="${escapeHtml(district)}">${escapeHtml(district)}</option>`).join('')}</select></div><button class="button-dark form-button" type="submit">Continue <span>↗</span></button></form>`);
+    $('#googleProfileType').addEventListener('change',(event)=>{const isSeller=event.target.value==='seller';const field=$('#googleStoreNameField');const input=$('#googleStoreName');field.classList.toggle('hidden',!isSeller);input.disabled=!isSeller;input.required=isSeller;});
   }
   function forgotPasswordModal() {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Reset your password.</h2><p>We’ll send instructions if an account matches that email.</p><form class="modal-form" id="passwordResetRequestForm"><div class="field"><label for="resetEmail">Email address</label><input id="resetEmail" name="email" type="email" autocomplete="email" required></div><button class="button-dark form-button" type="submit">Send instructions <span>↗</span></button></form>`);
@@ -588,6 +594,10 @@ import {
     else if(form.id==='emailOtpVerifyForm'){
       const result=await apiRequest('/auth/otp/verify',{method:'POST',body:JSON.stringify({email:form.dataset.email,code:new FormData(form).get('code')})});
       if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();pendingPlanId=null;persist();closeModal();syncUser();renderPage('profile');toast('Signed in with email code.');}
+    }
+    else if(form.id==='googleProfileSetupForm'){
+      const result=await apiRequest('/auth/google/complete-profile',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+      if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();persist();closeModal();syncUser();renderPage('profile');toast('Your account is ready.');}
     }
     else if(form.id==='chatKeyForm')await submitChatKey(form);
     else if(form.id==='verificationResendForm'){const result=await apiRequest('/auth/verify-email/resend',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(result)toast(result.message);}

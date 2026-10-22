@@ -130,6 +130,18 @@ test('Google sign-in rejects cross-origin requests', async () => {
   assert.equal(response.status, 403);
 });
 
+test('Google profile completion requires an authenticated session', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/google/complete-profile', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ display_name: 'Test Shopper', account_type: 'buyer' }),
+    }),
+    env: mockEnv(),
+  });
+  assert.equal(response.status, 401);
+});
+
 test('password signup stays unavailable until account email delivery is configured', async () => {
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/auth/signup', {

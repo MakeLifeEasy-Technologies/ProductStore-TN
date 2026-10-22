@@ -378,7 +378,7 @@ async function requireMutation(request, db) {
   return auth;
 }
 
-async function issueSession(db, request, userId) {
+async function issueSession(db, request, userId, extra = {}) {
   const rawToken = randomToken();
   const csrfToken = randomToken(24);
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
@@ -392,7 +392,7 @@ async function issueSession(db, request, userId) {
     .run();
   const user = await userOutput(db, userId);
   return json(
-    { user, csrf_token: csrfToken },
+    { user, csrf_token: csrfToken, ...extra },
     200,
     { 'set-cookie': sessionCookie(rawToken) },
   );
@@ -474,6 +474,7 @@ async function loginGoogle(request, env) {
       user = { ...existing, id: existing.id, email, display_name: claims.name.trim().slice(0, 120) || email.split('@')[0] };
     }
   }
+  let isNewAccount = false;
   if (!user) {
     user = {
       id: uuid(),
@@ -489,13 +490,39 @@ async function loginGoogle(request, env) {
       )
       .bind(user.id, email, user.display_name, claims.sub)
       .run();
+    isNewAccount = true;
   } else if (user.status !== 'active') {
     throw new HttpError(403, 'This account is not active.');
   }
-  if (body.account_type === 'seller' && !(await sellerForUser(env.DB, user.id))) {
-    await createSeller(env.DB, user, body.store_name, body.location);
+  return issueSession(env.DB, request, user.id, { is_new_account: isNewAccount });
+}
+
+async function completeGoogleProfile(request, env) {
+  const active = await requireMutation(request, env.DB);
+  const body = await readJson(request);
+  const name = String(body.display_name || '').trim();
+  const accountType = body.account_type === 'seller' ? 'seller' : body.account_type === 'buyer' ? 'buyer' : null;
+  const storeName = String(body.store_name || '').trim();
+  const location = String(body.location || '').trim();
+  if (name.length < 2 || name.length > 120) throw new HttpError(422, 'Enter your name.');
+  if (!accountType) throw new HttpError(422, 'Choose a shopper or seller account.');
+  if (accountType === 'seller' && (storeName.length < 2 || storeName.length > 160)) {
+    throw new HttpError(422, 'Enter a shop name between 2 and 160 characters.');
   }
-  return issueSession(env.DB, request, user.id);
+  let districtId = null;
+  if (location) {
+    const district = await env.DB.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
+      .bind(location).first();
+    if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+    districtId = district.id;
+  }
+  await env.DB.prepare('UPDATE users SET display_name = ?, shopping_district_id = ? WHERE id = ?')
+    .bind(name, districtId, active.user.id).run();
+  if (accountType === 'seller' && !(await sellerForUser(env.DB, active.user.id))) {
+    await createSeller(env.DB, { ...active.user, display_name: name }, storeName, location);
+  }
+  const user = await userOutput(env.DB, active.user.id);
+  return json({ user, csrf_token: active.session.csrf_token });
 }
 
 function mapProduct(row) {
@@ -881,6 +908,7 @@ async function handleRequest(request, env) {
   }
   if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url);
   if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/google/complete-profile') return completeGoogleProfile(request, env);
   if (method === 'POST' && path === '/api/v1/auth/signup') return createPasswordAccount(request, env);
   if (method === 'POST' && path === '/api/v1/auth/login') return loginPassword(request, env);
   if (method === 'POST' && path === '/api/v1/auth/otp/request') return requestEmailOtp(request, env);
