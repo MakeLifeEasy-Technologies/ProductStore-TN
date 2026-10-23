@@ -858,8 +858,10 @@ function mapProduct(row) {
       display_name: row.seller_name,
       slug: row.seller_slug,
       status: row.seller_status,
+      district: row.seller_district || null,
       avatar_url: row.seller_avatar_media_id ? `/api/v1/store-media/${row.seller_avatar_media_id}` : null,
     },
+    like_count: Number(row.like_count || 0),
     name: row.name,
     description: row.description,
     status: row.status,
@@ -881,17 +883,19 @@ function mapProduct(row) {
 const PRODUCT_SELECT = `
   SELECT p.id, p.seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
          s.status AS seller_status, s.avatar_media_id AS seller_avatar_media_id,
+         d.name_en AS seller_district,
          p.name, p.description, p.status, p.media_url,
          p.media_type, p.created_at, c.id AS category_id, c.code AS category_code,
          c.name AS category_name, v.id AS variant_id, v.price_paise,
-         v.compare_at_price_paise, v.unit_label, v.available_quantity
+         v.compare_at_price_paise, v.unit_label, v.available_quantity,
   FROM products p
   JOIN sellers s ON s.id = p.seller_id
+  LEFT JOIN districts d ON d.id = s.home_district_id
   JOIN categories c ON c.id = p.category_id
   JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
   WHERE p.status = 'active' AND s.status = 'active' AND c.is_active = 1`;
 
-async function listProducts(db, url) {
+async function listProducts(db, url, includeLikeCount = false) {
   const params = [];
   let where = '';
   const query = (url.searchParams.get('q') || '').trim().slice(0, 100);
@@ -906,7 +910,10 @@ async function listProducts(db, url) {
     params.push(category.toLocaleLowerCase('en'));
   }
   const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 24));
-  const statement = db.prepare(`${PRODUCT_SELECT}${where} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`);
+  const productSelect = includeLikeCount
+    ? PRODUCT_SELECT.replace('SELECT p.id,', 'SELECT (SELECT COUNT(*) FROM product_likes pl WHERE pl.product_id = p.id) AS like_count, p.id,')
+    : PRODUCT_SELECT;
+  const statement = db.prepare(`${productSelect}${where} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`);
   const rows = await statement.bind(...params, limit).all();
   return json({ items: rows.results.map(mapProduct), next_cursor: null });
 }
@@ -1058,6 +1065,65 @@ async function uploadSellerMedia(request, env, auth) {
     throw error;
   }
   return json({ id: mediaId, media_url: `/api/v1/media/${mediaId}`, media_type: mediaType }, 201);
+}
+
+async function uploadCommunityMedia(request, env, auth) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Community photo storage is not configured.');
+  await rateLimit(env.DB, request, 'community-image-upload', 10, 3600, auth.user.id);
+  if (Number(request.headers.get('Content-Length') || 0) > MAX_IMAGE_BYTES + 1_000_000) {
+    throw new HttpError(413, 'Community photos must be 10 MB or smaller.');
+  }
+  let form;
+  try { form = await request.formData(); } catch { throw new HttpError(400, 'Choose a valid photo.'); }
+  const file = form.get('file');
+  if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1 || file.size > MAX_IMAGE_BYTES ||
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new HttpError(422, 'Choose a JPEG, PNG, or WebP photo up to 10 MB.');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const extension = mediaFileType(bytes, file.type);
+  if (!extension) throw new HttpError(422, 'The file contents do not match a supported photo format.');
+  const mediaId = uuid();
+  const storageKey = `community/${auth.user.id}/${mediaId}.${extension}`;
+  await env.PRODUCT_MEDIA.put(storageKey, bytes, { httpMetadata: { contentType: file.type, cacheControl: 'private, no-store' } });
+  try {
+    await env.DB.prepare(`INSERT INTO community_media_assets (id, owner_user_id, storage_key, content_type, byte_size)
+      VALUES (?, ?, ?, ?, ?)`).bind(mediaId, auth.user.id, storageKey, file.type, file.size).run();
+  } catch (error) {
+    await env.PRODUCT_MEDIA.delete(storageKey);
+    throw error;
+  }
+  return json({ id: mediaId }, 201);
+}
+
+async function serveCommunityMedia(request, env, auth, mediaId) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Community photo storage is not configured.');
+  const asset = await env.DB.prepare(`SELECT a.storage_key, a.content_type FROM community_media_assets a
+    JOIN community_posts p ON p.attachment_media_id = a.id AND p.status = 'published'
+    WHERE a.id = ? AND NOT EXISTS (
+      SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = p.author_user_id
+    ) AND NOT EXISTS (
+      SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = p.author_user_id AND b.blocked_user_id = ?
+    )`).bind(mediaId, auth.user.id, auth.user.id).first();
+  if (!asset) throw new HttpError(404, 'Community photo was not found.');
+  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
+  if (!object) throw new HttpError(404, 'Community photo was not found.');
+  return new Response(object.body, { headers: {
+    'cache-control': 'private, no-store',
+    'content-type': asset.content_type,
+    'x-content-type-options': 'nosniff',
+  } });
+}
+
+async function deleteUnusedCommunityMedia(env, auth, mediaId) {
+  const asset = await env.DB.prepare(`SELECT storage_key FROM community_media_assets a
+    WHERE a.id = ? AND a.owner_user_id = ?
+      AND NOT EXISTS (SELECT 1 FROM community_posts p WHERE p.attachment_media_id = a.id)`)
+    .bind(mediaId, auth.user.id).first();
+  if (!asset) return;
+  await env.DB.prepare('DELETE FROM community_media_assets WHERE id = ? AND owner_user_id = ?')
+    .bind(mediaId, auth.user.id).run();
+  await env.PRODUCT_MEDIA?.delete(asset.storage_key);
 }
 
 async function serveSellerMedia(env, mediaId) {
@@ -1340,6 +1406,9 @@ async function createConversation(request, db, auth) {
     WHERE s.id = ? AND s.status = 'active'`).bind(body.seller_id).first();
   if (!seller) throw new HttpError(404, 'Approved seller was not found.');
   if (seller.owner_id === auth.user.id) throw new HttpError(422, 'You cannot start a chat with your own shop.');
+  const followsSeller = await db.prepare('SELECT 1 FROM followed_sellers WHERE user_id = ? AND seller_id = ?')
+    .bind(auth.user.id, seller.id).first();
+  if (!followsSeller) throw new HttpError(403, 'Follow this seller before starting a chat.');
   const peerKey = await db.prepare('SELECT public_key_jwk FROM user_chat_keys WHERE user_id = ?').bind(seller.owner_id).first();
   if (!peerKey) throw new HttpError(409, 'This seller has not set up an encrypted chat key yet.');
   const id = uuid();
@@ -1361,7 +1430,9 @@ async function listConversations(db, auth) {
     JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
     JOIN users buyer ON buyer.id = c.buyer_id AND buyer.status = 'active'
     LEFT JOIN user_chat_keys peer_key ON peer_key.user_id = CASE WHEN c.buyer_id = ? THEN owner.id ELSE buyer.id END
-    WHERE c.buyer_id = ? OR sm.user_id = ?
+    WHERE (c.buyer_id = ? AND EXISTS (
+      SELECT 1 FROM followed_sellers fs WHERE fs.user_id = c.buyer_id AND fs.seller_id = c.seller_id
+    )) OR sm.user_id = ?
     ORDER BY c.updated_at DESC LIMIT 100`)
     .bind(auth.user.id, auth.user.id, auth.user.id, auth.user.id, auth.user.id).all();
   return json({ items: result.results });
@@ -1371,7 +1442,9 @@ async function chatConversationForUser(db, conversationId, userId) {
   return db.prepare(`SELECT c.id, c.buyer_id, c.seller_id,
       CASE WHEN c.buyer_id = ? THEN 1 ELSE 0 END AS is_buyer
     FROM conversations c JOIN sellers s ON s.id = c.seller_id
-    WHERE c.id = ? AND (c.buyer_id = ? OR EXISTS (
+    WHERE c.id = ? AND ((c.buyer_id = ? AND EXISTS (
+      SELECT 1 FROM followed_sellers fs WHERE fs.user_id = c.buyer_id AND fs.seller_id = c.seller_id
+    )) OR EXISTS (
       SELECT 1 FROM seller_members sm WHERE sm.seller_id = c.seller_id AND sm.user_id = ?
         AND sm.status = 'active' AND sm.role = 'owner'
     )) AND s.status = 'active'`)
@@ -1408,6 +1481,284 @@ async function sendConversationMessage(request, db, auth, conversationId) {
   return json({ id, sender_id: auth.user.id }, 201);
 }
 
+async function communityFeed(db, auth, url) {
+  const district = url.searchParams.get('district');
+  let districtName = null;
+  if (district && district !== 'all') {
+    districtName = district.trim().slice(0, 80);
+    const exists = await db.prepare('SELECT 1 FROM districts WHERE name_en = ? COLLATE NOCASE AND is_active = 1').bind(districtName).first();
+    if (!exists) throw new HttpError(422, 'Choose a valid district.');
+  }
+  const limitValue = Number(url.searchParams.get('limit') || 30);
+  const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 50)) : 30;
+  const results = await db.prepare(`SELECT p.id, p.post_type, p.body, p.product_id, p.created_at,
+      u.id AS author_id, u.display_name AS author_name, p.attachment_media_id,
+      reposter.display_name AS reposted_by,
+      d.name_en AS district, COALESCE(r.created_at, p.created_at) AS feed_created_at,
+      product.name AS product_name, product.media_url AS product_media_url,
+      (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
+      (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count,
+      EXISTS (SELECT 1 FROM community_post_likes l WHERE l.post_id = p.id AND l.user_id = ?) AS viewer_liked,
+      EXISTS (SELECT 1 FROM community_post_reposts r WHERE r.post_id = p.id AND r.user_id = ?) AS viewer_reposted
+    FROM community_posts p
+    JOIN users u ON u.id = p.author_user_id AND u.status = 'active'
+    LEFT JOIN community_post_reposts r ON r.post_id = p.id
+    LEFT JOIN users reposter ON reposter.id = r.user_id AND reposter.status = 'active'
+    LEFT JOIN districts d ON d.id = p.district_id
+    LEFT JOIN products product ON product.id = p.product_id
+    WHERE p.status = 'published'
+      AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = p.author_user_id)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = p.author_user_id AND b.blocked_user_id = ?)
+      AND (r.user_id IS NULL OR (
+        NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = r.user_id)
+        AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = r.user_id AND b.blocked_user_id = ?)
+      ))
+    ORDER BY feed_created_at DESC, p.id DESC LIMIT ?`)
+    .bind(auth.user.id, auth.user.id, districtName, districtName, auth.user.id, auth.user.id, auth.user.id, auth.user.id, limit).all();
+  return json({ items: results.results.map((post) => ({
+    ...post,
+    attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
+    viewer_liked: Boolean(post.viewer_liked),
+    viewer_reposted: Boolean(post.viewer_reposted),
+  })) });
+}
+
+async function createCommunityPost(request, db, auth) {
+  const body = await readJson(request);
+  const postType = ['idea', 'product_suggestion', 'update'].includes(body.post_type) ? body.post_type : null;
+  const text = typeof body.body === 'string' ? body.body.trim() : '';
+  if (!postType || text.length > 1200) {
+    throw new HttpError(422, 'Choose a post type and enter up to 1,200 characters.');
+  }
+  let productId = null;
+  if (body.product_id != null && body.product_id !== '') {
+    if (typeof body.product_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.product_id)) throw new HttpError(422, 'Choose a valid product.');
+    const product = await db.prepare("SELECT id FROM products WHERE id = ? AND status = 'active'").bind(body.product_id).first();
+    if (!product) throw new HttpError(422, 'That product is not available to feature.');
+    productId = product.id;
+  }
+  let attachmentMediaId = null;
+  if (body.attachment_media_id != null && body.attachment_media_id !== '') {
+    if (typeof body.attachment_media_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.attachment_media_id)) throw new HttpError(422, 'The photo attachment is invalid.');
+    const asset = await db.prepare(`SELECT id FROM community_media_assets WHERE id = ? AND owner_user_id = ?
+      AND NOT EXISTS (SELECT 1 FROM community_posts WHERE attachment_media_id = ?)`)
+      .bind(body.attachment_media_id, auth.user.id, body.attachment_media_id).first();
+    if (!asset) throw new HttpError(422, 'That photo is unavailable or already attached to a post.');
+    attachmentMediaId = asset.id;
+  }
+  if (!text && !attachmentMediaId) throw new HttpError(422, 'Add a message or a photo before sharing.');
+  await rateLimit(db, request, 'community-post-create', 5, 3600, auth.user.id);
+  const id = uuid();
+  await db.prepare(`INSERT INTO community_posts (id, author_user_id, district_id, post_type, body, product_id, attachment_media_id)
+      SELECT ?, u.id, u.shopping_district_id, ?, ?, ?, ? FROM users u WHERE u.id = ? AND u.status = 'active'`)
+    .bind(id, postType, text, productId, attachmentMediaId, auth.user.id).run();
+  return json({ id, post_type: postType, body: text, product_id: productId, attachment_media_id: attachmentMediaId }, 201);
+}
+
+async function setCommunityInteraction(db, auth, postId, table, active) {
+  const post = await db.prepare("SELECT id, author_user_id FROM community_posts WHERE id = ? AND status = 'published'").bind(postId).first();
+  if (!post) throw new HttpError(404, 'Post was not found.');
+  if (post.author_user_id === auth.user.id) throw new HttpError(422, 'You cannot interact with your own post.');
+  const blocked = await db.prepare(`SELECT 1 FROM user_blocks
+    WHERE (blocker_user_id = ? AND blocked_user_id = ?)
+       OR (blocker_user_id = ? AND blocked_user_id = ?)`)
+    .bind(auth.user.id, post.author_user_id, post.author_user_id, auth.user.id).first();
+  if (blocked) throw new HttpError(404, 'Post was not found.');
+  const interaction = table === 'community_post_likes' ? 'like' : 'repost';
+  if (active) {
+    const result = await db.prepare(`INSERT OR IGNORE INTO ${table} (post_id, user_id) VALUES (?, ?)`)
+      .bind(postId, auth.user.id).run();
+    return json({ active: true, changed: Boolean(result.meta.changes) });
+  }
+  await db.prepare(`DELETE FROM ${table} WHERE post_id = ? AND user_id = ?`).bind(postId, auth.user.id).run();
+  return json({ active: false, interaction });
+}
+
+async function setProductLike(db, auth, productId, active) {
+  if (!auth.user.email_verified) throw new HttpError(403, 'Verify your account before liking products.');
+  const product = await db.prepare(`SELECT p.id, sm.user_id AS owner_id FROM products p
+      JOIN sellers s ON s.id = p.seller_id AND s.status = 'active'
+      JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+      WHERE p.id = ? AND p.status = 'active'`).bind(productId).first();
+  if (!product) throw new HttpError(404, 'Product was not found.');
+  if (product.owner_id === auth.user.id) throw new HttpError(422, 'You cannot like your own product.');
+  if (active) {
+    const result = await db.prepare('INSERT OR IGNORE INTO product_likes (product_id, user_id) VALUES (?, ?)')
+      .bind(productId, auth.user.id).run();
+    return json({ liked: true, changed: Boolean(result.meta.changes) });
+  }
+  await db.prepare('DELETE FROM product_likes WHERE product_id = ? AND user_id = ?')
+    .bind(productId, auth.user.id).run();
+  return json({ liked: false });
+}
+
+async function reportCommunityPost(request, db, auth, postId) {
+  const body = await readJson(request);
+  const reasons = ['spam', 'harassment', 'misleading', 'unsafe', 'other'];
+  if (!reasons.includes(body.reason)) throw new HttpError(422, 'Choose a valid report reason.');
+  const details = typeof body.details === 'string' ? body.details.trim() : '';
+  if (details.length > 500) throw new HttpError(422, 'Report details are too long.');
+  const post = await db.prepare('SELECT id, author_user_id FROM community_posts WHERE id = ?').bind(postId).first();
+  if (!post) throw new HttpError(404, 'Post was not found.');
+  if (post.author_user_id === auth.user.id) throw new HttpError(422, 'You cannot report your own post.');
+  await rateLimit(db, request, 'community-post-report', 5, 3600, auth.user.id);
+  const result = await db.prepare(`INSERT OR IGNORE INTO community_post_reports (id, post_id, reporter_user_id, reason, details)
+    VALUES (?, ?, ?, ?, ?)`).bind(uuid(), postId, auth.user.id, body.reason, details).run();
+  if (!result.meta.changes) throw new HttpError(409, 'You have already reported this post.');
+  return json({ reported: true }, 201);
+}
+
+async function setUserBlock(db, auth, blockedUserId, active) {
+  if (blockedUserId === auth.user.id) throw new HttpError(422, 'You cannot block your own account.');
+  const user = await db.prepare("SELECT id FROM users WHERE id = ? AND status = 'active'").bind(blockedUserId).first();
+  if (!user) throw new HttpError(404, 'User was not found.');
+  if (active) {
+    await db.prepare('INSERT OR IGNORE INTO user_blocks (blocker_user_id, blocked_user_id) VALUES (?, ?)')
+      .bind(auth.user.id, blockedUserId).run();
+  } else {
+    await db.prepare('DELETE FROM user_blocks WHERE blocker_user_id = ? AND blocked_user_id = ?')
+      .bind(auth.user.id, blockedUserId).run();
+  }
+  return json({ blocked: active });
+}
+
+async function listBlockedUsers(db, auth) {
+  const result = await db.prepare(`SELECT u.id, u.display_name, b.created_at
+    FROM user_blocks b JOIN users u ON u.id = b.blocked_user_id
+    WHERE b.blocker_user_id = ? AND u.status = 'active'
+    ORDER BY b.created_at DESC LIMIT 100`).bind(auth.user.id).all();
+  return json({ items: result.results });
+}
+
+async function communityLeaderboards(db, url, auth) {
+  const district = url.searchParams.get('district');
+  let districtName = null;
+  if (district && district !== 'all') {
+    districtName = district.trim().slice(0, 80);
+    const exists = await db.prepare('SELECT 1 FROM districts WHERE name_en = ? COLLATE NOCASE AND is_active = 1').bind(districtName).first();
+    if (!exists) throw new HttpError(422, 'Choose a valid district.');
+  }
+  const sellers = await db.prepare(`SELECT s.id, s.display_name, d.name_en AS district,
+      owner.id AS owner_user_id, owner.display_name AS owner_name,
+      EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
+      3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') +
+        (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
+          WHERE p.seller_id = s.id AND p.status = 'active') AS lifetime_score,
+      MIN(500, 3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+          AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
+        (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
+          WHERE p.seller_id = s.id AND p.status = 'active'
+            AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))) AS monthly_score
+      ,s.created_at
+    FROM sellers s
+    JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
+    LEFT JOIN districts d ON d.id = s.home_district_id
+    WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+    ORDER BY monthly_score DESC, lifetime_score DESC, s.created_at ASC LIMIT 100`)
+    .bind(auth.user.id, districtName, districtName).all();
+  const innovators = await db.prepare(`SELECT u.id, u.display_name, d.name_en AS district,
+      u.account_type,
+      COUNT(DISTINCT p.id) AS recent_posts,
+      COUNT(DISTINCT l.post_id || ':' || l.user_id) + 2 * COUNT(DISTINCT r.post_id || ':' || r.user_id) AS monthly_score,
+      EXISTS (SELECT 1 FROM community_user_follows f WHERE f.follower_user_id = ? AND f.followed_user_id = u.id) AS viewer_follows,
+      u.created_at AS account_created_at
+    FROM community_posts p JOIN users u ON u.id = p.author_user_id
+    LEFT JOIN districts d ON d.id = p.district_id
+    LEFT JOIN community_post_likes l ON l.post_id = p.id AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')
+    LEFT JOIN community_post_reposts r ON r.post_id = p.id AND r.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')
+    WHERE p.status = 'published' AND u.status = 'active'
+      AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')
+      AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+    GROUP BY u.id ORDER BY monthly_score DESC, recent_posts DESC LIMIT 100`)
+    .bind(auth.user.id, districtName, districtName).all();
+  const risingSellers = sellers.results.filter((seller) => seller.monthly_score > 0 &&
+    seller.created_at >= new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()).slice(0, 10);
+  const risingInnovators = innovators.results.filter((innovator) => innovator.recent_posts > 0 &&
+    innovator.account_created_at >= new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()).slice(0, 10);
+  return json({
+    sellers: sellers.results.map((seller) => ({
+      ...seller,
+      viewer_follows: Boolean(seller.viewer_follows),
+      lifetime_score: Number(seller.lifetime_score),
+      monthly_score: Number(seller.monthly_score),
+    })),
+    innovators: innovators.results.map((innovator) => ({
+      ...innovator,
+      viewer_follows: Boolean(innovator.viewer_follows),
+      monthly_score: Number(innovator.monthly_score),
+    })),
+    shoppers: innovators.results
+      .filter((innovator) => innovator.account_type === 'buyer')
+      .map((innovator) => ({ ...innovator, viewer_follows: Boolean(innovator.viewer_follows) })),
+    rising_sellers: risingSellers,
+    rising_innovators: risingInnovators,
+    period_days: 30,
+    district: districtName,
+  });
+}
+
+async function setCommunityUserFollow(db, auth, followedUserId, active) {
+  if (followedUserId === auth.user.id) throw new HttpError(422, 'You cannot follow your own account.');
+  const user = await db.prepare(`SELECT id, account_type FROM users WHERE id = ?
+    AND account_type = 'buyer' AND status = 'active'`).bind(followedUserId).first();
+  if (!user) throw new HttpError(404, 'Shopper was not found.');
+  const blocked = await db.prepare(`SELECT 1 FROM user_blocks
+    WHERE (blocker_user_id = ? AND blocked_user_id = ?)
+       OR (blocker_user_id = ? AND blocked_user_id = ?)`)
+    .bind(auth.user.id, followedUserId, followedUserId, auth.user.id).first();
+  if (blocked) throw new HttpError(404, 'Shopper was not found.');
+  if (active) {
+    const result = await db.prepare(`INSERT OR IGNORE INTO community_user_follows
+      (follower_user_id, followed_user_id) VALUES (?, ?)`).bind(auth.user.id, followedUserId).run();
+    return json({ following: true, changed: Boolean(result.meta.changes) });
+  }
+  await db.prepare(`DELETE FROM community_user_follows
+    WHERE follower_user_id = ? AND followed_user_id = ?`).bind(auth.user.id, followedUserId).run();
+  return json({ following: false });
+}
+
+async function adminCommunityReports(db) {
+  const reports = await db.prepare(`SELECT r.id, r.post_id, r.reason, r.details, r.created_at,
+      reporter.display_name AS reporter_name, author.display_name AS author_name, p.body, p.status AS post_status
+    FROM community_post_reports r
+    JOIN community_posts p ON p.id = r.post_id
+    JOIN users reporter ON reporter.id = r.reporter_user_id
+    JOIN users author ON author.id = p.author_user_id
+    WHERE r.status = 'open' ORDER BY r.created_at LIMIT 100`).all();
+  return json({ items: reports.results });
+}
+
+async function moderateCommunityPost(request, db, auth, postId) {
+  const body = await readJson(request);
+  if (!['hide', 'dismiss'].includes(body.decision)) throw new HttpError(422, 'Choose hide or dismiss.');
+  const decision = body.decision;
+  if (body.report_id != null && (typeof body.report_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.report_id))) {
+    throw new HttpError(422, 'The report reference is invalid.');
+  }
+  if (body.report_id) {
+    const report = await db.prepare(`SELECT id FROM community_post_reports
+      WHERE id = ? AND post_id = ? AND status = 'open'`).bind(body.report_id, postId).first();
+    if (!report) throw new HttpError(404, 'Open report was not found for this post.');
+  }
+  if (decision === 'hide') {
+    const post = await db.prepare("UPDATE community_posts SET status = 'hidden', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
+      .bind(postId).run();
+    if (!post.meta.changes) throw new HttpError(404, 'Post was not found.');
+  }
+  if (body.report_id) {
+    const reportStatus = decision === 'hide' ? 'resolved' : 'dismissed';
+    await db.prepare(`UPDATE community_post_reports SET status = ?, reviewed_by_user_id = ?,
+      reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      WHERE id = ? AND post_id = ? AND status = 'open'`)
+      .bind(reportStatus, auth.user.id, body.report_id, postId).run();
+  } else if (decision === 'dismiss') {
+    throw new HttpError(422, 'A report is required to dismiss.');
+  }
+  return json({ id: postId, status: decision === 'hide' ? 'hidden' : 'unchanged' });
+}
+
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -1427,7 +1778,7 @@ async function handleRequest(request, env) {
     const result = await env.DB.prepare('SELECT id, code, name, is_active, sort_order FROM categories WHERE is_active = 1 ORDER BY sort_order').all();
     return json(result.results);
   }
-  if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url);
+  if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url, env.COMMUNITY_FEATURES_ENABLED === 'true');
   const publicMedia = path.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
   if (method === 'GET' && publicMedia) return serveSellerMedia(env, publicMedia[1]);
   const storeAvatar = path.match(/^\/api\/v1\/store-media\/([0-9a-f-]{36})$/i);
@@ -1449,6 +1800,30 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/auth/verify-email/resend') return requestAccountEmail(request, env, 'email_verification');
 
   const auth = await currentSession(request, env.DB);
+  const productLikeRoute = /^\/api\/v1\/products\/[0-9a-f-]{36}\/like$/i.test(path);
+  const communityBlockRoute = /^\/api\/v1\/users\/[0-9a-f-]{36}\/block$/i.test(path);
+  if ((path.startsWith('/api/v1/community/') || path.startsWith('/api/v1/admin/community/') ||
+      path.startsWith('/api/v1/community-media/') || path === '/api/v1/users/me/blocks' ||
+      productLikeRoute || communityBlockRoute) &&
+      env.COMMUNITY_FEATURES_ENABLED !== 'true') {
+    return fail(404, 'Community features are not available yet.');
+  }
+  const communityMedia = path.match(/^\/api\/v1\/community-media\/([0-9a-f-]{36})$/i);
+  if (method === 'GET' && communityMedia) {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return serveCommunityMedia(request, env, auth, communityMedia[1]);
+  }
+  if (method === 'POST' && path === '/api/v1/community/media') {
+    const active = await requireMutation(request, env.DB);
+    if (!active.user.email_verified) throw new HttpError(403, 'Verify your account before sharing a photo.');
+    return uploadCommunityMedia(request, env, active);
+  }
+  const communityMediaDelete = path.match(/^\/api\/v1\/community\/media\/([0-9a-f-]{36})$/i);
+  if (method === 'DELETE' && communityMediaDelete) {
+    const active = await requireMutation(request, env.DB);
+    await deleteUnusedCommunityMedia(env, active, communityMediaDelete[1]);
+    return json({ deleted: true });
+  }
   if (method === 'GET' && path === '/api/v1/users/me/avatar') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return serveAccountAvatar(env, auth.user.id);
@@ -1490,6 +1865,58 @@ async function handleRequest(request, env) {
     if (!auth) return fail(401, 'Sign in to continue.');
     return json({ user: auth.user, csrf_token: auth.session.csrf_token });
   }
+  if (path === '/api/v1/community/feed' && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return communityFeed(env.DB, auth, url);
+  }
+  if (path === '/api/v1/community/posts' && method === 'POST') {
+    const active = await requireMutation(request, env.DB);
+    if (!active.user.email_verified) throw new HttpError(403, 'Verify your account before posting.');
+    return createCommunityPost(request, env.DB, active);
+  }
+  if (path === '/api/v1/community/leaderboards' && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return communityLeaderboards(env.DB, url, auth);
+  }
+  const communityUserFollow = path.match(/^\/api\/v1\/community\/users\/([0-9a-f-]{36})\/follow$/i);
+  if (communityUserFollow && ['POST', 'DELETE'].includes(method)) {
+    const active = await requireMutation(request, env.DB);
+    return setCommunityUserFollow(env.DB, active, communityUserFollow[1], method === 'POST');
+  }
+  if (path === '/api/v1/users/me/blocks' && method === 'GET') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listBlockedUsers(env.DB, auth);
+  }
+  const communityInteraction = path.match(/^\/api\/v1\/community\/posts\/([0-9a-f-]{36})\/(like|repost|report)$/i);
+  if (communityInteraction && ['POST', 'DELETE'].includes(method)) {
+    const active = await requireMutation(request, env.DB);
+    const [, postId, action] = communityInteraction;
+    if (action === 'report' && method === 'POST') return reportCommunityPost(request, env.DB, active, postId);
+    if (action === 'report') throw new HttpError(405, 'Reports cannot be withdrawn from this endpoint.');
+    await rateLimit(env.DB, request, `community-${action}`, 90, 3600, active.user.id);
+    return setCommunityInteraction(env.DB, active, postId, action === 'like' ? 'community_post_likes' : 'community_post_reposts', method === 'POST');
+  }
+  const productLike = path.match(/^\/api\/v1\/products\/([0-9a-f-]{36})\/like$/i);
+  if (productLike && ['POST', 'DELETE'].includes(method)) {
+    const active = await requireMutation(request, env.DB);
+    await rateLimit(env.DB, request, 'product-like', 120, 3600, active.user.id);
+    return setProductLike(env.DB, active, productLike[1], method === 'POST');
+  }
+  const userBlock = path.match(/^\/api\/v1\/users\/([0-9a-f-]{36})\/block$/i);
+  if (userBlock && ['POST', 'DELETE'].includes(method)) {
+    const active = await requireMutation(request, env.DB);
+    return setUserBlock(env.DB, active, userBlock[1], method === 'POST');
+  }
+  if (method === 'GET' && path === '/api/v1/admin/community/reports') {
+    if (!auth || !(await isAdministrator(env.DB, auth.user))) throw new HttpError(403, 'Administrator access is required.');
+    return adminCommunityReports(env.DB);
+  }
+  const communityModeration = path.match(/^\/api\/v1\/admin\/community\/posts\/([0-9a-f-]{36})$/i);
+  if (method === 'PATCH' && communityModeration) {
+    const active = await requireMutation(request, env.DB);
+    if (!(await isAdministrator(env.DB, active.user))) throw new HttpError(403, 'Administrator access is required.');
+    return moderateCommunityPost(request, env.DB, active, communityModeration[1]);
+  }
   if (method === 'GET' && path === '/api/v1/seller/application') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return json(await sellerApplication(env.DB, auth.user.id));
@@ -1500,11 +1927,14 @@ async function handleRequest(request, env) {
   }
   if (method === 'GET' && path === '/api/v1/users/me/preferences') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
-    const [saved, followed] = await Promise.all([
+    const [saved, followed, liked] = await Promise.all([
       env.DB.prepare('SELECT product_id FROM saved_products WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all(),
       env.DB.prepare('SELECT seller_id FROM followed_sellers WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all(),
+      env.COMMUNITY_FEATURES_ENABLED === 'true'
+        ? env.DB.prepare('SELECT product_id FROM product_likes WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all()
+        : Promise.resolve({ results: [] }),
     ]);
-    return json({ saved_product_ids: saved.results.map((row) => row.product_id), followed_seller_ids: followed.results.map((row) => row.seller_id) });
+    return json({ saved_product_ids: saved.results.map((row) => row.product_id), followed_seller_ids: followed.results.map((row) => row.seller_id), liked_product_ids: liked.results.map((row) => row.product_id) });
   }
   const preference = path.match(/^\/api\/v1\/users\/me\/(saved|following)\/([0-9a-f-]{36})$/i);
   if (preference && ['PUT', 'DELETE'].includes(method)) {

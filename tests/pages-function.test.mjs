@@ -27,9 +27,10 @@ const productRow = {
   available_quantity: 2,
 };
 
-function mockEnv({ accountCount = 0, signupInsertChanges = 1 } = {}) {
+function mockEnv({ accountCount = 0, signupInsertChanges = 1, communityFeaturesEnabled = false, calls = [] } = {}) {
   const db = {
     prepare(sql) {
+      calls.push(sql);
       return {
         bind() {
           return this;
@@ -54,7 +55,11 @@ function mockEnv({ accountCount = 0, signupInsertChanges = 1 } = {}) {
       return statements.map(() => ({ meta: { changes: 1 } }));
     },
   };
-  return { DB: db, GOOGLE_CLIENT_ID: 'test-client' };
+  return {
+    DB: db,
+    GOOGLE_CLIENT_ID: 'test-client',
+    COMMUNITY_FEATURES_ENABLED: communityFeaturesEnabled ? 'true' : 'false',
+  };
 }
 
 async function sessionCookie(rawToken) {
@@ -63,7 +68,7 @@ async function sessionCookie(rawToken) {
   return { hash, cookie: `mle_session=${rawToken}` };
 }
 
-function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', memberRole = 'owner', superadmin = false } = {}) {
+function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', memberRole = 'owner', superadmin = false, chatKeyReady = false, followsSeller = false } = {}) {
   const userId = '00000000-0000-4000-8000-000000000001';
   const sellerId = 'seller-id';
   const csrfToken = 'csrf-token';
@@ -80,6 +85,11 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
         async first() {
           if (sql.includes('RETURNING request_count')) return { request_count: 1 };
           if (sql.includes('FROM auth_sessions')) return { id: 'session-id', user_id: userId, csrf_token: csrfToken };
+          if (sql.includes('SELECT 1 FROM user_chat_keys')) return chatKeyReady ? { value: 1 } : null;
+          if (sql.includes('SELECT public_key_jwk FROM user_chat_keys')) return { public_key_jwk: '{"kty":"EC","crv":"P-256","x":"x","y":"y"}' };
+          if (sql.includes('FROM sellers s JOIN seller_members sm')) return { id: sellerId, display_name: 'Test Shop', owner_id: 'seller-owner-id' };
+          if (sql.includes('FROM followed_sellers')) return followsSeller ? { value: 1 } : null;
+          if (sql.includes('SELECT id FROM conversations WHERE buyer_id')) return { id: 'conversation-id' };
           if (sql.includes('SELECT id, status, email_verified_at FROM users WHERE id =')) {
             return { id: call.values[0], status: 'active', email_verified_at: '2026-10-22T00:00:00Z' };
           }
@@ -131,9 +141,10 @@ test('readiness route checks D1 and returns ready', async () => {
 });
 
 test('product listing maps D1 rows into the public API shape', async () => {
+  const calls = [];
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/products'),
-    env: mockEnv(),
+    env: mockEnv({ calls }),
   });
   const result = await response.json();
 
@@ -142,7 +153,22 @@ test('product listing maps D1 rows into the public API shape', async () => {
   assert.equal(result.items[0].name, 'Filter coffee');
   assert.equal(result.items[0].seller.display_name, 'Local Maker');
   assert.equal(result.items[0].variant.price_paise, 25000);
+  assert.equal(result.items[0].like_count, 0);
+  assert.equal(calls.some((sql) => sql.includes('product_likes')), false);
   assert.equal(result.next_cursor, null);
+});
+
+test('product listing includes engagement counts only when community is enabled', async () => {
+  const calls = [];
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/products'),
+    env: mockEnv({ communityFeaturesEnabled: true, calls }),
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(calls.some((sql) => sql.includes('product_likes')), true);
+  assert.equal(result.items[0].like_count, 0);
 });
 
 test('order creation is unavailable when checkout is disabled', async () => {
@@ -188,6 +214,161 @@ test('order creation can be explicitly enabled with DISABLE_CHECKOUT=false', asy
   });
 
   assert.equal(response.status, 401);
+});
+
+test('community endpoints remain unavailable until the pilot feature flag is enabled', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/feed'),
+    env: mockEnv(),
+  });
+  assert.equal(response.status, 404);
+  assert.match((await response.json()).error.message, /not available yet/i);
+});
+
+test('community block-management endpoints remain unavailable until the pilot is enabled', async () => {
+  const blockResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/users/00000000-0000-4000-8000-000000000002/block', {
+      method: 'POST',
+    }),
+    env: mockEnv(),
+  });
+  const listResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/blocks'),
+    env: mockEnv(),
+  });
+  assert.equal(blockResponse.status, 404);
+  assert.match((await blockResponse.json()).error.message, /not available yet/i);
+  assert.equal(listResponse.status, 404);
+});
+
+test('shopper follows are unavailable until community features are enabled', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  const { cookie } = await sessionCookie('community-follow-disabled');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/users/00000000-0000-4000-8000-000000000002/follow', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: cookie, 'X-CSRF-Token': auth.csrfToken },
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 404);
+  assert.match((await response.json()).error.message, /not available yet/i);
+});
+
+test('community feed requires a signed-in account when enabled', async () => {
+  const env = mockEnv();
+  env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/feed'),
+    env,
+  });
+  assert.equal(response.status, 401);
+});
+
+test('shopper follow toggles require a signed-in account and persist a community follow', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const { cookie } = await sessionCookie('community-shopper-follow');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/users/00000000-0000-4000-8000-000000000002/follow', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: cookie, 'X-CSRF-Token': auth.csrfToken },
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { following: true, changed: true });
+  assert.equal(auth.calls.some((call) => call.sql.includes('INSERT OR IGNORE INTO community_user_follows')), true);
+});
+
+test('community leaderboards provide active seller and shopper follow state', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const { cookie } = await sessionCookie('community-leaderboards');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/leaderboards?district=all', {
+      headers: { Cookie: cookie },
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(result.sellers, []);
+  assert.deepEqual(result.shoppers, []);
+  assert.equal(auth.calls.some((call) => call.sql.includes('owner_user_id')), true);
+  assert.equal(auth.calls.some((call) => call.sql.includes('community_user_follows')), true);
+});
+
+test('unfollowed buyers cannot read or send messages in an existing seller chat', async () => {
+  const getAuth = authenticatedEnv({ accountType: 'buyer', followsSeller: false });
+  const getSession = await sessionCookie('unfollowed-chat-read');
+  const getResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/conversations/00000000-0000-4000-8000-000000000002/messages', {
+      headers: { Cookie: getSession.cookie },
+    }),
+    env: getAuth.env,
+  });
+  assert.equal(getResponse.status, 404);
+
+  const postAuth = authenticatedEnv({ accountType: 'buyer', followsSeller: false });
+  const postSession = await sessionCookie('unfollowed-chat-send');
+  const postResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/conversations/00000000-0000-4000-8000-000000000002/messages', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: postSession.cookie,
+        'X-CSRF-Token': postAuth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ciphertext: 'Y2lwaGVydGV4dC1wYXlsb2FkLXN0cmluZw', nonce: 'MTIzNDU2Nzg5MDEyMzQ1Ng', salt: 'MTIzNDU2Nzg5MDEyMzQ1Njc4OTA' }),
+    }),
+    env: postAuth.env,
+  });
+  assert.equal(postResponse.status, 404);
+});
+
+test('buyers cannot start seller chat until they follow the approved seller', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true });
+  const { cookie } = await sessionCookie('follow-gated-chat');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/conversations', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ seller_id: '00000000-0000-4000-8000-000000000002' }),
+    }),
+    env: auth.env,
+  });
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error.message, /follow this seller/i);
+});
+
+test('buyers who follow an approved seller can start a conversation', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true, followsSeller: true });
+  const { cookie } = await sessionCookie('followed-seller-chat');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/conversations', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ seller_id: '00000000-0000-4000-8000-000000000002' }),
+    }),
+    env: auth.env,
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).id, 'conversation-id');
 });
 
 test('approved sellers can upload supported product photos to R2', async () => {

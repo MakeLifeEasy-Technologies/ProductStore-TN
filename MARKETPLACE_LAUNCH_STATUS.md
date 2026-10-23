@@ -2,6 +2,9 @@
 
 ## Implemented in this workspace
 
+- Community pilot code is implemented locally behind `COMMUNITY_FEATURES_ENABLED`; it is not live until migration `0014_tamil_nadu_community.sql` has been applied and the Pages build and Functions flag are both enabled. It includes signed-in district/Tamil Nadu ideas feeds, photo attachments, likes/reposts, reporting/blocking and unblock controls, an administrator report queue, verified-account product likes, seller/innovator engagement leaderboards, and a People & boards page with district and statewide seller/shopper recommendations. Shopper-to-shopper follows are separate from seller follows. Engagement points describe activity, not product quality or trustworthiness.
+- Seller chat creation is restricted to signed-in buyers who follow the approved seller; the API also rechecks the follow relationship for buyer conversation reads and messages. Messages display followed sellers and score-ranked seller/shopper suggestions. Existing sellers can reply. Chat remains subject to the documented pilot protocol limitations.
+
 - Public product and category catalog backed by Cloudflare D1.
 - Google sign-in, user profiles, structured seller applications, seller approval, and product publishing.
 - Seller applications collect business name/type, contact phone, address, district, product categories, business description, and policy acknowledgement. PAN, GSTIN, bank details, and identity documents are not collected.

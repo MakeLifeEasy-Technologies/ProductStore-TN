@@ -22,7 +22,8 @@ const productionPagesBuild = isPagesBuild && process.env.CF_PAGES_BRANCH === 'pr
 const authMode = JSON.stringify(productionPagesBuild ? 'email' : process.env.AUTH_MODE === 'google-only' || (isPagesBuild && !process.env.AUTH_MODE) ? 'google-only' : 'email');
 const checkoutSetting = process.env.DISABLE_CHECKOUT?.toLowerCase();
 const disableCheckout = checkoutSetting === 'true' || (checkoutSetting !== 'false' && !productionPagesBuild);
-const runtimeConfig = `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode}, DISABLE_CHECKOUT: ${disableCheckout} };\n`;
+const communityFeaturesEnabled = process.env.COMMUNITY_FEATURES_ENABLED?.toLowerCase() === 'true';
+const runtimeConfig = `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode}, DISABLE_CHECKOUT: ${disableCheckout}, COMMUNITY_FEATURES_ENABLED: ${communityFeaturesEnabled} };\n`;
 writeFileSync(join(output, 'runtime-config.js'), runtimeConfig);
 
 const contentHash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12);
