@@ -1,6 +1,9 @@
 const SESSION_COOKIE = 'mle_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_BODY_BYTES = 32_000;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024;
 const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
 const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$fKTodsLhG1DFmrTE14CJGK3eYqxM1kecmDevCR8Opn0';
 const CATEGORIES = new Map([
@@ -87,6 +90,138 @@ async function sendAccountEmail(env, to, subject, text) {
   if (!response.ok) throw new HttpError(503, 'Account email could not be sent. Please try again later.');
 }
 
+function normalizeIndianPhone(value) {
+  const digits = String(value || '').replace(/[\s()-]/g, '');
+  const normalized = digits.startsWith('+91') ? digits : digits.startsWith('91') && digits.length === 12 ? `+${digits}` : digits.length === 10 ? `+91${digits}` : digits;
+  if (!/^\+91[6-9]\d{9}$/.test(normalized)) throw new HttpError(422, 'Enter a valid 10-digit Indian mobile number.');
+  return normalized;
+}
+
+function twilioVerifyReady(env) {
+  return Boolean(env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET && env.TWILIO_VERIFY_SERVICE_SID);
+}
+
+async function twilioVerifyRequest(env, path, values) {
+  if (!twilioVerifyReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
+  const form = new URLSearchParams(values);
+  const auth = btoa(`${env.TWILIO_API_KEY_SID}:${env.TWILIO_API_KEY_SECRET}`);
+  const response = await fetch(`https://verify.twilio.com/v2/Services/${encodeURIComponent(env.TWILIO_VERIFY_SERVICE_SID)}/${path}`, {
+    method: 'POST',
+    headers: { authorization: `Basic ${auth}`, 'content-type': 'application/x-www-form-urlencoded' },
+    body: form,
+  });
+  if (!response.ok) throw new HttpError(503, 'We could not send or verify the mobile code. Please try again later.');
+  return response.json();
+}
+
+function configuredSignupLimit(env) {
+  if (env.SIGNUP_USER_LIMIT == null) return null;
+  const limit = Number(env.SIGNUP_USER_LIMIT);
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new HttpError(503, 'Account signup is temporarily unavailable.');
+  return limit;
+}
+
+async function assertSignupHasCapacity(db, env) {
+  const limit = configuredSignupLimit(env);
+  if (limit === null) return;
+  const result = await db.prepare('SELECT COUNT(*) AS account_count FROM users').first();
+  if (Number(result?.account_count || 0) >= limit) {
+    throw new HttpError(409, `This research pilot has reached its ${limit}-account limit. Please contact the team for access.`);
+  }
+}
+
+async function insertSignupUser(db, env, fields) {
+  const limit = configuredSignupLimit(env);
+  const columns = Object.keys(fields);
+  const values = Object.values(fields);
+  const expressions = values.map((value) => value && typeof value === 'object' && 'sql' in value ? value.sql : '?');
+  const bindings = values.filter((value) => !(value && typeof value === 'object' && 'sql' in value));
+  const columnSql = columns.join(', ');
+  const valuesSql = expressions.join(', ');
+  const query = limit === null
+    ? `INSERT INTO users (${columnSql}) VALUES (${valuesSql})`
+    : `INSERT INTO users (${columnSql}) SELECT ${valuesSql} WHERE (SELECT COUNT(*) FROM users) < ?`;
+  const result = await db.prepare(query).bind(...bindings, ...(limit === null ? [] : [limit])).run();
+  if (limit !== null && result.meta.changes === 0) {
+    throw new HttpError(409, `This research pilot has reached its ${limit}-account limit. Please contact the team for access.`);
+  }
+}
+
+async function requestPhoneCode(request, env, signup) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  if (!twilioVerifyReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
+  await rateLimit(env.DB, request, signup ? 'phone-signup-otp-ip' : 'phone-login-otp-ip', 5, 600);
+  const body = await readJson(request);
+  const phone = normalizeIndianPhone(body.phone);
+  await rateLimit(env.DB, request, signup ? 'phone-signup-otp-phone' : 'phone-login-otp-phone', 3, 600, phone);
+  if (signup) {
+    await assertSignupHasCapacity(env.DB, env);
+    const name = String(body.display_name || body.name || '').trim();
+    const accountType = body.account_type === 'seller' || body.role === 'seller' ? 'seller' : 'buyer';
+    const storeName = String(body.store_name || body.storeName || '').trim();
+    const location = String(body.location || '').trim();
+    if (name.length < 2 || name.length > 120) throw new HttpError(422, 'Enter your name.');
+    if (accountType === 'seller' && (storeName.length < 2 || storeName.length > 160)) throw new HttpError(422, 'Enter a shop name between 2 and 160 characters.');
+    if (location) {
+      const district = await env.DB.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE').bind(location).first();
+      if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+    }
+  } else {
+    const account = await env.DB.prepare('SELECT id FROM users WHERE phone_number = ? AND phone_verified_at IS NOT NULL AND status = ?')
+      .bind(phone, 'active').first();
+    if (!account) return json({ message: 'If an active account matches that number, a sign-in code will be sent.' }, 202);
+  }
+  await twilioVerifyRequest(env, 'Verifications', { To: phone, Channel: 'sms' });
+  return json({ message: signup ? 'If this number can be used, a verification code has been sent.' : 'If an active account matches that number, a sign-in code will be sent.' }, 202);
+}
+
+async function checkPhoneCode(request, env, signup) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, signup ? 'phone-signup-verify-ip' : 'phone-login-verify-ip', 10, 600);
+  const body = await readJson(request);
+  const phone = normalizeIndianPhone(body.phone);
+  const code = String(body.code || '').trim();
+  if (!/^\d{4,10}$/.test(code)) throw new HttpError(401, 'The mobile code is invalid or has expired.');
+  await rateLimit(env.DB, request, signup ? 'phone-signup-verify-phone' : 'phone-login-verify-phone', 5, 600, phone);
+  const verification = await twilioVerifyRequest(env, 'VerificationCheck', { To: phone, Code: code });
+  if (verification.status !== 'approved') throw new HttpError(401, 'The mobile code is invalid or has expired.');
+  if (signup) {
+    const name = String(body.display_name || body.name || '').trim();
+    const accountType = body.account_type === 'seller' ? 'seller' : body.account_type === 'buyer' ? 'buyer' : null;
+    const storeName = String(body.store_name || '').trim();
+    const location = String(body.location || '').trim();
+    if (name.length < 2 || name.length > 120 || !accountType) throw new HttpError(422, 'The signup details are invalid. Start again.');
+    if (accountType === 'seller' && (storeName.length < 2 || storeName.length > 160)) throw new HttpError(422, 'Enter a valid shop name.');
+    let district = null;
+    if (location) {
+      district = await env.DB.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE').bind(location).first();
+      if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+    }
+    const existing = await env.DB.prepare('SELECT id FROM users WHERE phone_number = ?').bind(phone).first();
+    if (existing) throw new HttpError(409, 'An account already uses this mobile number. Sign in instead.');
+    const id = uuid();
+    const hiddenEmail = `phone+${await sha256(phone)}@phone.invalid`;
+    const user = { id, email: hiddenEmail, display_name: name, account_type: accountType };
+    await insertSignupUser(env.DB, env, {
+      id, email: hiddenEmail, display_name: name, google_subject: `phone:${uuid()}`,
+      account_type: accountType, status: 'active', phone_number: phone,
+      phone_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
+    });
+    if (accountType === 'seller') {
+      try { await createSeller(env.DB, user, storeName, location); }
+      catch (error) { await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id).run(); throw error; }
+    } else if (district) {
+      await env.DB.prepare('UPDATE users SET shopping_district_id = ? WHERE id = ?').bind(district.id, id).run();
+    }
+
+    return issueSession(env.DB, request, id);
+  }
+  const account = await env.DB.prepare('SELECT id, status, phone_verified_at FROM users WHERE phone_number = ?')
+    .bind(phone).first();
+  if (!account || account.status !== 'active' || !account.phone_verified_at) throw new HttpError(401, 'The mobile code is invalid or has expired.');
+  return issueSession(env.DB, request, account.id);
+}
+
 async function createAccountToken(db, userId, purpose, lifetimeSeconds) {
   const raw = randomToken();
   const now = Math.floor(Date.now() / 1000);
@@ -111,20 +246,21 @@ async function createPasswordAccount(request, env) {
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
   const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').bind(email).first();
   if (existing) throw new HttpError(409, 'An account already exists for this email address. Sign in or use account recovery.');
+  await assertSignupHasCapacity(env.DB, env);
   const passwordHash = await hashPassword(password);
   const user = { id: uuid(), email, display_name: name, account_type: accountType };
   const subject = `password:${uuid()}`;
-  await env.DB.prepare(`INSERT INTO users (id, email, display_name, google_subject, account_type, status, password_hash, email_verified_at)
-    VALUES (?, ?, ?, ?, ?, 'active', ?, NULL)`)
-    .bind(user.id, email, name, subject, accountType, passwordHash).run();
+  await insertSignupUser(env.DB, env, {
+    id: user.id, email, display_name: name, google_subject: subject,
+    account_type: accountType, status: 'active', password_hash: passwordHash,
+    email_verified_at: null,
+  });
   if (accountType === 'seller') {
     try { await createSeller(env.DB, user, body.store_name, body.location); }
     catch (error) { await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run(); throw error; }
   }
-  const token = await createAccountToken(env.DB, user.id, 'email_verification', 24 * 60 * 60);
-  const link = `${new URL(request.url).origin}/#verify_token=${encodeURIComponent(token)}`;
-  await sendAccountEmail(env, email, 'Verify your MakeLifeEasy account', `Verify your email address within 24 hours:\n\n${link}\n\nIf you did not create this account, you can ignore this email.`);
-  return json({ message: 'Account created. Check your email for a verification link before signing in.' }, 201);
+  await createEmailOtpChallenge(env, user, 'email_verification', 'Verify your MakeLifeEasy account');
+  return json({ message: 'Account created. Enter the six-digit code sent to your email to verify it and sign in.' }, 201);
 }
 
 async function loginPassword(request, env) {
@@ -139,8 +275,127 @@ async function loginPassword(request, env) {
   const valid = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
   if (!user || !valid) throw new HttpError(401, 'Email or password is incorrect.');
   if (user.status !== 'active') throw new HttpError(403, 'This account is not active.');
-  if (!user.email_verified_at) throw new HttpError(403, 'Verify your email address before signing in. Use the verification email or request another link.');
+  if (!user.email_verified_at) throw new HttpError(403, 'Verify your email address before signing in. Enter the code sent to your email or request another code.');
   return issueSession(env.DB, request, user.id);
+}
+
+function createEmailCode() {
+  const limit = Math.floor(0x1_0000_0000 / 1_000_000) * 1_000_000;
+  const bytes = new Uint32Array(1);
+  do crypto.getRandomValues(bytes); while (bytes[0] >= limit);
+  return String(bytes[0] % 1_000_000).padStart(6, '0');
+}
+
+function emailOtpHash(secret, userId, code) {
+  return sha256(`makelifeeasy:email-otp:v1:${secret}:${userId}:${code}`);
+}
+
+async function createEmailOtpChallenge(env, user, purpose, subject) {
+  const code = createEmailCode();
+  const now = Math.floor(Date.now() / 1000);
+  const id = uuid();
+  await env.DB.prepare('UPDATE email_sign_in_codes SET used_at = ? WHERE user_id = ? AND purpose = ? AND used_at IS NULL')
+    .bind(now, user.id, purpose).run();
+  await env.DB.prepare('INSERT INTO email_sign_in_codes (id, user_id, code_hash, expires_at, purpose) VALUES (?, ?, ?, ?, ?)')
+    .bind(id, user.id, await emailOtpHash(env.RESEND_API_KEY, user.id, code), now + 10 * 60, purpose).run();
+  try {
+    await sendAccountEmail(env, user.email, subject, `Your six-digit code is ${code}. It expires in 10 minutes.\n\nIf you did not request this code, you can ignore this email.`);
+  } catch (error) {
+    await env.DB.prepare('UPDATE email_sign_in_codes SET used_at = ? WHERE id = ? AND used_at IS NULL').bind(now, id).run();
+    throw error;
+  }
+}
+
+async function requestEmailOtp(request, env) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, 'email-otp-request-ip', 5, 600);
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(422, 'Enter a valid email address.');
+  await rateLimit(env.DB, request, 'email-otp-request-email', 3, 600, email);
+  if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
+
+  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND email_verified_at IS NOT NULL AND status = ?')
+    .bind(email, 'active').first();
+  const responseMessage = 'If an active, verified account matches that email, a sign-in code will be sent.';
+  if (!user) return json({ message: responseMessage }, 202);
+
+  await createEmailOtpChallenge(env, { ...user, email }, 'sign_in', 'Your MakeLifeEasy sign-in code');
+  return json({ message: responseMessage }, 202);
+}
+
+async function verifyEmailOtp(request, env) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, 'email-otp-verify-ip', 10, 600);
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  const code = String(body.code || '').trim();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) {
+    throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  }
+  await rateLimit(env.DB, request, 'email-otp-verify-email', 5, 600, email);
+  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND email_verified_at IS NOT NULL AND status = ?')
+    .bind(email, 'active').first();
+  if (!user) throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+
+  const now = Math.floor(Date.now() / 1000);
+  const challenge = await env.DB.prepare(`SELECT id, code_hash, expires_at, attempts FROM email_sign_in_codes
+    WHERE user_id = ? AND purpose = 'sign_in' AND used_at IS NULL ORDER BY created_at DESC LIMIT 1`).bind(user.id).first();
+  if (!challenge || challenge.expires_at <= now || challenge.attempts >= 5) {
+    if (challenge) await env.DB.prepare('UPDATE email_sign_in_codes SET used_at = ? WHERE id = ? AND used_at IS NULL').bind(now, challenge.id).run();
+    throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  }
+
+  const expected = await emailOtpHash(env.RESEND_API_KEY || '', user.id, code);
+  if (expected !== challenge.code_hash) {
+    await env.DB.prepare('UPDATE email_sign_in_codes SET attempts = attempts + 1, used_at = CASE WHEN attempts + 1 >= 5 THEN ? ELSE used_at END WHERE id = ? AND used_at IS NULL AND attempts < 5')
+      .bind(now, challenge.id).run();
+    throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  }
+
+  const claimed = await env.DB.prepare(`UPDATE email_sign_in_codes SET used_at = ?, attempts = attempts + 1
+    WHERE id = ? AND used_at IS NULL AND expires_at > ? AND attempts < 5 RETURNING user_id`)
+    .bind(now, challenge.id, now).first();
+  if (!claimed) throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  return issueSession(env.DB, request, claimed.user_id);
+}
+
+async function verifySignupEmailOtp(request, env) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  await rateLimit(env.DB, request, 'email-verification-otp-ip', 10, 600);
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  const code = String(body.code || '').trim();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) {
+    throw new HttpError(401, 'The verification code is invalid or has expired.');
+  }
+  await rateLimit(env.DB, request, 'email-verification-otp-email', 5, 600, email);
+  const user = await env.DB.prepare('SELECT id, email_verified_at, status, password_hash FROM users WHERE email = ? COLLATE NOCASE')
+    .bind(email).first();
+  if (!user || user.email_verified_at || user.status !== 'active' || !user.password_hash) {
+    throw new HttpError(401, 'The verification code is invalid or has expired.');
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const challenge = await env.DB.prepare(`SELECT id, code_hash, expires_at, attempts FROM email_sign_in_codes
+    WHERE user_id = ? AND purpose = 'email_verification' AND used_at IS NULL ORDER BY created_at DESC LIMIT 1`)
+    .bind(user.id).first();
+  if (!challenge || challenge.expires_at <= now || challenge.attempts >= 5) {
+    if (challenge) await env.DB.prepare('UPDATE email_sign_in_codes SET used_at = ? WHERE id = ? AND used_at IS NULL').bind(now, challenge.id).run();
+    throw new HttpError(401, 'The verification code is invalid or has expired.');
+  }
+  const expected = await emailOtpHash(env.RESEND_API_KEY || '', user.id, code);
+  if (expected !== challenge.code_hash) {
+    await env.DB.prepare('UPDATE email_sign_in_codes SET attempts = attempts + 1, used_at = CASE WHEN attempts + 1 >= 5 THEN ? ELSE used_at END WHERE id = ? AND used_at IS NULL AND attempts < 5')
+      .bind(now, challenge.id).run();
+    throw new HttpError(401, 'The verification code is invalid or has expired.');
+  }
+  const claimed = await env.DB.prepare(`UPDATE email_sign_in_codes SET used_at = ?, attempts = attempts + 1
+    WHERE id = ? AND purpose = 'email_verification' AND used_at IS NULL AND expires_at > ? AND attempts < 5 RETURNING user_id`)
+    .bind(now, challenge.id, now).first();
+  if (!claimed) throw new HttpError(401, 'The verification code is invalid or has expired.');
+  await env.DB.prepare('UPDATE users SET email_verified_at = strftime(\'%Y-%m-%dT%H:%M:%fZ\', \'now\') WHERE id = ?')
+    .bind(claimed.user_id).run();
+  return issueSession(env.DB, request, claimed.user_id);
 }
 
 async function requestAccountEmail(request, env, purpose) {
@@ -149,12 +404,16 @@ async function requestAccountEmail(request, env, purpose) {
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
   const body = await readJson(request);
   const email = String(body.email || '').trim().toLowerCase();
-  const user = await env.DB.prepare('SELECT id, email_verified_at, password_hash FROM users WHERE email = ? COLLATE NOCASE')
+  const user = await env.DB.prepare('SELECT id, email, email_verified_at, password_hash FROM users WHERE email = ? COLLATE NOCASE')
     .bind(email).first();
   let message = purpose === 'password_reset'
     ? 'If an account matches that address, password reset instructions will be sent.'
-    : 'If an account needs email verification, a verification link will be sent.';
+    : 'If an account needs email verification, a verification code will be sent.';
   if (user && (purpose === 'password_reset' ? Boolean(user.password_hash) : !user.email_verified_at)) {
+    if (purpose === 'email_verification' && user.password_hash) {
+      await createEmailOtpChallenge(env, user, 'email_verification', 'Verify your MakeLifeEasy account');
+      return json({ message }, 202);
+    }
     const token = await createAccountToken(env.DB, user.id, purpose, purpose === 'password_reset' ? 30 * 60 : 24 * 60 * 60);
     const fragment = purpose === 'password_reset' ? 'reset_token' : 'verify_token';
     const action = purpose === 'password_reset' ? 'Reset your password' : 'Verify your email address';
@@ -198,9 +457,9 @@ class HttpError extends Error {
   }
 }
 
-async function rateLimit(db, request, bucket, maxRequests, windowSeconds) {
+async function rateLimit(db, request, bucket, maxRequests, windowSeconds, subject = null) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const key = await sha256(`${bucket}:${ip}`);
+  const key = await sha256(subject === null ? `${bucket}:${ip}` : `${bucket}:subject:${subject}`);
   const now = Math.floor(Date.now() / 1000);
   const start = Math.floor(now / windowSeconds) * windowSeconds;
   const result = await db
@@ -244,7 +503,9 @@ async function verifyGoogleCredential(credential, clientId) {
 async function userOutput(db, userId) {
   const user = await db
     .prepare(
-      `SELECT u.id, u.display_name, u.email, u.bio, u.account_type, u.status, u.email_verified_at,
+      `SELECT u.id, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
+              u.phone_number, u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
+              u.avatar_media_id IS NOT NULL AS has_avatar,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
        FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id WHERE u.id = ?`,
     )
@@ -254,7 +515,9 @@ async function userOutput(db, userId) {
   const memberships = await db
     .prepare(
       `SELECT s.id AS seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
-              s.status AS seller_status, sm.role, d.name_en AS location, s.bio
+              s.status AS seller_status, sm.role, d.name_en AS location, s.bio,
+              CASE WHEN s.avatar_media_id IS NOT NULL AND s.status = 'active'
+                THEN '/api/v1/store-media/' || s.avatar_media_id ELSE NULL END AS seller_avatar_url
        FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
        LEFT JOIN districts d ON d.id = s.home_district_id
        WHERE sm.user_id = ? AND sm.status = 'active' ORDER BY s.created_at`,
@@ -264,14 +527,15 @@ async function userOutput(db, userId) {
   const roles = await db.prepare(`SELECT role_code FROM user_roles WHERE user_id = ? AND revoked_at IS NULL`).bind(userId).all();
   return {
     ...user,
-    email_verified: Boolean(user.email_verified_at),
+    email_verified: Boolean(user.email_verified_at || user.phone_verified_at),
+    is_admin: roles.results.some((role) => role.role_code === 'admin'),
     is_superadmin: roles.results.some((role) => role.role_code === 'superadmin'),
     seller_memberships: memberships.results,
   };
 }
 
 async function isAdministrator(db, user) {
-  return user.account_type === 'admin' || user.is_superadmin === true;
+  return user.account_type === 'admin' || user.is_admin === true || user.is_superadmin === true;
 }
 
 async function currentSession(request, db) {
@@ -301,7 +565,7 @@ async function requireMutation(request, db) {
   return auth;
 }
 
-async function issueSession(db, request, userId) {
+async function issueSession(db, request, userId, extra = {}) {
   const rawToken = randomToken();
   const csrfToken = randomToken(24);
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
@@ -315,7 +579,7 @@ async function issueSession(db, request, userId) {
     .run();
   const user = await userOutput(db, userId);
   return json(
-    { user, csrf_token: csrfToken },
+    { user, csrf_token: csrfToken, ...extra },
     200,
     { 'set-cookie': sessionCookie(rawToken) },
   );
@@ -374,6 +638,145 @@ async function createSeller(db, user, storeName, location) {
   ]);
 }
 
+async function sellerApplication(db, userId) {
+  const seller = await sellerForUser(db, userId);
+  if (!seller) throw new HttpError(403, 'Seller profile access is required.');
+  const application = await db.prepare(
+    `SELECT sa.id, sa.seller_type, sa.contact_phone, sa.business_address, sa.district_id,
+            d.name_en AS district, sa.product_categories, sa.business_description,
+            sa.policy_accepted_at, sa.status, sa.created_at
+     FROM seller_applications sa JOIN districts d ON d.id = sa.district_id
+     WHERE sa.seller_id = ?`,
+  ).bind(seller.id).first();
+  if (!application) return { application: null };
+  return {
+    application: {
+      ...application,
+      product_categories: JSON.parse(application.product_categories),
+    },
+  };
+}
+
+async function submitSellerApplication(request, db, auth) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'pending') {
+    throw new HttpError(403, 'Only a pending seller can submit an application.');
+  }
+  const body = await readJson(request);
+  const businessName = String(body.business_name || '').trim();
+  const sellerType = String(body.seller_type || '');
+  const phone = normalizeIndianPhone(body.contact_phone);
+  const address = String(body.business_address || '').trim();
+  const description = String(body.business_description || '').trim();
+  const categoryCodes = [...new Set(Array.isArray(body.product_categories) ? body.product_categories : [])];
+  if (businessName.length < 2 || businessName.length > 160) throw new HttpError(422, 'Enter a valid business name.');
+  if (!['individual', 'proprietorship', 'partnership', 'company'].includes(sellerType)) {
+    throw new HttpError(422, 'Choose a valid business type.');
+  }
+  if (address.length < 8 || address.length > 500) throw new HttpError(422, 'Enter a business address between 8 and 500 characters.');
+  if (!description || description.length > 2000) throw new HttpError(422, 'Describe your business in 1 to 2,000 characters.');
+  if (!categoryCodes.length || categoryCodes.length > CATEGORIES.size || categoryCodes.some((code) => !CATEGORIES.has(code))) {
+    throw new HttpError(422, 'Choose at least one valid product category.');
+  }
+  if (body.policy_accepted !== true) throw new HttpError(422, 'Accept the seller and listing policies to submit.');
+  const district = await db.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
+    .bind(String(body.district || '').trim()).first();
+  if (!district) throw new HttpError(422, 'Choose a valid Tamil Nadu district.');
+  const applicationId = uuid();
+  await db.batch([
+    db.prepare('UPDATE sellers SET display_name = ?, home_district_id = ? WHERE id = ? AND status = ?')
+      .bind(businessName, district.id, seller.id, 'pending'),
+    db.prepare(
+      `INSERT INTO seller_applications
+       (id, seller_id, seller_type, contact_phone, business_address, district_id, product_categories, business_description, policy_accepted_at, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'submitted')
+       ON CONFLICT(seller_id) DO UPDATE SET id = excluded.id, seller_type = excluded.seller_type,
+         contact_phone = excluded.contact_phone, business_address = excluded.business_address,
+         district_id = excluded.district_id, product_categories = excluded.product_categories,
+         business_description = excluded.business_description, policy_accepted_at = excluded.policy_accepted_at,
+         status = 'submitted', reviewed_by_user_id = NULL, reviewed_at = NULL`,
+    ).bind(applicationId, seller.id, sellerType, phone, address, district.id, JSON.stringify(categoryCodes), description),
+  ]);
+  return json({ id: applicationId, status: 'submitted' }, 201);
+}
+
+async function searchAdminUsers(db, query) {
+  const term = query.trim();
+  if (term.length < 2 || term.length > 100) throw new HttpError(422, 'Search with 2 to 100 characters.');
+  const escaped = term.replace(/[!%_]/g, (character) => `!${character}`);
+  const result = await db.prepare(
+    `SELECT u.id, u.display_name, u.email, u.account_type,
+            EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'admin' AND r.revoked_at IS NULL)
+              OR u.account_type = 'admin' AS is_admin,
+            EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'superadmin' AND r.revoked_at IS NULL)
+              AS is_superadmin
+     FROM users u
+     WHERE u.status = 'active' AND u.email_verified_at IS NOT NULL
+       AND (u.display_name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!')
+     ORDER BY u.display_name LIMIT 20`,
+  ).bind(`%${escaped}%`, `%${escaped}%`).all();
+  return result.results;
+}
+
+async function grantAdminRole(db, actor, userId) {
+  const target = await db.prepare(
+    'SELECT id, status, email_verified_at FROM users WHERE id = ?',
+  ).bind(userId).first();
+  if (!target || target.status !== 'active' || !target.email_verified_at) {
+    throw new HttpError(404, 'An active, email-verified account was not found.');
+  }
+  const currentRoles = await db.prepare(
+    'SELECT role_code FROM user_roles WHERE user_id = ? AND revoked_at IS NULL',
+  ).bind(userId).all();
+  if (currentRoles.results.some((role) => role.role_code === 'superadmin')) {
+    throw new HttpError(409, 'This account already has superadmin access.');
+  }
+  if (currentRoles.results.some((role) => role.role_code === 'admin')) return { id: userId, is_admin: true };
+  await db.batch([
+    db.prepare(
+      `INSERT INTO user_roles (id, user_id, role_code, granted_by_user_id)
+       VALUES (?, ?, 'admin', ?)`,
+    ).bind(uuid(), userId, actor.id),
+    db.prepare(
+      "INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action) VALUES (?, ?, ?, 'admin_granted')",
+    ).bind(uuid(), actor.id, userId),
+  ]);
+  return { id: userId, is_admin: true };
+}
+
+async function revokeAdminRole(db, actor, userId) {
+  if (actor.id === userId) throw new HttpError(409, 'You cannot remove your own admin access here.');
+  const target = await db.prepare(
+    'SELECT id, account_type FROM users WHERE id = ? AND status = ?',
+  ).bind(userId, 'active').first();
+  if (!target) throw new HttpError(404, 'The active account was not found.');
+  const roles = await db.prepare(
+    'SELECT role_code FROM user_roles WHERE user_id = ? AND revoked_at IS NULL',
+  ).bind(userId).all();
+  if (roles.results.some((role) => role.role_code === 'superadmin')) {
+    throw new HttpError(409, 'Superadmin access cannot be removed with the employee admin controls.');
+  }
+  const hasAdminRole = roles.results.some((role) => role.role_code === 'admin') || target.account_type === 'admin';
+  if (!hasAdminRole) throw new HttpError(404, 'This account does not have admin access.');
+  const revokedAt = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE user_roles SET revoked_at = ? WHERE user_id = ? AND role_code = 'admin' AND revoked_at IS NULL")
+      .bind(revokedAt, userId),
+    db.prepare(
+      `UPDATE users SET account_type = CASE
+         WHEN account_type = 'admin' THEN CASE WHEN EXISTS (
+           SELECT 1 FROM seller_members WHERE user_id = users.id AND status = 'active'
+         ) THEN 'seller' ELSE 'buyer' END
+         ELSE account_type END
+       WHERE id = ?`,
+    ).bind(userId),
+    db.prepare(
+      "INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action) VALUES (?, ?, ?, 'admin_revoked')",
+    ).bind(uuid(), actor.id, userId),
+  ]);
+  return { id: userId, is_admin: false };
+}
+
 async function loginGoogle(request, env) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   await rateLimit(env.DB, request, 'google-login', 20, 60);
@@ -397,7 +800,9 @@ async function loginGoogle(request, env) {
       user = { ...existing, id: existing.id, email, display_name: claims.name.trim().slice(0, 120) || email.split('@')[0] };
     }
   }
+  let isNewAccount = false;
   if (!user) {
+    await assertSignupHasCapacity(env.DB, env);
     user = {
       id: uuid(),
       email,
@@ -405,20 +810,44 @@ async function loginGoogle(request, env) {
       account_type: 'buyer',
       status: 'active',
     };
-    await env.DB
-      .prepare(
-        `INSERT INTO users (id, email, display_name, google_subject, account_type, status, email_verified_at)
-         VALUES (?, ?, ?, ?, 'buyer', 'active', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
-      )
-      .bind(user.id, email, user.display_name, claims.sub)
-      .run();
+    await insertSignupUser(env.DB, env, {
+      id: user.id, email, display_name: user.display_name, google_subject: claims.sub,
+      account_type: 'buyer', status: 'active',
+      email_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
+    });
+    isNewAccount = true;
   } else if (user.status !== 'active') {
     throw new HttpError(403, 'This account is not active.');
   }
-  if (body.account_type === 'seller' && !(await sellerForUser(env.DB, user.id))) {
-    await createSeller(env.DB, user, body.store_name, body.location);
+  return issueSession(env.DB, request, user.id, { is_new_account: isNewAccount });
+}
+
+async function completeGoogleProfile(request, env) {
+  const active = await requireMutation(request, env.DB);
+  const body = await readJson(request);
+  const name = String(body.display_name || '').trim();
+  const accountType = body.account_type === 'seller' ? 'seller' : body.account_type === 'buyer' ? 'buyer' : null;
+  const storeName = String(body.store_name || '').trim();
+  const location = String(body.location || '').trim();
+  if (name.length < 2 || name.length > 120) throw new HttpError(422, 'Enter your name.');
+  if (!accountType) throw new HttpError(422, 'Choose a shopper or seller account.');
+  if (accountType === 'seller' && (storeName.length < 2 || storeName.length > 160)) {
+    throw new HttpError(422, 'Enter a shop name between 2 and 160 characters.');
   }
-  return issueSession(env.DB, request, user.id);
+  let districtId = null;
+  if (location) {
+    const district = await env.DB.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
+      .bind(location).first();
+    if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+    districtId = district.id;
+  }
+  await env.DB.prepare('UPDATE users SET display_name = ?, shopping_district_id = ? WHERE id = ?')
+    .bind(name, districtId, active.user.id).run();
+  if (accountType === 'seller' && !(await sellerForUser(env.DB, active.user.id))) {
+    await createSeller(env.DB, { ...active.user, display_name: name }, storeName, location);
+  }
+  const user = await userOutput(env.DB, active.user.id);
+  return json({ user, csrf_token: active.session.csrf_token });
 }
 
 function mapProduct(row) {
@@ -429,6 +858,7 @@ function mapProduct(row) {
       display_name: row.seller_name,
       slug: row.seller_slug,
       status: row.seller_status,
+      avatar_url: row.seller_avatar_media_id ? `/api/v1/store-media/${row.seller_avatar_media_id}` : null,
     },
     name: row.name,
     description: row.description,
@@ -450,7 +880,8 @@ function mapProduct(row) {
 
 const PRODUCT_SELECT = `
   SELECT p.id, p.seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
-         s.status AS seller_status, p.name, p.description, p.status, p.media_url,
+         s.status AS seller_status, s.avatar_media_id AS seller_avatar_media_id,
+         p.name, p.description, p.status, p.media_url,
          p.media_type, p.created_at, c.id AS category_id, c.code AS category_code,
          c.name AS category_name, v.id AS variant_id, v.price_paise,
          v.compare_at_price_paise, v.unit_label, v.available_quantity
@@ -513,13 +944,23 @@ async function createProduct(request, db, auth) {
     throw new HttpError(422, 'Product unit or media type is invalid.');
   }
   if (media) {
-    let parsed;
-    try {
-      parsed = new URL(media);
-    } catch {
-      throw new HttpError(422, 'Media URL must be a valid HTTPS URL.');
+    const managedMedia = media.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
+    if (managedMedia) {
+      const asset = await db.prepare(
+        'SELECT content_type FROM seller_media_assets WHERE id = ? AND seller_id = ?',
+      ).bind(managedMedia[1], seller.id).first();
+      if (!asset || (asset.content_type.startsWith('video/') ? 'video' : 'image') !== mediaType) {
+        throw new HttpError(422, 'Upload a product photo or video that belongs to your shop.');
+      }
+    } else {
+      let parsed;
+      try {
+        parsed = new URL(media);
+      } catch {
+        throw new HttpError(422, 'Media URL must be a valid HTTPS URL.');
+      }
+      if (parsed.protocol !== 'https:') throw new HttpError(422, 'Media URL must use HTTPS.');
     }
-    if (parsed.protocol !== 'https:') throw new HttpError(422, 'Media URL must use HTTPS.');
   }
   const category = await db
     .prepare('SELECT id FROM categories WHERE code = ? AND is_active = 1')
@@ -565,6 +1006,189 @@ async function updateSellerProduct(request, db, auth, productId) {
     .bind(price, quantity, current.variant_id).run();
   const row = await db.prepare(`${PRODUCT_SELECT} AND p.id = ?`).bind(productId).first();
   return json(await mapProduct(row));
+}
+
+function mediaFileType(bytes, declaredType) {
+  const startsWith = (...signature) => signature.every((byte, index) => bytes[index] === byte);
+  if (declaredType === 'image/jpeg' && startsWith(0xff, 0xd8, 0xff)) return 'jpg';
+  if (declaredType === 'image/png' && startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'png';
+  if (declaredType === 'image/webp' && startsWith(0x52, 0x49, 0x46, 0x46) && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP') return 'webp';
+  if (declaredType === 'video/mp4' && String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp') return 'mp4';
+  if (declaredType === 'video/webm' && startsWith(0x1a, 0x45, 0xdf, 0xa3)) return 'webm';
+  return null;
+}
+
+async function uploadSellerMedia(request, env, auth) {
+  const seller = await sellerForUser(env.DB, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Product media storage is not configured yet.');
+  const contentLength = Number(request.headers.get('Content-Length') || 0);
+  if (contentLength > MAX_VIDEO_BYTES + 1_000_000) throw new HttpError(413, 'Videos must be 40 MB or smaller.');
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    throw new HttpError(400, 'Choose a valid photo or video file.');
+  }
+  const file = form.get('file');
+  if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1) {
+    throw new HttpError(422, 'Choose a photo or video file to upload.');
+  }
+  const mediaType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : null;
+  const maxBytes = mediaType === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+  if (!mediaType || file.size > maxBytes) {
+    throw new HttpError(422, mediaType === 'image' ? 'Photos must be 10 MB or smaller.' : 'Choose a supported video up to 40 MB.');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const extension = mediaFileType(bytes, file.type);
+  if (!extension) throw new HttpError(422, 'The file contents do not match a supported photo or video format.');
+
+  const mediaId = uuid();
+  const storageKey = `${seller.id}/${mediaId}.${extension}`;
+  await env.PRODUCT_MEDIA.put(storageKey, bytes, {
+    httpMetadata: { contentType: file.type, cacheControl: 'public, max-age=31536000, immutable' },
+  });
+  try {
+    await env.DB.prepare(
+      'INSERT INTO seller_media_assets (id, seller_id, storage_key, content_type, byte_size) VALUES (?, ?, ?, ?, ?)',
+    ).bind(mediaId, seller.id, storageKey, file.type, file.size).run();
+  } catch (error) {
+    await env.PRODUCT_MEDIA.delete(storageKey);
+    throw error;
+  }
+  return json({ id: mediaId, media_url: `/api/v1/media/${mediaId}`, media_type: mediaType }, 201);
+}
+
+async function serveSellerMedia(env, mediaId) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Product media storage is not configured yet.');
+  const asset = await env.DB.prepare(
+    'SELECT storage_key, content_type FROM seller_media_assets WHERE id = ?',
+  ).bind(mediaId).first();
+  if (!asset) throw new HttpError(404, 'Product media was not found.');
+  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
+  if (!object) throw new HttpError(404, 'Product media was not found.');
+  return new Response(object.body, {
+    headers: {
+      'cache-control': 'public, max-age=31536000, immutable',
+      'content-type': asset.content_type,
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
+
+async function uploadProfileImage(request, env, auth, purpose) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Profile photo storage is not configured yet.');
+  await rateLimit(env.DB, request, 'profile-image-upload', 10, 3600);
+  const seller = purpose === 'store_avatar' ? await sellerForUser(env.DB, auth.user.id) : null;
+  if (purpose === 'store_avatar' && !seller) throw new HttpError(403, 'A seller account is required to upload a shop photo.');
+  const contentLength = Number(request.headers.get('Content-Length') || 0);
+  if (contentLength > MAX_PROFILE_IMAGE_BYTES + 1_000_000) throw new HttpError(413, 'Profile photos must be 5 MB or smaller.');
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    throw new HttpError(400, 'Choose a valid profile photo.');
+  }
+  const file = form.get('file');
+  if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1) {
+    throw new HttpError(422, 'Choose a profile photo to upload.');
+  }
+  if (file.size > MAX_PROFILE_IMAGE_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new HttpError(422, 'Choose a JPEG, PNG, or WebP profile photo up to 5 MB.');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const extension = mediaFileType(bytes, file.type);
+  if (!extension) throw new HttpError(422, 'The file contents do not match a supported photo format.');
+
+  const mediaId = uuid();
+  const storageKey = `profiles/${auth.user.id}/${mediaId}.${extension}`;
+  const reference = purpose === 'account_avatar' ? auth.user.id : seller.id;
+  const referenceTable = purpose === 'account_avatar' ? 'users' : 'sellers';
+  const ownerColumn = purpose === 'account_avatar' ? 'user_id' : 'seller_id';
+  const oldReference = await env.DB.prepare(`SELECT avatar_media_id AS id FROM ${referenceTable} WHERE id = ?`)
+    .bind(reference).first();
+  const oldAsset = oldReference?.id
+    ? await env.DB.prepare(`SELECT storage_key FROM profile_media_assets WHERE id = ? AND ${ownerColumn} = ? AND purpose = ?`)
+      .bind(oldReference.id, reference, purpose).first()
+    : null;
+
+  await env.PRODUCT_MEDIA.put(storageKey, bytes, {
+    httpMetadata: { contentType: file.type, cacheControl: 'private, no-store' },
+  });
+  try {
+    const statements = [
+      env.DB.prepare(
+        'INSERT INTO profile_media_assets (id, user_id, seller_id, purpose, storage_key, content_type, byte_size) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).bind(mediaId, auth.user.id, seller?.id ?? null, purpose, storageKey, file.type, file.size),
+      env.DB.prepare(`UPDATE ${referenceTable} SET avatar_media_id = ? WHERE id = ?`).bind(mediaId, reference),
+    ];
+    if (oldReference?.id) {
+      statements.push(env.DB.prepare('DELETE FROM profile_media_assets WHERE id = ?').bind(oldReference.id));
+    }
+    const result = await env.DB.batch(statements);
+    if (!result[1]?.meta?.changes) throw new HttpError(403, 'Your profile could not be updated.');
+  } catch (error) {
+    try {
+      await env.DB.prepare('DELETE FROM profile_media_assets WHERE id = ?').bind(mediaId).run();
+    } catch (cleanupError) {
+      console.error('Could not remove profile image metadata after a failed update', cleanupError);
+    }
+    try {
+      await env.PRODUCT_MEDIA.delete(storageKey);
+    } catch (cleanupError) {
+      console.error('Could not remove a failed profile image upload from R2', cleanupError);
+    }
+    throw error;
+  }
+  let cleanupPending = false;
+  if (oldAsset) {
+    try {
+      await env.PRODUCT_MEDIA.delete(oldAsset.storage_key);
+    } catch (error) {
+      cleanupPending = true;
+      console.error('Could not remove a replaced profile image from R2', error);
+    }
+  }
+  const mediaUrl = purpose === 'account_avatar'
+    ? '/api/v1/users/me/avatar'
+    : `/api/v1/store-media/${mediaId}`;
+  return json({ media_url: mediaUrl, cleanup_pending: cleanupPending }, 201);
+}
+
+async function serveAccountAvatar(env, userId) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Profile photo storage is not configured yet.');
+  const asset = await env.DB.prepare(
+    `SELECT p.storage_key, p.content_type FROM users u
+     JOIN profile_media_assets p ON p.id = u.avatar_media_id AND p.user_id = u.id AND p.purpose = 'account_avatar'
+     WHERE u.id = ?`,
+  ).bind(userId).first();
+  if (!asset) throw new HttpError(404, 'Profile photo was not found.');
+  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
+  if (!object) throw new HttpError(404, 'Profile photo was not found.');
+  return new Response(object.body, {
+    headers: { 'cache-control': 'private, no-store', 'content-type': asset.content_type, 'x-content-type-options': 'nosniff' },
+  });
+}
+
+async function serveStoreAvatar(env, mediaId) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Profile photo storage is not configured yet.');
+  const asset = await env.DB.prepare(
+    `SELECT p.storage_key, p.content_type FROM profile_media_assets p
+     JOIN sellers s ON s.avatar_media_id = p.id AND s.id = p.seller_id
+     WHERE p.id = ? AND p.purpose = 'store_avatar' AND s.status = 'active'`,
+  ).bind(mediaId).first();
+  if (!asset) throw new HttpError(404, 'Shop photo was not found.');
+  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
+  if (!object) throw new HttpError(404, 'Shop photo was not found.');
+  return new Response(object.body, {
+    headers: {
+      'cache-control': 'public, max-age=31536000, immutable',
+      'content-type': asset.content_type,
+      'x-content-type-options': 'nosniff',
+    },
+  });
 }
 
 async function placeOrder(request, db, auth) {
@@ -790,6 +1414,7 @@ async function handleRequest(request, env) {
   const method = request.method.toUpperCase();
   if (!path.startsWith('/api/v1/')) return fail(404, 'Route not found.');
   if (method === 'GET' && path === '/api/v1/health/live') return json({ status: 'ok' });
+  if (method === 'GET' && path === '/api/v1/auth/methods') return json({ phone_auth_enabled: twilioVerifyReady(env) });
   if (method === 'GET' && path === '/api/v1/health/ready') {
     await env.DB.prepare('SELECT 1').first();
     return json({ status: 'ready', database: 'ok' });
@@ -803,15 +1428,39 @@ async function handleRequest(request, env) {
     return json(result.results);
   }
   if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url);
+  const publicMedia = path.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
+  if (method === 'GET' && publicMedia) return serveSellerMedia(env, publicMedia[1]);
+  const storeAvatar = path.match(/^\/api\/v1\/store-media\/([0-9a-f-]{36})$/i);
+  if (method === 'GET' && storeAvatar) return serveStoreAvatar(env, storeAvatar[1]);
   if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/google/complete-profile') return completeGoogleProfile(request, env);
   if (method === 'POST' && path === '/api/v1/auth/signup') return createPasswordAccount(request, env);
   if (method === 'POST' && path === '/api/v1/auth/login') return loginPassword(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/otp/request') return requestEmailOtp(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/otp/verify') return verifyEmailOtp(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/signup/verify-otp') return verifySignupEmailOtp(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/phone/signup/request') return requestPhoneCode(request, env, true);
+  if (method === 'POST' && path === '/api/v1/auth/phone/signup/verify') return checkPhoneCode(request, env, true);
+  if (method === 'POST' && path === '/api/v1/auth/phone/login/request') return requestPhoneCode(request, env, false);
+  if (method === 'POST' && path === '/api/v1/auth/phone/login/verify') return checkPhoneCode(request, env, false);
   if (method === 'POST' && path === '/api/v1/auth/password-reset/request') return requestAccountEmail(request, env, 'password_reset');
   if (method === 'POST' && path === '/api/v1/auth/password-reset/confirm') return confirmAccountAction(request, env, 'password_reset');
   if (method === 'POST' && path === '/api/v1/auth/verify-email') return confirmAccountAction(request, env, 'email_verification');
   if (method === 'POST' && path === '/api/v1/auth/verify-email/resend') return requestAccountEmail(request, env, 'email_verification');
 
   const auth = await currentSession(request, env.DB);
+  if (method === 'GET' && path === '/api/v1/users/me/avatar') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return serveAccountAvatar(env, auth.user.id);
+  }
+  if (method === 'POST' && path === '/api/v1/users/me/avatar') {
+    const active = await requireMutation(request, env.DB);
+    return uploadProfileImage(request, env, active, 'account_avatar');
+  }
+  if (method === 'POST' && path === '/api/v1/seller/avatar') {
+    const active = await requireMutation(request, env.DB);
+    return uploadProfileImage(request, env, active, 'store_avatar');
+  }
   if (path === '/api/v1/chat/keys/me' && method === 'GET') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return getChatKey(env.DB, auth.user.id);
@@ -840,6 +1489,14 @@ async function handleRequest(request, env) {
   if (method === 'GET' && path === '/api/v1/auth/me') {
     if (!auth) return fail(401, 'Sign in to continue.');
     return json({ user: auth.user, csrf_token: auth.session.csrf_token });
+  }
+  if (method === 'GET' && path === '/api/v1/seller/application') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return json(await sellerApplication(env.DB, auth.user.id));
+  }
+  if (method === 'PUT' && path === '/api/v1/seller/application') {
+    const active = await requireMutation(request, env.DB);
+    return submitSellerApplication(request, env.DB, active);
   }
   if (method === 'GET' && path === '/api/v1/users/me/preferences') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
@@ -875,12 +1532,19 @@ async function handleRequest(request, env) {
     const active = await requireMutation(request, env.DB);
     return createProduct(request, env.DB, active);
   }
+  if (method === 'POST' && path === '/api/v1/seller/media') {
+    const active = await requireMutation(request, env.DB);
+    return uploadSellerMedia(request, env, active);
+  }
   const sellerProduct = path.match(/^\/api\/v1\/seller\/products\/([0-9a-f-]{36})$/i);
   if (method === 'PATCH' && sellerProduct) {
     const active = await requireMutation(request, env.DB);
     return updateSellerProduct(request, env.DB, active, sellerProduct[1]);
   }
   if (method === 'POST' && path === '/api/v1/orders') {
+    if (env.DISABLE_CHECKOUT?.toLowerCase() !== 'false') {
+      throw new HttpError(503, 'Checkout is temporarily unavailable.');
+    }
     const active = await requireMutation(request, env.DB);
     return placeOrder(request, env.DB, active);
   }
@@ -965,24 +1629,52 @@ async function handleRequest(request, env) {
     const result = await env.DB
       .prepare(
         `SELECT s.id, s.display_name, s.slug, s.status, s.bio, d.name_en AS location,
-                u.email, u.display_name AS owner_name, s.created_at
+                CASE WHEN u.phone_number IS NOT NULL THEN u.phone_number ELSE u.email END AS email,
+                u.display_name AS owner_name, s.created_at, sa.seller_type, sa.contact_phone,
+                sa.business_address, sa.product_categories, sa.business_description,
+                sa.policy_accepted_at, sa.created_at AS application_created_at
          FROM sellers s JOIN seller_members sm ON sm.seller_id = s.id
          JOIN users u ON u.id = sm.user_id LEFT JOIN districts d ON d.id = s.home_district_id
-         WHERE s.status = 'pending' ORDER BY s.created_at`,
+         JOIN seller_applications sa ON sa.seller_id = s.id AND sa.status = 'submitted'
+         WHERE s.status = 'pending' ORDER BY sa.created_at`,
       )
       .all();
-    return json(result.results);
+    return json(result.results.map((seller) => ({
+      ...seller,
+      product_categories: JSON.parse(seller.product_categories),
+    })));
+  }
+  if (method === 'GET' && path === '/api/v1/admin/users') {
+    if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+    return json(await searchAdminUsers(env.DB, url.searchParams.get('q') || ''));
+  }
+  const adminUserRole = path.match(/^\/api\/v1\/admin\/users\/([0-9a-f-]{36})\/admin$/i);
+  if (adminUserRole && ['POST', 'DELETE'].includes(method)) {
+    const active = await requireMutation(request, env.DB);
+    if (!active.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+    const result = method === 'POST'
+      ? await grantAdminRole(env.DB, active.user, adminUserRole[1])
+      : await revokeAdminRole(env.DB, active.user, adminUserRole[1]);
+    return json(result);
   }
   const adminDecision = path.match(/^\/api\/v1\/admin\/sellers\/([0-9a-f-]{36})\/(approve|reject)$/i);
   if (method === 'POST' && adminDecision) {
     const active = await requireMutation(request, env.DB);
     if (!(await isAdministrator(env.DB, active.user))) throw new HttpError(403, 'Administrator access is required.');
     const status = adminDecision[2] === 'approve' ? 'active' : 'suspended';
-    const update = await env.DB
-      .prepare("UPDATE sellers SET status = ? WHERE id = ? AND status = 'pending'")
-      .bind(status, adminDecision[1])
-      .run();
-    if (!update.meta.changes) throw new HttpError(404, 'Pending seller application was not found.');
+    const application = await env.DB.prepare(
+      "SELECT id FROM seller_applications WHERE seller_id = ? AND status = 'submitted'",
+    ).bind(adminDecision[1]).first();
+    if (!application) throw new HttpError(404, 'A completed seller application awaiting review was not found.');
+    const update = await env.DB.batch([
+      env.DB.prepare("UPDATE sellers SET status = ? WHERE id = ? AND status = 'pending'")
+        .bind(status, adminDecision[1]),
+      env.DB.prepare(
+        `UPDATE seller_applications SET status = ?, reviewed_by_user_id = ?, reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE seller_id = ? AND status = 'submitted'`,
+      ).bind(adminDecision[2] === 'approve' ? 'approved' : 'rejected', active.user.id, adminDecision[1]),
+    ]);
+    if (!update[0].meta.changes || !update[1].meta.changes) throw new HttpError(404, 'Pending seller application was not found.');
     return json({ id: adminDecision[1], status });
   }
   if (method === 'OPTIONS') return new Response(null, { status: 204 });

@@ -14,8 +14,9 @@ import {
   const GOOGLE_CLIENT_ID = window.MLE_CONFIG?.GOOGLE_CLIENT_ID || '';
   const PREVIEW_MODE = window.MLE_CONFIG?.APP_MODE === 'preview';
   const GOOGLE_ONLY_AUTH = window.MLE_CONFIG?.AUTH_MODE === 'google-only';
+  const DISABLE_CHECKOUT = window.MLE_CONFIG?.DISABLE_CHECKOUT === true;
   const THEME_KEY = 'mle-product-store-theme';
-  let currentTheme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+  let currentTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   let csrfToken = null;
   let chatIdentity = null;
   let googleScriptPromise = null;
@@ -68,6 +69,7 @@ import {
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
   let state = { ...seed, cart:savedCart };
+  state.sellerApplication = null;
   if(PREVIEW_MODE)categories=previewCategories;
   let pendingPlanId = null;
   // Search and category are temporary discovery controls; don't let a stale
@@ -91,6 +93,7 @@ import {
       type: product.type || 'Local maker',
       color: 'sage',
       note: product.description || 'A local maker in Tamil Nadu.',
+      avatarUrl: product.sellerAvatarUrl || null,
     }])).values()];
   let toastTimer;
   function toast(message) { const el = $('#toast'); el.textContent = PREVIEW_MODE ? `${message} · UI preview: backend integration is in progress.` : message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3800); }
@@ -150,7 +153,8 @@ import {
       for(const variable of ['--back-x','--back-y','--front-x','--front-y','--ring-x','--ring-y'])art.style.removeProperty(variable);
     });
   }
-  function avatar(name, color='sage') { return `<span class="seller-avatar ${color}">${escapeHtml((name || 'M').split(/\s+/).slice(0,2).map((part)=>part[0]).join('').toUpperCase())}</span>`; }
+  function avatar(name, color='sage', imageUrl=null) { return `<span class="seller-avatar ${color}">${imageUrl?`<img src="${escapeHtml(imageUrl)}" alt="">`:escapeHtml((name || 'M').split(/\s+/).slice(0,2).map((part)=>part[0]).join('').toUpperCase())}</span>`; }
+  function profileAvatar(user, fallback='M', imageUrl=user.avatarUrl) { return `<div class="profile-avatar">${imageUrl?`<img src="${escapeHtml(imageUrl)}" alt="">`:escapeHtml((user.name||fallback).slice(0,1).toUpperCase())}</div>`; }
   function getMaker(id) { return makerList().find((maker) => maker.id === id) || { id, name: 'Local maker', place: 'Tamil Nadu', type: 'Local maker', color: 'sage', note: '' }; }
   function filteredProducts() {
     const query = state.search.trim().toLowerCase();
@@ -165,7 +169,7 @@ import {
   function productCard(product) {
     const maker = getMaker(product.sellerId);
     const media = product.mediaType === 'video' ? `<video src="${escapeHtml(product.image)}" muted playsinline loop autoplay preload="metadata" aria-label="Video of ${escapeHtml(product.name)}"></video><span class="video-indicator">▶</span>` : `<img src="${escapeHtml(product.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80')}" alt="${escapeHtml(product.name)}" loading="lazy">`;
-    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color)}<span>${escapeHtml(maker.name)}</span></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div></article>`;
+    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<span>${escapeHtml(maker.name)}</span></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div></article>`;
   }
   function renderHomeGrid() {
     const products = filteredProducts();
@@ -196,10 +200,10 @@ import {
   }
   function renderMakers() {
     const makers=makerList().slice(0,4);
-    $('#makerList').innerHTML = makers.length?makers.map((maker) => `<div class="maker-row">${avatar(maker.name,maker.color)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div>${PREVIEW_MODE||API_BASE_URL?`<button class="follow-button ${state.following.includes(maker.id)?'following':''}" data-action="follow" data-id="${escapeHtml(maker.id)}">${state.following.includes(maker.id)?'Following':'Follow +'}</button>`:''}</div>`).join(''):'<p class="faint">No local makers are listed yet.</p>';
+    $('#makerList').innerHTML = makers.length?makers.map((maker) => `<div class="maker-row">${avatar(maker.name,maker.color,maker.avatarUrl)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div>${PREVIEW_MODE||API_BASE_URL?`<button class="follow-button ${state.following.includes(maker.id)?'following':''}" data-action="follow" data-id="${escapeHtml(maker.id)}">${state.following.includes(maker.id)?'Following':'Follow +'}</button>`:''}</div>`).join(''):'<p class="faint">No local makers are listed yet.</p>';
   }
   function plansMarkup() {
-    return `<div class="eyebrow plain">SELLER PLAN · FREE AT LAUNCH</div><h2 id="modalTitle">Start selling locally.</h2><p>There is no subscription fee at launch. Sellers handle packing and delivery. Orders use pay-at-delivery while online payments are unavailable. Any per-order charge will be published before it applies.</p><div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="plan-icon">${plan.icon}</span><span class="plan-label">${plan.label}</span><h3>${plan.name}</h3><span class="plan-range">${plan.range}</span><strong>${plan.fee}</strong><p>${plan.detail}</p><div class="plan-cut">${plan.cut}</div><button data-action="choose-plan" data-id="${plan.id}">${state.user?.role==='seller'?'Your current plan':'Apply to sell'} ↗</button></article>`).join('')}</div>`;
+    return `<div class="eyebrow plain">SELLER PLAN · FREE AT LAUNCH</div><h2 id="modalTitle">Start selling locally.</h2><p>The free plan includes a local storefront and product listings. Paid marketing packages are being prepared and will be published with clear pricing before they become available. Checkout and payment are currently disabled for all users.</p><div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="plan-icon">${plan.icon}</span><span class="plan-label">${plan.label}</span><h3>${plan.name}</h3><span class="plan-range">${plan.range}</span><strong>${plan.fee}</strong><p>${plan.detail}</p><div class="plan-cut">${plan.cut}</div><button data-action="choose-plan" data-id="${plan.id}">${state.user?.role==='seller'?'Your current plan':'Apply to sell'} ↗</button></article>`).join('')}<article class="plan-card"><span class="plan-icon">✳</span><span class="plan-label">COMING SOON</span><h3>Marketing packages</h3><span class="plan-range">More ways to reach local shoppers</span><strong>Pricing to be announced</strong><p>Promotional tools and seller spotlights are being planned. No paid promotion is active yet.</p><div class="plan-cut">No charge until a package is published and selected.</div><button type="button" disabled>Coming soon</button></article></div>`;
   }
   function openDistrictPicker() {
     if(!districts.length){toast('Districts are still loading. Please try again.');return;}
@@ -222,12 +226,19 @@ import {
     if(state.user)state.user.location=district;
     persist();syncLocation();closeModal();renderHomeGrid();toast(`Shopping location set to ${district}.`);
   }
+  function sellerApplicationMarkup(user) {
+    const application=state.sellerApplication||{};
+    const selectedCategories=new Set(application.product_categories||[]);
+    const categoryOptions=categories.map((category)=>`<label class="seller-category-option"><input type="checkbox" name="product_categories" value="${escapeHtml(category.code)}" ${selectedCategories.has(category.code)?'checked':''}> ${escapeHtml(category.name)}</label>`).join('');
+    const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${application.district===district||(!application.district&&user.location===district)?'selected':''}>${escapeHtml(district)}</option>`).join('');
+    return `<section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller application</h3><span>${application.status==='submitted'?'Submitted · awaiting review':'Complete to request review'}</span></div><p class="faint">Tell us about your shop and what you make. We do not collect PAN, GSTIN, bank details, or identity documents in this application.</p><form class="modal-form" id="sellerApplicationForm"><div class="field"><label>Business / shop name</label><input name="business_name" value="${escapeHtml(user.storeName||'')}" required minlength="2" maxlength="160"></div><div class="field"><label>Business type</label><select name="seller_type" required><option value="">Choose one</option><option value="individual" ${application.seller_type==='individual'?'selected':''}>Individual</option><option value="proprietorship" ${application.seller_type==='proprietorship'?'selected':''}>Sole proprietorship</option><option value="partnership" ${application.seller_type==='partnership'?'selected':''}>Partnership</option><option value="company" ${application.seller_type==='company'?'selected':''}>Company</option></select></div><div class="field"><label>Contact phone</label><input name="contact_phone" type="tel" autocomplete="tel" pattern="(\\+?91)?[6-9][0-9]{9}" placeholder="9876543210" value="${escapeHtml(application.contact_phone||user.phone||'')}" required></div><div class="field"><label>Business address</label><textarea name="business_address" minlength="8" maxlength="500" required>${escapeHtml(application.business_address||'')}</textarea></div><div class="field"><label>District</label><select name="district" required><option value="">Choose district</option>${districtOptions}</select></div><fieldset class="field"><legend>What do you sell? Select all that apply.</legend><div class="seller-category-list">${categoryOptions}</div></fieldset><div class="field"><label>About your business and products</label><textarea name="business_description" maxlength="2000" required>${escapeHtml(application.business_description||'')}</textarea></div><label class="seller-policy-check"><input type="checkbox" name="policy_accepted" required><span>I confirm these details are accurate and agree that MakeLifeEasy may review this seller application and listing information.</span></label><button class="button-dark form-button" type="submit">${application.status==='submitted'?'Update application':'Submit for admin review'} <span>↗</span></button></form></section>`;
+  }
   function profilePage() {
     if (!state.user) return `<div class="dash-hero"><div class="eyebrow">YOUR PRODUCT STORE PROFILE</div><h1>Your corner of local.</h1><p>Sign in to see your profile, saved finds, and seller tools.</p><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button><button class="text-button" data-action="auth-signup"> Create an account</button></div>`;
     const user=state.user; const isSeller=user.role==='seller'; const myProducts=state.products.filter((product)=>product.sellerId===(user.sellerId||user.id));
-    if(!PREVIEW_MODE&&user.role==='rider')return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'R').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div></div><div class="empty-state"><span>↗</span><h2>Delivery partner tools are not available yet.</h2><p>Routes, applications, and delivery tracking are not connected to this site.</p></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
-    if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'A').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(user.name)}</h1><p>${user.role==='superadmin'?'Superadmin · Platform owner':'Administrator'} · Product Store</p></div></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Owner-level access includes the current administrator tools. Elevated roles are assigned manually and cannot be selected during signup.':'Review seller applications before their products go live.'}</p></div><section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
-    if(!PREVIEW_MODE)return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'Y').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1><p>${escapeHtml(user.role)} · ${escapeHtml(user.location||'Tamil Nadu')} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(user.sellerStatus||'Status unavailable')}</span></div><p class="faint">Publish products after seller approval. Order processing is available for new orders.</p>${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section>`:'<section class="dashboard-section"><h3>Account</h3><p class="faint">Saved products and following makers are not available yet.</p><button class="text-link" data-action="auth-seller">Apply to sell ↗</button></section>'}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
+    if(!PREVIEW_MODE&&user.role==='rider')return `<div class="profile-header">${profileAvatar(user,'R')}<div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="empty-state"><span>↗</span><h2>Delivery partner tools are not available yet.</h2><p>Routes, applications, and delivery tracking are not connected to this site.</p></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
+    if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1><p>${user.role==='superadmin'?'Superadmin · Platform owner':'Administrator'} · Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review completed seller applications before their products go live.'}</p></div>${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
+    if(!PREVIEW_MODE)return `<div class="profile-header">${profileAvatar(user,'Y',isSeller?(user.storeAvatarUrl||user.avatarUrl):user.avatarUrl)}<div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1><p>${escapeHtml(user.role)} · ${escapeHtml(user.location||'Tamil Nadu')} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(user.sellerStatus||'Status unavailable')}</span></div><p class="faint">${user.sellerStatus==='active'?'Your free seller package is active. Product publishing and media uploads are available.':'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.'}</p>${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section>${user.sellerStatus==='pending'?sellerApplicationMarkup(user):''}<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product">${product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" muted playsinline controls preload="metadata" style="width:54px;height:54px;object-fit:cover"></video>`:`<img src="${escapeHtml(product.image)}" alt="">`}<div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller packages</h3><button class="text-link" data-page="plans">View packages ↗</button></div><p class="faint">Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.</p></section>`:'<section class="dashboard-section"><h3>Account</h3><p class="faint">Saved products and following makers are not available yet.</p><button class="text-link" data-action="auth-seller">Apply to sell ↗</button></section>'}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='rider')return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'R').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">DELIVERY PARTNER</div><h1>Your routes are just<br>around the corner.</h1><p>Your delivery area and completed routes at a glance.</p></div><div class="dash-stats"><div class="stat-card"><small>APPLICATION</small><b style="font-size:17px">In progress</b></div><div class="stat-card"><small>AREA</small><b style="font-size:17px">${escapeHtml(user.location||'Tamil Nadu')}</b></div><div class="stat-card"><small>DELIVERIES</small><b>—</b></div></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='admin'||user.role==='superadmin')return PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">PRODUCT STORE · OPERATIONS</div><h1>Good morning, ${escapeHtml(user.name)}.</h1><p>Manage seller applications. Admin roles are granted by a trusted operator, not selected at signup.</p></div><section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`:'';
     return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'Y').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1><p>${escapeHtml(user.role)} · ${escapeHtml(user.location||'Tamil Nadu')} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div>${isSeller?`<div class="dash-stats"><div class="stat-card"><small>PRODUCTS</small><b>${myProducts.length}</b></div><div class="stat-card"><small>FOLLOWERS</small><b>${state.following.filter((id)=>id===user.id).length+24}</b></div><div class="stat-card"><small>SELLER PLAN</small><b style="font-size:16px">${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.name||'Local')}</b></div></div><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your products</h3><button class="text-link" data-action="add-product">+ Add a product</button></div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.active===false?'Draft':'Live'}</small></div><strong>${money(product.price)}</strong></div>`).join(''):`<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>Your first product belongs here.</h2><p>Add a photo, share a little story, and set your price.</p><button class="button-dark" data-action="add-product">Add your first product <span>↗</span></button></div>`}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller plan</h3><button class="text-link" data-page="plans">Explore plans ↗</button></div><p class="faint" style="font-size:10px">${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.range||'Up to 5 km')} · ${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.detail||'Self delivery within your neighborhood')}</p></section>`:`<div class="dashboard-section"><div class="dashboard-section-head"><h3>Your saved picks</h3><button class="text-link" data-page="saved">See all ↗</button></div><p class="faint" style="font-size:10px">${state.saved.length} things you’d like to come back to.</p></div><div class="dashboard-section"><div class="dashboard-section-head"><h3>Want to sell with us?</h3><button class="text-link" data-action="auth-seller">Open your store ↗</button></div><p class="faint" style="font-size:10px">Your local shop can meet a whole new neighbourhood.</p></div>`}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
@@ -236,7 +247,7 @@ import {
     if(API_BASE_URL){renderServerMessages();return;}
     const chats=state.conversations;
     if(!PREVIEW_MODE){$('#view-messages').innerHTML='<div class="empty-state"><span>↗</span><h2>Messaging is not available yet.</h2><p>Seller messaging will appear here when it is connected.</p></div>';return;}
-    const list=chats.length?chats.map((chat,index)=>{const maker=getMaker(chat.sellerId);const last=chat.messages.at(-1);return `<div class="conversation-item" data-action="open-chat" data-id="${escapeHtml(chat.sellerId)}">${avatar(maker.name,maker.color)}<div><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(last?.text||'Say hello to this maker')}</small></div></div>`}).join(''):makerList().slice(0,4).map((maker)=>`<div class="conversation-item" data-action="open-chat" data-id="${escapeHtml(maker.id)}">${avatar(maker.name,maker.color)}<div><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div></div>`).join('');
+    const list=chats.length?chats.map((chat,index)=>{const maker=getMaker(chat.sellerId);const last=chat.messages.at(-1);return `<div class="conversation-item" data-action="open-chat" data-id="${escapeHtml(chat.sellerId)}">${avatar(maker.name,maker.color,maker.avatarUrl)}<div><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(last?.text||'Say hello to this maker')}</small></div></div>`}).join(''):makerList().slice(0,4).map((maker)=>`<div class="conversation-item" data-action="open-chat" data-id="${escapeHtml(maker.id)}">${avatar(maker.name,maker.color,maker.avatarUrl)}<div><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div></div>`).join('');
     $('#view-messages').innerHTML=`<div class="message-layout"><div class="conversation-list"><h2>Your messages</h2>${list}</div><div class="chat-pane"><span>↗</span><b>Good things start with hello.</b><small>Choose a maker to ask about a product, an order, or how it’s made.</small></div></div>`;
   }
   async function renderServerMessages() {
@@ -299,7 +310,15 @@ import {
     if(!target)return;
     const sellers=await apiRequest('/admin/sellers');
     if(!sellers)return;
-    target.innerHTML=sellers.length?sellers.map((seller)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(seller.display_name)}</h3><span>${escapeHtml(seller.location||'Tamil Nadu')}</span></div><p>${escapeHtml(seller.owner_name)} · ${escapeHtml(seller.email)}</p><p class="faint">${escapeHtml(seller.bio||'No seller description provided.')}</p><button class="button-dark" data-action="approve-seller" data-id="${escapeHtml(seller.id)}">Approve seller <span>↗</span></button> <button class="text-button" data-action="reject-seller" data-id="${escapeHtml(seller.id)}">Reject</button></article>`).join(''):'<div class="empty-state"><span>✓</span><h2>No applications awaiting review.</h2><p>New seller applications will appear here.</p></div>';
+    target.innerHTML=sellers.length?sellers.map((seller)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(seller.display_name)}</h3><span>${escapeHtml(seller.seller_type)} · ${escapeHtml(seller.location||'Tamil Nadu')}</span></div><p>${escapeHtml(seller.owner_name)} · ${escapeHtml(seller.email)} · ${escapeHtml(seller.contact_phone)}</p><p><b>Business address:</b> ${escapeHtml(seller.business_address)}</p><p><b>Product categories:</b> ${escapeHtml((seller.product_categories||[]).map((code)=>categories.find((category)=>category.code===code)?.name||code).join(', '))}</p><p class="faint">${escapeHtml(seller.business_description||'No business description provided.')}</p><p class="faint">Seller policy acknowledged ${escapeHtml(seller.policy_accepted_at)}</p><button class="button-dark" data-action="approve-seller" data-id="${escapeHtml(seller.id)}">Approve seller <span>↗</span></button> <button class="text-button" data-action="reject-seller" data-id="${escapeHtml(seller.id)}">Reject</button></article>`).join(''):'<div class="empty-state"><span>✓</span><h2>No completed applications awaiting review.</h2><p>Submitted seller applications will appear here.</p></div>';
+  }
+  async function renderAdminUsers(query) {
+    const target=$('#adminUserResults');
+    if(!target||!query)return;
+    target.innerHTML='<p class="faint">Searching verified accounts…</p>';
+    const users=await apiRequest(`/admin/users?q=${encodeURIComponent(query)}`);
+    if(!users)return;
+    target.innerHTML=users.length?users.map((user)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(user.display_name)}</h3><span>${user.is_superadmin?'Superadmin':user.is_admin?'Admin':'No admin access'}</span></div><p>${escapeHtml(user.email)}</p>${user.is_superadmin?'<p class="faint">Superadmin access is managed separately.</p>':`<button class="${user.is_admin?'text-button':'button-dark'}" data-action="${user.is_admin?'revoke-admin':'grant-admin'}" data-id="${escapeHtml(user.id)}">${user.is_admin?'Remove admin access':'Grant admin access'}</button>`}</article>`).join(''):'<div class="empty-state"><h2>No verified accounts found.</h2><p>Employees must create an account and verify their email before admin access can be granted.</p></div>';
   }
   function renderPage(page) {
     const titles={home:'Discover',following:'Following',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
@@ -311,10 +330,10 @@ import {
     if(page==='following'){
       if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>◎</span><h2>Following is not available yet.</h2><p>Followed makers will appear here when that feature is connected.</p></div>';return;}
       const followed=makerList().filter((maker)=>state.following.includes(maker.id));
-      section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">YOUR PEOPLE, YOUR FEED</div><h1>Good things from<br>your <em>local circle.</em></h1><p>Follow makers to keep their new finds close.</p></div><span style="font:48px var(--serif);color:#9aa78e">◎</span></div>${followed.length?`<div class="section-heading"><div><div class="eyebrow plain">FRESH FROM YOUR CIRCLE</div><h2>Made by <em>your people.</em></h2></div></div><div class="product-grid">${state.products.filter((product)=>state.following.includes(product.sellerId)).map(productCard).join('')||'<p class="faint">Your makers’ next finds will show up here.</p>'}</div>`:`<div class="empty-state"><span>◎</span><h2>Find your people.</h2><p>Follow the local makers you love. Their newest products will find their way here.</p><button class="button-dark" data-page="home">Meet some makers <span>↗</span></button></div><div style="height:22px"></div><div class="maker-list">${makerList().map((maker)=>`<div class="maker-row">${avatar(maker.name,maker.color)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div><button class="follow-button" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow +</button></div>`).join('')}</div>`}`;
+      section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">YOUR PEOPLE, YOUR FEED</div><h1>Good things from<br>your <em>local circle.</em></h1><p>Follow makers to keep their new finds close.</p></div><span style="font:48px var(--serif);color:#9aa78e">◎</span></div>${followed.length?`<div class="section-heading"><div><div class="eyebrow plain">FRESH FROM YOUR CIRCLE</div><h2>Made by <em>your people.</em></h2></div></div><div class="product-grid">${state.products.filter((product)=>state.following.includes(product.sellerId)).map(productCard).join('')||'<p class="faint">Your makers’ next finds will show up here.</p>'}</div>`:`<div class="empty-state"><span>◎</span><h2>Find your people.</h2><p>Follow the local makers you love. Their newest products will find their way here.</p><button class="button-dark" data-page="home">Meet some makers <span>↗</span></button></div><div style="height:22px"></div><div class="maker-list">${makerList().map((maker)=>`<div class="maker-row">${avatar(maker.name,maker.color,maker.avatarUrl)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div><button class="follow-button" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow +</button></div>`).join('')}</div>`}`;
     }
     if(page==='messages')renderMessages();
-    if(page==='profile'){section.innerHTML=profilePage();if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL)renderAdminSellers();if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'){section.innerHTML=profilePage();if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL)renderAdminSellers();if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
     if(page==='saved'){
       if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>♡</span><h2>Saved picks are not available yet.</h2><p>Saved products will appear here when that feature is connected.</p></div>';return;}
       const saved=state.products.filter((product)=>state.saved.includes(product.id));
@@ -329,13 +348,38 @@ import {
     if(!API_BASE_URL&&!PREVIEW_MODE){showModal('<div class="modal-kicker">ACCOUNT SERVICES</div><h2 id="modalTitle">Sign-in is not available yet.</h2><p>This site is not connected to its account service. No account can be created or accessed right now.</p><button class="button-dark" data-action="close-modal">Close</button>');return;}
     const signup=mode==='signup';
     const authSwitch=`<div class="auth-switch"><button class="${!signup?'selected':''}" data-action="auth-mode" data-mode="login">Sign in</button><button class="${signup?'selected':''}" data-action="auth-mode" data-mode="signup">Create account</button></div>`;
+    const signupCapNote=signup&&API_BASE_URL&&!PREVIEW_MODE?'<p class="faint">Research pilot: limited to 50 total accounts, including sellers and staff. Existing accounts can continue to sign in.</p>':'';
     if(GOOGLE_ONLY_AUTH){
-      showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}<p>${signup?'Create a shopper or seller account using Google.':'Use Google to sign in with a verified email address.'} Password signup and email recovery are unavailable on this service.</p><p class="security-note"><strong>Account security</strong><br>Your privacy and account safety matter to us. <a href="/privacy" target="_blank" rel="noopener">Read the privacy notice</a>.</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm"><div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer">Shopper</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller">Seller</button></div><input type="hidden" name="role" value="${escapeHtml(presetRole)}">${presetRole==='seller'?'<div class="field"><label for="storeName">Your shop name</label><input id="storeName" name="storeName" maxlength="160" placeholder="Your shop name"><small class="field-hint">This is how your store will appear to shoppers.</small></div>':''}<div class="field"><label for="authLocation">District (optional)</label><input id="authLocation" name="location" placeholder="Chennai"></div><div class="google-signin"><div id="googleSignInButton"></div></div><div class="signup-help"><span>Need help?</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div></form>`:'<p class="empty-state">Google sign-in is not configured yet.</p>'}`);
+      showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}${signupCapNote}<p>${signup?'Create a shopper or seller account using Google or your mobile number.':'Use Google or a mobile number to sign in.'} Email and password signup are unavailable in this mode.</p><p class="security-note"><strong>Account security</strong><br>Your privacy and account safety matter to us. <a href="/privacy" target="_blank" rel="noopener">Read the privacy notice</a>.</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm"><div class="google-signin"><div id="googleSignInButton"></div></div></form>`:''}<button type="button" class="text-button mobile-auth-option hidden" data-action="${signup?'phone-otp-signup':'phone-otp-login'}">${signup?'Create account with mobile OTP':'Sign in with mobile OTP'}</button><div class="signup-help"><span>Need help?</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div>`);
+      refreshPhoneAuthOption();
       if(GOOGLE_CLIENT_ID)renderGoogleButton();
       return;
     }
-    showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}<p class="security-note"><strong>Account security</strong><br>Your privacy and account safety matter to us. <a href="/privacy" target="_blank" rel="noopener">Read the privacy notice</a>.</p>${API_BASE_URL&&GOOGLE_CLIENT_ID?'<div class="google-signin"><div id="googleSignInButton"></div><p class="faint" style="text-align:center">or use your email and password</p></div>':''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer">Shopper</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller">Seller</button>${PREVIEW_MODE?'<button type="button" class="role-option" data-role="rider">Rider</button>':''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName">Your name</label><input id="authName" name="name" autocomplete="name" placeholder="Full name" required minlength="2"></div>${presetRole==='seller'?'<div class="field"><label for="storeName">Store name</label><input id="storeName" name="storeName" placeholder="Store name" required></div>':''}<div class="field"><label for="authLocation">${presetRole==='seller'?'Your city':'Your district'}</label><input id="authLocation" name="location" placeholder="Chennai"></div>`:''}<div class="field"><label for="authEmail">Email address · username</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?'At least 12 characters':'Password'}" required ${signup?'minlength="12"':''}></div><button class="button-dark form-button" type="submit">${signup?'Create account':'Sign in'} <span>↗</span></button>${signup?'':'<button type="button" class="text-button" data-action="resend-verification">Resend email verification</button><button type="button" class="text-button" data-action="forgot-password">Forgot your password?</button>'}</form>`);
+    showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}${signupCapNote}<p class="security-note"><strong>Account security</strong><br>Your privacy and account safety matter to us. <a href="/privacy" target="_blank" rel="noopener">Read the privacy notice</a>.</p>${API_BASE_URL&&GOOGLE_CLIENT_ID?'<div class="google-signin"><div id="googleSignInButton"></div><p class="faint" style="text-align:center">or use your email and password</p></div>':''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer">Shopper</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller">Seller</button>${PREVIEW_MODE?'<button type="button" class="role-option" data-role="rider">Rider</button>':''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName">Your name</label><input id="authName" name="name" autocomplete="name" placeholder="Full name" required minlength="2"></div>${presetRole==='seller'?'<div class="field"><label for="storeName">Store name</label><input id="storeName" name="storeName" placeholder="Store name" required></div>':''}<div class="field"><label for="authLocation">${presetRole==='seller'?'Your city':'Your district'}</label><input id="authLocation" name="location" placeholder="Chennai"></div>`:''}<div class="field"><label for="authEmail">Email address · username</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?'At least 12 characters':'Password'}" required ${signup?'minlength="12"':''}></div><button class="button-dark form-button" type="submit">${signup?'Create account':'Sign in'} <span>↗</span></button>${signup?'<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup">Create account with mobile OTP</button>':'<button type="button" class="text-button" data-action="forgot-password">Forgot your password?</button><button type="button" class="text-button" data-action="email-otp-signin">Sign in with an email code</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login">Sign in with mobile OTP</button>'}</form>`);
+    refreshPhoneAuthOption();
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();
+  }
+  async function refreshPhoneAuthOption() {
+    const result=await apiRequest('/auth/methods',{}, {silent:true});
+    $$('.mobile-auth-option').forEach((button)=>button.classList.toggle('hidden',!result?.phone_auth_enabled));
+  }
+  function emailOtpRequestModal(email='') {
+    showModal(`<div class="modal-kicker">SIGN IN WITH A CODE</div><h2 id="modalTitle">Get a one-time code.</h2><p>We’ll email a six-digit sign-in code if your address has a verified account. New accounts need to verify their email first.</p><form class="modal-form" id="emailOtpRequestForm"><div class="field"><label for="emailOtpEmail">Email address</label><input id="emailOtpEmail" name="email" type="email" autocomplete="email" value="${escapeHtml(email)}" required></div><button class="button-dark form-button" type="submit">Send sign-in code <span>↗</span></button></form><button type="button" class="text-button" data-action="email-otp-back">Use password instead</button>`);
+  }
+  function emailOtpVerifyModal(email) {
+    showModal(`<div class="modal-kicker">SIGN IN WITH A CODE</div><h2 id="modalTitle">Check your email.</h2><p>If an eligible account matches <b>${escapeHtml(email)}</b>, a six-digit code is on its way. It expires in 10 minutes.</p><form class="modal-form" id="emailOtpVerifyForm" data-email="${escapeHtml(email)}"><div class="field"><label for="emailOtpCode">Sign-in code</label><input id="emailOtpCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></div><button class="button-dark form-button" type="submit">Verify and sign in <span>↗</span></button></form><button type="button" class="text-button" data-action="email-otp-resend" data-email="${escapeHtml(email)}">Send a new code</button><button type="button" class="text-button" data-action="email-otp-back">Use password instead</button>`);
+  }
+  function phoneSignupModal() {
+    showModal(`<div class="modal-kicker">CREATE ACCOUNT WITH MOBILE</div><h2 id="modalTitle">Start with your number.</h2><p>We’ll text a one-time code to verify your mobile number. No email address is needed.</p><form class="modal-form" id="phoneSignupRequestForm"><div class="role-picker"><button type="button" class="role-option selected" data-phone-role="buyer">Shopper</button><button type="button" class="role-option" data-phone-role="seller">Seller</button></div><input type="hidden" name="account_type" value="buyer"><div class="field"><label for="phoneSignupName">Your name</label><input id="phoneSignupName" name="display_name" autocomplete="name" minlength="2" maxlength="120" required></div><div class="field hidden" id="phoneSignupStoreField"><label for="phoneSignupStore">Shop name</label><input id="phoneSignupStore" name="store_name" minlength="2" maxlength="160" placeholder="Your shop name" disabled></div><div class="field"><label for="phoneSignupDistrict">District (optional)</label><select id="phoneSignupDistrict" name="location"><option value="">Choose your district</option>${districts.map((district)=>`<option value="${escapeHtml(district)}">${escapeHtml(district)}</option>`).join('')}</select></div><div class="field"><label for="phoneSignupNumber">Mobile number</label><div class="phone-input"><span>+91</span><input id="phoneSignupNumber" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210" required></div></div><button class="button-dark form-button" type="submit">Send verification code <span>↗</span></button></form>`);
+    $$('#phoneSignupRequestForm [data-phone-role]').forEach((button)=>button.addEventListener('click',()=>{const seller=button.dataset.phoneRole==='seller';$('#phoneSignupRequestForm [name="account_type"]').value=seller?'seller':'buyer';$$('#phoneSignupRequestForm [data-phone-role]').forEach((item)=>item.classList.toggle('selected',item===button));$('#phoneSignupStoreField').classList.toggle('hidden',!seller);$('#phoneSignupStore').disabled=!seller;$('#phoneSignupStore').required=seller;}));
+  }
+  function phoneLoginModal() {
+    showModal(`<div class="modal-kicker">MOBILE SIGN IN</div><h2 id="modalTitle">Sign in with your number.</h2><p>Enter the mobile number linked to your MakeLifeEasy account. We’ll send a one-time code by SMS.</p><form class="modal-form" id="phoneLoginRequestForm"><div class="field"><label for="phoneLoginNumber">Mobile number</label><div class="phone-input"><span>+91</span><input id="phoneLoginNumber" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210" required></div></div><button class="button-dark form-button" type="submit">Send sign-in code <span>↗</span></button></form>`);
+  }
+  function phoneCodeModal(phone, signup, details={}) {
+    const target=signup?'phoneSignupVerifyForm':'phoneLoginVerifyForm';
+    const profile=signup?`<input type="hidden" name="display_name" value="${escapeHtml(details.display_name||'')}"><input type="hidden" name="account_type" value="${escapeHtml(details.account_type||'buyer')}"><input type="hidden" name="store_name" value="${escapeHtml(details.store_name||'')}"><input type="hidden" name="location" value="${escapeHtml(details.location||'')}">`:'';
+    showModal(`<div class="modal-kicker">${signup?'VERIFY MOBILE NUMBER':'MOBILE SIGN IN'}</div><h2 id="modalTitle">Enter your SMS code.</h2><p>Enter the one-time code sent to <b>+91 ${escapeHtml(phone)}</b>.</p><form class="modal-form" id="${target}" data-phone="${escapeHtml(phone)}">${profile}<div class="field"><label for="phoneOtpCode">One-time code</label><input id="phoneOtpCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" maxlength="10" placeholder="123456" required></div><button class="button-dark form-button" type="submit">${signup?'Verify and create account':'Verify and sign in'} <span>↗</span></button></form>`);
   }
   async function renderGoogleButton() {
     try {
@@ -355,16 +399,26 @@ import {
     const form=$('#authForm')||$('#googleAuthForm');
     if(!response.credential||!form)return;
     const values=Object.fromEntries(new FormData(form));
-    const result=await apiRequest('/auth/google',{method:'POST',body:JSON.stringify({credential:response.credential,account_type:values.role||'buyer',store_name:values.storeName||null,location:values.location||null})});
+    const result=await apiRequest('/auth/google',{method:'POST',body:JSON.stringify({credential:response.credential})});
     if(!result)return;
-    csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();persist();closeModal();syncUser();renderPage('profile');toast('Signed in with Google.');
+    csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();await loadSellerApplication();persist();syncUser();
+    if(result.is_new_account){googleProfileSetupModal(result.user);return;}
+    closeModal();renderPage('profile');toast('Signed in with Google.');
+  }
+  function googleProfileSetupModal(user) {
+    showModal(`<div class="modal-kicker">FINISH SETTING UP</div><h2 id="modalTitle">Make your account yours.</h2><p>Google confirmed your email. Add a few details to get your MakeLifeEasy account ready.</p><form class="modal-form" id="googleProfileSetupForm"><div class="field"><label for="googleProfileName">Your name</label><input id="googleProfileName" name="display_name" autocomplete="name" value="${escapeHtml(user.display_name||'')}" minlength="2" maxlength="120" required></div><div class="field"><label for="googleProfileType">Account type</label><select id="googleProfileType" name="account_type" required><option value="buyer">Shopper</option><option value="seller">Seller</option></select></div><div class="field hidden" id="googleStoreNameField"><label for="googleStoreName">Shop name</label><input id="googleStoreName" name="store_name" maxlength="160" placeholder="Your shop name" disabled></div><div class="field"><label for="googleProfileDistrict">District (optional)</label><select id="googleProfileDistrict" name="location"><option value="">Choose your district</option>${districts.map((district)=>`<option value="${escapeHtml(district)}">${escapeHtml(district)}</option>`).join('')}</select></div><button class="button-dark form-button" type="submit">Continue <span>↗</span></button></form>`);
+    $('#googleProfileType').addEventListener('change',(event)=>{const isSeller=event.target.value==='seller';const field=$('#googleStoreNameField');const input=$('#googleStoreName');field.classList.toggle('hidden',!isSeller);input.disabled=!isSeller;input.required=isSeller;});
   }
   function forgotPasswordModal() {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Reset your password.</h2><p>We’ll send instructions if an account matches that email.</p><form class="modal-form" id="passwordResetRequestForm"><div class="field"><label for="resetEmail">Email address</label><input id="resetEmail" name="email" type="email" autocomplete="email" required></div><button class="button-dark form-button" type="submit">Send instructions <span>↗</span></button></form>`);
   }
-  function verificationPendingModal(email) {
+  function verificationPendingModal(email, newlyCreated=false) {
     const accountEmail = email ? `<b>${escapeHtml(email)}</b>` : 'your email address';
-    showModal(`<div class="modal-kicker">CHECK YOUR INBOX</div><h2 id="modalTitle">Verify your email.</h2><p>Your account is created, but account features stay locked until you confirm ownership of ${accountEmail}.</p><form class="modal-form" id="verificationResendForm"><div class="field"><label for="verifyEmail">Email address</label><input id="verifyEmail" name="email" type="email" autocomplete="email" value="${escapeHtml(email)}" required></div><button class="button-dark form-button" type="submit">Resend verification link <span>↗</span></button></form><p class="faint">The link expires after 24 hours. Check your spam folder if it does not arrive.</p>`);
+    if(newlyCreated){emailVerificationOtpModal(email);return;}
+    showModal(`<div class="modal-kicker">EMAIL VERIFICATION</div><h2 id="modalTitle">Verify your email to continue.</h2><p>This account’s email address ${accountEmail} needs verification. We’ll send a six-digit code to confirm it.</p><button class="button-dark form-button" data-action="send-verification-code" data-email="${escapeHtml(email)}">Send verification code <span>↗</span></button>`);
+  }
+  function emailVerificationOtpModal(email) {
+    showModal(`<div class="modal-kicker">VERIFY YOUR EMAIL</div><h2 id="modalTitle">Enter your verification code.</h2><p>We sent a six-digit code to <b>${escapeHtml(email)}</b>. It expires in 10 minutes.</p><form class="modal-form" id="emailVerificationOtpForm" data-email="${escapeHtml(email)}"><div class="field"><label for="emailVerificationCode">Email verification code</label><input id="emailVerificationCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></div><button class="button-dark form-button" type="submit">Verify email and continue <span>↗</span></button></form><button type="button" class="text-button" data-action="send-verification-code" data-email="${escapeHtml(email)}">Send a new code</button>`);
   }
   function passwordResetModal(token) {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Choose a new password.</h2><p>Use at least 12 characters. This link can only be used once.</p><form class="modal-form" id="passwordResetConfirmForm" data-token="${escapeHtml(token)}"><div class="field"><label for="newPassword">New password</label><input id="newPassword" name="new_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><button class="button-dark form-button" type="submit">Update password <span>↗</span></button></form>`);
@@ -390,29 +444,29 @@ import {
     const plan=findPlan(id); if(!plan)return;
     if(!state.user){pendingPlanId=plan.id;closeModal();authModal('signup','seller');toast(`Create a seller account to start with ${plan.name}.`);return;}
     if(state.user.role!=='seller'){toast('Seller tools are for seller accounts.');return;}
-    if(!PREVIEW_MODE){toast('Your seller account uses the free launch plan.');return;}
-    state.user.planId=plan.id;persist();closeModal();renderPage('profile');toast(`${plan.name} plan selected.`);
+    if(!PREVIEW_MODE){toast('Your free seller package is active. Marketing packages are coming soon.');return;}
+    state.user.planId=plan.id;persist();closeModal();renderPage('profile');toast(`${plan.name} package selected.`);
   }
-  async function apiRequest(path, options={}, {silent=false}={}) {
+  async function apiRequest(path, options={}, {silent=false,onError}={}) {
     if(!API_BASE_URL) return null;
     try {
       const method=(options.method||'GET').toUpperCase();
-      const headers={'content-type':'application/json',...(options.headers||{})};
+      const headers={...(options.body instanceof FormData?{}:{'content-type':'application/json'}),...(options.headers||{})};
       if(csrfToken&&!['GET','HEAD','OPTIONS'].includes(method))headers['X-CSRF-Token']=csrfToken;
       const response=await fetch(`${API_BASE_URL.replace(/\/$/,'')}${path}`,{...options,method,credentials:'include',headers});
       const data=await response.json().catch(()=>({}));
       if(data.csrf_token)csrfToken=data.csrf_token;
       if(!response.ok)throw new Error(data.error?.message||data.message||'The API could not complete that request.');
       return data;
-    } catch(error){if(!silent)toast(error.message||'Please try again in a moment.');return null;}
+    } catch(error){const handled=onError?.(error)===true;if(!handled&&!silent)toast(error.message||'Please try again in a moment.');return null;}
   }
   function adaptApiUser(user) {
     const membership=user?.seller_memberships?.[0];
-    return user?{id:user.id,name:user.display_name,email:user.email,role:user.is_superadmin?'superadmin':user.account_type==='admin'?'admin':membership?'seller':user.account_type,emailVerified:user.email_verified===true,storeName:membership?.seller_name||'',sellerId:membership?.seller_id||null,sellerStatus:membership?.seller_status||null,bio:membership?.bio||user.bio||'',location:membership?.location||user.shopping_district_name||'Chennai'}:null;
+    return user?{id:user.id,name:user.display_name,email:user.email,phone:user.phone_number||null,role:user.is_superadmin?'superadmin':user.is_admin||user.account_type==='admin'?'admin':membership?'seller':user.account_type,emailVerified:user.email_verified===true,avatarUrl:user.has_avatar?`${API_BASE_URL}/users/me/avatar`:null,storeName:membership?.seller_name||'',sellerId:membership?.seller_id||null,sellerStatus:membership?.seller_status||null,storeAvatarUrl:membership?.seller_avatar_url||null,bio:membership?.bio||user.bio||'',location:membership?.location||user.shopping_district_name||'Chennai'}:null;
   }
   function adaptApiProduct(item) {
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
-    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,seller:item.seller.display_name,name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likes:0};
+    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,seller:item.seller.display_name,sellerAvatarUrl:item.seller.avatar_url||null,name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likes:0};
   }
   async function processAccountLink() {
     if(!API_BASE_URL)return;
@@ -428,6 +482,10 @@ import {
     showServiceNotice('Connecting to marketplace services…');
     const session=await apiRequest('/auth/me',{}, {silent:true});
     if(session?.user){state.user=adaptApiUser(session.user);syncUser();await loadPreferences();}
+    if(state.user?.role==='seller'){
+      const application=await apiRequest('/seller/application',{}, {silent:true});
+      state.sellerApplication=application?.application||null;
+    }
     const districtList=await apiRequest('/districts');
     if(Array.isArray(districtList)){
       districts=districtList.filter((district)=>district.is_active).map((district)=>district.name_en);
@@ -455,15 +513,21 @@ import {
     state.saved=preferences?.saved_product_ids||[];
     state.following=preferences?.followed_seller_ids||[];
   }
+  async function loadSellerApplication() {
+    if(state.user?.role!=='seller'){state.sellerApplication=null;return;}
+    const result=await apiRequest('/seller/application',{}, {silent:true});
+    state.sellerApplication=result?.application||null;
+  }
   async function submitAuth(form) {
     if(GOOGLE_ONLY_AUTH){toast('Use Google sign-in to access your account.');return;}
     const values=Object.fromEntries(new FormData(form)); const signup=form.dataset.mode==='signup';
     if(signup&&values.password.length<12){toast('Use a password with at least 12 characters.');return;}
     if(!API_BASE_URL){toast('Connect the backend API to enable sign in and account creation.');return;}
-    const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)});
+    const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)},{onError:(error)=>{if(!signup&&/verify your email address before signing in/i.test(error.message)){verificationPendingModal(values.email);return true;}return false;}});
     if(!apiUser)return;
-    if(signup){verificationPendingModal(values.email);return;}
+    if(signup){verificationPendingModal(values.email,true);return;}
     state.user=adaptApiUser(apiUser.user||apiUser);
+    await loadSellerApplication();
     pendingPlanId=null;
     persist();closeModal();syncUser();renderPage('profile');toast(signup?'Account created. Check your email to verify it.':'Signed in successfully.');
   }
@@ -499,7 +563,8 @@ import {
     if(!state.user){showModal(`<div class="modal-kicker">YOUR BAG</div><h2 id="modalTitle">Sign in to continue.</h2>${rows}<button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button>`);return;}
     const sellers=new Set(items.map((item)=>item.sellerId));
     const subtotal=items.reduce((sum,item)=>sum+item.price,0);
-    showModal(`<div class="modal-kicker">YOUR BAG · ${items.length} ITEM${items.length===1?'':'S'}</div><h2 id="modalTitle">Ready for a local find?</h2>${rows}<p><b>Subtotal ${money(subtotal)}</b></p>${sellers.size>1?'<p class="faint">Orders are placed one shop at a time. Remove items from other shops to continue.</p>':''}<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>Payment at delivery</label><select name="payment_method"><option value="cash_on_delivery">Cash on delivery</option><option value="upi_on_delivery">UPI on delivery</option></select></div><button class="button-dark form-button" type="submit" ${sellers.size>1?'disabled':''}>Place order · ${money(subtotal)} <span>↗</span></button><small>Payment is collected by the seller at delivery. Google Pay will be the only online option; online checkout is not enabled yet.</small></form>`);
+    const checkoutForm=DISABLE_CHECKOUT?'<p class="faint">Checkout is temporarily unavailable. Your bag is saved.</p>':`<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>Payment at delivery</label><select name="payment_method"><option value="cash_on_delivery">Cash on delivery</option><option value="upi_on_delivery">UPI on delivery</option></select></div><button class="button-dark form-button" type="submit" ${sellers.size>1?'disabled':''}>Place order · ${money(subtotal)} <span>↗</span></button><small>Pay the seller directly at delivery by cash or UPI. The marketplace does not collect or process this payment.</small></form>`;
+    showModal(`<div class="modal-kicker">YOUR BAG · ${items.length} ITEM${items.length===1?'':'S'}</div><h2 id="modalTitle">Ready for a local find?</h2>${rows}<p><b>Subtotal ${money(subtotal)}</b></p>${sellers.size>1?'<p class="faint">Orders are placed one shop at a time. Remove items from other shops to continue.</p>':''}${checkoutForm}`);
   }
   function openChat(sellerId) {
     if(API_BASE_URL){startEncryptedConversation(sellerId);return;}
@@ -509,18 +574,45 @@ import {
   }
   function addProductModal() {
     if(!state.user){authModal('signup','seller');return;}if(state.user.role!=='seller'){toast('Create a seller account to add products.');authModal('signup','seller');return;}
-    showModal(`<div class="modal-kicker">A NEW LOCAL FIND</div><h2 id="modalTitle">Put your good thing out there.</h2><p>Share a product with the people who’ll love it.</p><form class="modal-form" id="productForm"><div class="field"><label>Product name</label><input name="name" required maxlength="120" placeholder="What do you make?"></div><div class="field-row"><div class="field"><label>Price (₹)</label><input name="price" type="number" min="1" required placeholder="850"></div><div class="field"><label>Opening stock</label><input name="quantity" type="number" min="0" max="10000000" value="1" required></div></div><div class="field"><label>Unit / size</label><input name="unit" placeholder="1 piece"></div><div class="field"><label>Category</label><select name="type"><option value="Food">Food & pantry</option><option value="Textiles">Wear & weave</option><option value="Home">Home & living</option><option value="Fresh">Fresh picks</option><option value="Bike">Bike parts & accessories</option><option value="Beauty">Beauty & essentials</option><option value="Wall art">Wall stickers</option><option value="Fan art">Tamil cinema fan art</option></select></div><div class="field-row"><div class="field"><label>Post format</label><select name="mediaType"><option value="image">Product photo</option><option value="video">Product video</option></select></div><div class="field"><label>Photo or video URL</label><input name="image" type="url" placeholder="https://..." required></div></div><div class="field"><label>A little story (optional)</label><textarea name="description" maxlength="1200" placeholder="What makes this one special?"></textarea></div><button class="button-dark form-button">Share this product <span>↗</span></button></form>`);
+    if(API_BASE_URL&&state.user.sellerStatus!=='active'){showModal(`<div class="modal-kicker">SELLER REVIEW</div><h2 id="modalTitle">Publishing unlocks after approval.</h2><p>Your seller application is ${escapeHtml(state.user.sellerStatus||'pending')}. An administrator must approve your shop before products, photos, and videos can be published.</p><button class="text-button" data-action="close-modal">Close</button>`);return;}
+    showModal(`<div class="modal-kicker">A NEW LOCAL FIND</div><h2 id="modalTitle">Put your good thing out there.</h2><p>Share a product with the people who’ll love it. Upload a photo (JPEG, PNG, WebP up to 10 MB) or a video (MP4, WebM up to 40 MB).</p><form class="modal-form" id="productForm"><div class="field"><label>Product name</label><input name="name" required maxlength="120" placeholder="What do you make?"></div><div class="field-row"><div class="field"><label>Price (₹)</label><input name="price" type="number" min="1" required placeholder="850"></div><div class="field"><label>Opening stock</label><input name="quantity" type="number" min="0" max="10000000" value="1" required></div></div><div class="field"><label>Unit / size</label><input name="unit" placeholder="1 piece"></div><div class="field"><label>Category</label><select name="type"><option value="Food">Food & pantry</option><option value="Textiles">Wear & weave</option><option value="Home">Home & living</option><option value="Fresh">Fresh picks</option><option value="Bike">Bike parts & accessories</option><option value="Beauty">Beauty & essentials</option><option value="Wall art">Wall stickers</option><option value="Fan art">Tamil cinema fan art</option></select></div><div class="field-row"><div class="field"><label>Post format</label><select name="mediaType"><option value="image">Product photo</option><option value="video">Product video</option></select></div><div class="field"><label>Choose a photo or video</label><input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required></div></div><div id="productMediaPreview" class="hidden"></div><div class="field"><label>A little story (optional)</label><textarea name="description" maxlength="1200" placeholder="What makes this one special?"></textarea></div><button class="button-dark form-button">Share this product <span>↗</span></button></form>`);
+    const form=$('#productForm');
+    const fileInput=form.elements.mediaFile;
+    const mediaTypeInput=form.elements.mediaType;
+    let previewUrl=null;
+    fileInput.addEventListener('change',()=>{
+      const file=fileInput.files[0];
+      if(previewUrl)URL.revokeObjectURL(previewUrl);
+      previewUrl=file?URL.createObjectURL(file):null;
+      const preview=$('#productMediaPreview');
+      preview.classList.toggle('hidden',!file);
+      preview.innerHTML=file?mediaTypeInput.value==='video'?`<video src="${previewUrl}" controls playsinline style="width:100%;max-height:240px"></video>`:`<img src="${previewUrl}" alt="Product preview" style="width:100%;max-height:240px;object-fit:contain">`:'';
+    });
+    mediaTypeInput.addEventListener('change',()=>{
+      const file=fileInput.files[0];
+      if(file&&((mediaTypeInput.value==='image'&&!file.type.startsWith('image/'))||(mediaTypeInput.value==='video'&&!file.type.startsWith('video/')))){
+        fileInput.value='';$('#productMediaPreview').classList.add('hidden');$('#productMediaPreview').innerHTML='';
+      }
+    });
   }
   async function submitProduct(form) {
     const values=Object.fromEntries(new FormData(form));const user=state.user;
     if(String(values.name||'').trim().length<2){toast('Product names need at least 2 characters.');return;}
-    if(API_BASE_URL){try{if(new URL(values.image).protocol!=='https:')throw new Error();}catch{toast('Use a valid HTTPS photo or video URL.');return;}}
     const categoryPrefix={Food:'Small batch',Textiles:'Handmade',Fresh:'Fresh today',Bike:'Ride-ready',Beauty:'Beauty essentials','Wall art':'Creative wall art','Fan art':'Tamil cinema fan art'};
     if(API_BASE_URL&&user.sellerStatus!=='active'){toast('Your seller application must be approved before publishing products.');return;}
-    let product={id:`product-${randomId()}`,sellerId:user.id,seller:user.storeName||user.name,name:String(values.name).trim(),price:Number(values.price),unit:String(values.unit||'1 piece'),type:values.type,mediaType:values.mediaType,category:`${categoryPrefix[values.type]||'Made by hand'} · ${user.location||'Tamil Nadu'}`,image:values.image,description:String(values.description||''),createdAt:new Date().toISOString(),rating:'New'};
+    const file=form.elements.mediaFile.files[0];
+    if(!file){toast('Choose a product photo or video.');return;}
+    if((values.mediaType==='image'&&!file.type.startsWith('image/'))||(values.mediaType==='video'&&!file.type.startsWith('video/'))){toast('Choose a file matching the selected post format.');return;}
+    let mediaUrl=URL.createObjectURL(file);
+    if(API_BASE_URL){
+      const uploaded=await apiRequest('/seller/media',{method:'POST',body:(()=>{const body=new FormData();body.append('file',file);return body;})()});
+      if(!uploaded)return;
+      mediaUrl=uploaded.media_url;
+    }
+    let product={id:`product-${randomId()}`,sellerId:user.id,seller:user.storeName||user.name,name:String(values.name).trim(),price:Number(values.price),unit:String(values.unit||'1 piece'),type:values.type,mediaType:values.mediaType,category:`${categoryPrefix[values.type]||'Made by hand'} · ${user.location||'Tamil Nadu'}`,image:mediaUrl,description:String(values.description||''),createdAt:new Date().toISOString(),rating:'New'};
     if(API_BASE_URL){
         const categoryCode={'Wall art':'wall-art','Fan art':'fan-art'}[values.type]||String(values.type).toLowerCase();
-      const result=await apiRequest('/seller/products',{method:'POST',body:JSON.stringify({name:product.name,description:product.description,category_code:categoryCode,price_paise:Math.round(Number(values.price)*100),unit_label:product.unit,available_quantity:Number(values.quantity),media_url:values.image,media_type:values.mediaType})});
+      const result=await apiRequest('/seller/products',{method:'POST',body:JSON.stringify({name:product.name,description:product.description,category_code:categoryCode,price_paise:Math.round(Number(values.price)*100),unit_label:product.unit,available_quantity:Number(values.quantity),media_url:product.image,media_type:values.mediaType})});
       if(!result)return;
       product=adaptApiProduct(result);
     }
@@ -528,7 +620,7 @@ import {
   }
   function editProfileModal() {
     if(!state.user)return;const user=state.user;
-    showModal(`<div class="modal-kicker">YOUR PRODUCT STORE PROFILE</div><h2 id="modalTitle">Make it yours.</h2><p>Help shoppers get to know the person behind the products.</p><form class="modal-form" id="profileForm">${user.role==='seller'?`<div class="field"><label>Store name</label><input name="storeName" value="${escapeHtml(user.storeName||'')}" required></div>`:''}<div class="field"><label>City / district</label><input name="location" value="${escapeHtml(user.location||'Tamil Nadu')}"></div><div class="field"><label>About you</label><textarea name="bio" maxlength="240" placeholder="A little about what you make">${escapeHtml(user.bio||'')}</textarea></div><button class="button-dark form-button">Save profile <span>↗</span></button></form>`);
+    showModal(`<div class="modal-kicker">YOUR PRODUCT STORE PROFILE</div><h2 id="modalTitle">Make it yours.</h2><p>Help shoppers get to know the person behind the products.</p><form class="modal-form" id="profileForm">${user.role==='seller'?`<div class="field"><label>Store name</label><input name="storeName" value="${escapeHtml(user.storeName||'')}" required></div>`:''}<div class="field"><label>City / district</label><input name="location" value="${escapeHtml(user.location||'Tamil Nadu')}"></div><div class="field"><label>About you</label><textarea name="bio" maxlength="240" placeholder="A little about what you make">${escapeHtml(user.bio||'')}</textarea></div><button class="button-dark form-button">Save profile <span>↗</span></button></form><section class="dashboard-section"><h3>Private account photo</h3><p class="faint">Only you can see this photo after signing in.</p><form class="modal-form" id="accountAvatarForm"><div class="field"><label>Choose JPEG, PNG, or WebP (up to 5 MB)</label><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></div><button class="button-dark form-button">Upload private photo <span>↗</span></button></form></section>${user.role==='seller'?`<section class="dashboard-section"><h3>Shop logo or avatar</h3><p class="faint">This appears publicly with your approved shop and products. JPEG, PNG, or WebP up to 5 MB.</p><form class="modal-form" id="storeAvatarForm"><div class="field"><label>Choose a shop photo</label><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></div><button class="button-dark form-button">Upload shop photo <span>↗</span></button></form></section>`:''}`);
   }
   async function openOrders(sellerMode=false) {
     if(!state.user){authModal('login');return;}
@@ -542,11 +634,16 @@ import {
     if(!product||state.user?.sellerId!==product.sellerId){toast('You can only edit your own products.');return;}
     showModal(`<div class="modal-kicker">SELLER INVENTORY</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><form class="modal-form" id="inventoryForm" data-id="${escapeHtml(product.id)}"><div class="field"><label>Price (₹)</label><input name="price" type="number" min="0.01" step="0.01" required value="${product.price}"></div><div class="field"><label>Available quantity (${escapeHtml(product.unit||'units')})</label><input name="quantity" type="number" min="0" max="10000000" required value="${product.availableQuantity??0}"></div><button class="button-dark form-button">Save product <span>↗</span></button></form>`);
   }
-  function handleClick(event) {
+  async function handleClick(event) {
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='view-orders'){openOrders(button.dataset.mode==='seller');return;}
+    if(action==='grant-admin'||action==='revoke-admin'){
+      const result=await apiRequest(`/admin/users/${encodeURIComponent(id)}/admin`,{method:action==='grant-admin'?'POST':'DELETE',body:'{}'});
+      if(result){toast(action==='grant-admin'?'Admin access granted.':'Admin access removed.');await renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value||'');}
+      return;
+    }
     if(action==='chat-key-setup'){chatKeyModal();return;}
     if(action==='open-encrypted-chat'){apiRequest('/conversations',{}, {silent:true}).then((result)=>{const conversation=result?.items?.find((item)=>item.id===id);if(conversation)openEncryptedConversation(conversation);});return;}
     if(action==='start-encrypted-chat'){startEncryptedConversation(id);return;}
@@ -559,7 +656,7 @@ import {
     else if(action==='support-info')supportInfoModal();
     else if(action==='save'){event.stopPropagation();toggleSaved(id);} else if(action==='follow')toggleFollow(id);
     else if(action==='product')productDetails(id);
-    else if(action==='auth-login')authModal('login'); else if(action==='auth-signup')authModal('signup'); else if(action==='auth-seller')authModal('signup','seller'); else if(action==='auth-mode')authModal(button.dataset.mode,($('#authForm')||$('#googleAuthForm'))?.querySelector('[name=role]')?.value||'buyer'); else if(action==='forgot-password')forgotPasswordModal(); else if(action==='resend-verification')verificationPendingModal(state.user?.email||'');
+    else if(action==='auth-login')authModal('login'); else if(action==='auth-signup')authModal('signup'); else if(action==='auth-seller')authModal('signup','seller'); else if(action==='auth-mode')authModal(button.dataset.mode,($('#authForm')||$('#googleAuthForm'))?.querySelector('[name=role]')?.value||'buyer'); else if(action==='forgot-password')forgotPasswordModal(); else if(action==='resend-verification')verificationPendingModal(state.user?.email||''); else if(action==='send-verification-code'){const email=button.dataset.email;const result=await apiRequest('/auth/verify-email/resend',{method:'POST',body:JSON.stringify({email})});if(result)emailVerificationOtpModal(email);} else if(action==='email-otp-signin')emailOtpRequestModal($('#authEmail')?.value||''); else if(action==='email-otp-back')authModal('login'); else if(action==='email-otp-resend'){const email=button.dataset.email;const result=await apiRequest('/auth/otp/request',{method:'POST',body:JSON.stringify({email})});if(result)toast(result.message);} else if(action==='phone-otp-signup')phoneSignupModal(); else if(action==='phone-otp-login')phoneLoginModal();
     else if(action==='choose-plan')selectPlan(id);else if(action==='select-district')updateDistrict(id);else if(action==='add-product')addProductModal();else if(action==='add-cart')addCart(id);else if(action==='message-maker')openChat(id);else if(action==='open-chat')openChat(id);else if(action==='edit-profile')editProfileModal();
     else if(action==='logout')logout();
     else if(action==='approve-seller'||action==='reject-seller'){apiRequest(`/admin/sellers/${encodeURIComponent(id)}/${action==='approve-seller'?'approve':'reject'}`,{method:'POST',body:'{}'}).then((result)=>{if(result){toast(action==='approve-seller'?'Seller approved.':'Seller application rejected.');renderAdminSellers();}});}
@@ -574,8 +671,65 @@ import {
   document.addEventListener('submit',async (event)=>{
     event.preventDefault();const form=event.target;
     if(form.id==='authForm')await submitAuth(form);
+    else if(form.id==='sellerApplicationForm'){
+      const formData=new FormData(form);
+      const values=Object.fromEntries(formData);
+      const result=await apiRequest('/seller/application',{method:'PUT',body:JSON.stringify({
+        business_name:values.business_name,
+        seller_type:values.seller_type,
+        contact_phone:values.contact_phone,
+        business_address:values.business_address,
+        district:values.district,
+        product_categories:formData.getAll('product_categories'),
+        business_description:values.business_description,
+        policy_accepted:values.policy_accepted==='on',
+      })});
+      if(result){
+        state.user.storeName=values.business_name;
+        await loadSellerApplication();
+        renderPage('profile');
+        toast('Seller application submitted for admin review.');
+      }
+    }
+    else if(form.id==='adminUserSearchForm'){
+      const query=String(new FormData(form).get('query')||'').trim();
+      await renderAdminUsers(query);
+    }
+    else if(form.id==='emailOtpRequestForm'){
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest('/auth/otp/request',{method:'POST',body:JSON.stringify(values)});
+      if(result)emailOtpVerifyModal(String(values.email||'').trim());
+    }
+    else if(form.id==='emailOtpVerifyForm'){
+      const result=await apiRequest('/auth/otp/verify',{method:'POST',body:JSON.stringify({email:form.dataset.email,code:new FormData(form).get('code')})});
+      if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();await loadSellerApplication();pendingPlanId=null;persist();closeModal();syncUser();renderPage('profile');toast('Signed in with email code.');}
+    }
+    else if(form.id==='emailVerificationOtpForm'){
+      const result=await apiRequest('/auth/signup/verify-otp',{method:'POST',body:JSON.stringify({email:form.dataset.email,code:new FormData(form).get('code')})});
+      if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();await loadSellerApplication();persist();closeModal();syncUser();renderPage('profile');toast('Email verified. Your account is ready.');}
+    }
+    else if(form.id==='phoneSignupRequestForm'){
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest('/auth/phone/signup/request',{method:'POST',body:JSON.stringify(values)});
+      if(result)phoneCodeModal(String(values.phone||''),true,values);
+    }
+    else if(form.id==='phoneLoginRequestForm'){
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest('/auth/phone/login/request',{method:'POST',body:JSON.stringify(values)});
+      if(result)phoneCodeModal(String(values.phone||''),false);
+    }
+    else if(form.id==='phoneSignupVerifyForm'||form.id==='phoneLoginVerifyForm'){
+      const signup=form.id==='phoneSignupVerifyForm';
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest(`/auth/phone/${signup?'signup':'login'}/verify`,{method:'POST',body:JSON.stringify({...values,phone:form.dataset.phone})});
+      if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();await loadSellerApplication();persist();closeModal();syncUser();renderPage('profile');toast(signup?'Mobile verified. Your account is ready.':'Signed in with mobile number.');}
+    }
+    else if(form.id==='googleProfileSetupForm'){
+      const result=await apiRequest('/auth/google/complete-profile',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+      if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();await loadSellerApplication();persist();closeModal();syncUser();renderPage('profile');toast('Your account is ready.');}
+    }
     else if(form.id==='chatKeyForm')await submitChatKey(form);
-    else if(form.id==='verificationResendForm'){const result=await apiRequest('/auth/verify-email/resend',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(result)toast(result.message);}
+    else if(form.id==='verificationResendForm'){const values=Object.fromEntries(new FormData(form));const result=await apiRequest('/auth/verify-email/resend',{method:'POST',body:JSON.stringify(values)});if(result)emailVerificationOtpModal(values.email);}
     else if(form.id==='passwordResetRequestForm'){const result=await apiRequest('/auth/password-reset/request',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(result){closeModal();toast(result.message);}}
     else if(form.id==='passwordResetConfirmForm'){const result=await apiRequest('/auth/password-reset/confirm',{method:'POST',body:JSON.stringify({token:form.dataset.token,new_password:new FormData(form).get('new_password')})});if(result){csrfToken=null;state.user=null;persist();syncUser();renderPage('profile');closeModal();toast(result.message);authModal('login');}}
     else if(form.id==='productForm')await submitProduct(form);
@@ -584,7 +738,26 @@ import {
       const result=await apiRequest(`/seller/products/${encodeURIComponent(form.dataset.id)}`,{method:'PATCH',body:JSON.stringify({price_paise:Math.round(Number(values.price)*100),available_quantity:Number(values.quantity)})});
       if(result){const updated=adaptApiProduct(result);state.products=state.products.map((item)=>item.id===updated.id?updated:item);closeModal();renderPage('profile');renderHomeGrid();toast('Price and inventory updated.');}
     }
+    else if(form.id==='accountAvatarForm'||form.id==='storeAvatarForm'){
+      const file=form.elements.file.files[0];
+      if(!file){toast('Choose a profile photo first.');return;}
+      const body=new FormData();body.append('file',file);
+      const storeAvatar=form.id==='storeAvatarForm';
+      const result=await apiRequest(storeAvatar?'/seller/avatar':'/users/me/avatar',{method:'POST',body});
+      if(result){
+        state.user={...state.user,...(storeAvatar
+          ?{storeAvatarUrl:state.user.sellerStatus==='active'?result.media_url:null}
+          :{avatarUrl:`${API_BASE_URL}/users/me/avatar`})};
+        if(storeAvatar&&state.user.sellerStatus==='active'){
+          state.products=state.products.map((product)=>product.sellerId===state.user.sellerId?{...product,sellerAvatarUrl:result.media_url}:product);
+          renderHomeGrid();
+        }
+        closeModal();renderPage('profile');
+        toast(result.cleanup_pending?'Photo updated; old-photo cleanup is pending.':storeAvatar&&state.user.sellerStatus!=='active'?'Shop photo saved; it will appear publicly after approval.':'Profile photo updated.');
+      }
+    }
     else if(form.id==='checkoutForm'){
+      if(DISABLE_CHECKOUT){toast('Checkout is temporarily unavailable.');return;}
       const values=Object.fromEntries(new FormData(form));
       const result=await apiRequest('/orders',{method:'POST',body:JSON.stringify({address:values,payment_method:values.payment_method,items:state.cart.reduce((list,id)=>{const found=list.find((entry)=>entry.product_id===id);if(found)found.quantity++;else list.push({product_id:id,quantity:1});return list;},[])})});
       if(result){state.cart=[];persist();$('#cartCount').textContent='0';closeModal();toast(`Order ${result.order_number} placed. Pay ${money(result.total_paise/100)} on delivery.`);}

@@ -1,4 +1,5 @@
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,5 +18,15 @@ const isPagesBuild = process.env.CF_PAGES === '1';
 const apiBaseUrl = JSON.stringify(process.env.API_BASE_URL || (isPagesBuild ? '/api/v1' : ''));
 const googleClientId = JSON.stringify(process.env.GOOGLE_CLIENT_ID || '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com');
 const appMode = JSON.stringify(process.env.APP_MODE === 'preview' ? 'preview' : 'production');
-const authMode = JSON.stringify(process.env.AUTH_MODE === 'google-only' || (isPagesBuild && !process.env.AUTH_MODE) ? 'google-only' : 'email');
-writeFileSync(join(output, 'runtime-config.js'), `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode} };\n`);
+const productionPagesBuild = isPagesBuild && process.env.CF_PAGES_BRANCH === 'production';
+const authMode = JSON.stringify(productionPagesBuild ? 'email' : process.env.AUTH_MODE === 'google-only' || (isPagesBuild && !process.env.AUTH_MODE) ? 'google-only' : 'email');
+const checkoutSetting = process.env.DISABLE_CHECKOUT?.toLowerCase();
+const disableCheckout = checkoutSetting === 'true' || (checkoutSetting !== 'false' && !productionPagesBuild);
+const runtimeConfig = `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode}, DISABLE_CHECKOUT: ${disableCheckout} };\n`;
+writeFileSync(join(output, 'runtime-config.js'), runtimeConfig);
+
+const contentHash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12);
+const indexHtml = readFileSync(join(root, 'index.html'), 'utf8')
+  .replace('src="/runtime-config.js"', `src="/runtime-config.js?v=${contentHash(runtimeConfig)}"`)
+  .replace('src="/app.js"', `src="/app.js?v=${contentHash(readFileSync(join(root, 'app.js')))}"`);
+writeFileSync(join(output, 'index.html'), indexHtml);

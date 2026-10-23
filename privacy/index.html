@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,31 +29,32 @@
   <main>
     <div class="page-head"><a class="brand" href="/">MakeLifeEasy · Product Store</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Use light appearance">Light appearance</button></div>
     <h1>Privacy and security</h1>
-    <p class="updated">For MakeLifeEasy Product Store users in India · Effective date: 22 October 2026</p>
+    <p class="updated">For MakeLifeEasy Product Store users in India · Effective date: 23 October 2026</p>
     <p>MakeLifeEasy Product Store is a marketplace project focused on independent sellers in Tamil Nadu. This page explains what information the service uses, why it is needed, and how to contact us with a privacy request.</p>
 
     <h2>Information used by the service</h2>
     <ul>
-      <li><strong>Sign-in:</strong> the live store currently uses Google sign-in; MakeLifeEasy does not receive your Google password. Email and password signup is being prepared for a future release and is not available on the live store. If enabled later, we will use your email to manage sign-in and deliver account messages.</li>
-      <li><strong>Account and shop details:</strong> account type, profile, selected district, seller application, shop name, and seller contact information. Seller profiles and approved listings are public.</li>
+      <li><strong>Sign-in:</strong> the live store supports Google and email/password accounts. MakeLifeEasy does not receive your Google password. Email addresses are used for sign-in and account verification or recovery messages.</li>
+      <li><strong>Account and shop details:</strong> account type, profile, selected district, seller application, shop name, and seller contact information. An optional account photo is private to its signed-in owner. An optional shop avatar is public only when its seller account is approved.</li>
       <li><strong>Orders:</strong> when order placement is enabled, the service processes the delivery name, phone number, address, items, quantities, price snapshots, and order status to fulfil the order. These records are readable to the marketplace service and the relevant buyer/seller accounts.</li>
       <li><strong>Chat:</strong> a chat test is available in Preview only and is not part of the live store. It has not received an independent security review. Do not use the preview chat to share sensitive information.</li>
-      <li><strong>Products:</strong> sellers may provide product names, descriptions, prices, categories, stock, and image/video URLs. Published listing information is public. Media hosted at an external URL is delivered by that host.</li>
+      <li><strong>Products and photos:</strong> sellers may provide product names, descriptions, prices, categories, stock, product photos, and videos. Published listing information and approved shop avatars are public. Product and profile media stored by the service is held in a private Cloudflare R2 bucket and served through the marketplace; media hosted at an external URL is delivered by that host.</li>
+      <li><strong>Research pilot:</strong> production account creation is limited to 50 total accounts, including staff accounts and accounts that have not completed verification. The cap does not stop existing users from signing in.</li>
       <li><strong>Service operation:</strong> our service providers process basic information about requests and devices to help operate and protect the marketplace.</li>
       <li><strong>Browser preference:</strong> the selected light or dark theme is saved in your browser's local storage.</li>
     </ul>
 
     <h2>How information is used</h2>
-    <p>Information is used to sign users in, maintain profiles, review sellers, publish listings, fulfil orders, and protect the service from abuse. Google and Cloudflare help us provide the live service. If email/password accounts are enabled in a future release, an email provider will deliver account messages.</p>
+    <p>Information is used to sign users in, maintain profiles, review sellers, publish listings, fulfil orders when checkout is enabled, and protect the service from abuse. Google, Cloudflare, and the configured email provider help us provide the live service.</p>
 
     <h2>Sessions and security</h2>
-    <p>We take care to protect accounts and information. MakeLifeEasy can access account, profile, and order details needed to run the marketplace. The Preview chat is experimental and is not available in the live store.</p>
+    <p>We follow a Zero Trust approach: access is checked and limited to what is needed to run the service. This helps reduce risk, but no service can promise zero risk. MakeLifeEasy can access account, profile, and order details needed to run the marketplace. The Preview chat is experimental and is not available in the live store.</p>
 
     <h2>Public information and sharing</h2>
     <p>Approved seller profiles and published product listings are visible to visitors. Relevant sellers receive the order information needed to fulfil their orders. Google, Cloudflare, and the configured email provider process information under their own terms and privacy notices. The service does not promise that information is stored only in India; infrastructure providers may process data in other locations. Do not include payment details, government identity numbers, or sensitive personal information in profile, product, or chat fields.</p>
 
     <h2>Features not currently available</h2>
-    <p>Online Google Pay processing, seller subscription billing, managed shipping, refund automation, and self-service account deletion are not available in the current live service. Pay-at-delivery options, if shown in a preview, are not online payment processing. Do not treat a chat as a payment receipt or send money based only on a message.</p>
+    <p>Online payment processing (including Google Pay), seller subscription billing, managed shipping, refund automation, and self-service account deletion are not available in the current live service. Checkout supports cash on delivery or UPI paid directly to the seller at delivery. The marketplace does not collect or verify that payment; confirm payment with the seller and keep your receipt. Do not treat a chat as a payment receipt or send money based only on a message.</p>
 
     <h2>Your requests and contact</h2>
     <p>For privacy questions, account access/correction/deletion requests, or a complaint, contact <a href="mailto:aravindat2003@gmail.com">aravindat2003@gmail.com</a>. Requests are currently handled manually. We will verify the requester before changing or disclosing account information. Some records may need to be retained to operate orders, resolve disputes, prevent abuse, or meet applicable obligations. This notice describes current product handling and does not by itself certify compliance with Indian privacy law.</p>
@@ -72,8 +73,8 @@
         button.textContent=dark?'Light appearance':'Dark appearance';
         button.setAttribute('aria-label',`Use ${dark?'light':'dark'} appearance`);
       };
-      let saved='dark';
-      try{saved=localStorage.getItem(key)==='light'?'light':'dark';}catch{}
+      let saved='light';
+      try{saved=localStorage.getItem(key)==='dark'?'dark':'light';}catch{}
       apply(saved);
       button.addEventListener('click',()=>{
         const next=root.dataset.theme==='dark'?'light':'dark';
