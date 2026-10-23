@@ -2,7 +2,7 @@
 
 **Product:** MakeLifeEasy Product Store for Tamil Nadu
 **Release:** 1.0.0
-**Report date:** 23 October 2026
+**Report date:** 24 October 2026
 **Production database migration:** `0021_community_video_posts.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
@@ -14,7 +14,13 @@ This document describes the release behavior and the checks performed. It is an 
 
 ## Release summary
 
-ProductStore TN brings local sellers and shoppers together through product discovery, public maker profiles, and the Innovate community. The release adds public, media-capable creator profiles and engagement-ranked discovery while preserving seller approval, account verification, community reporting, blocking, upload limits, and Tamil-language support.
+ProductStore TN brings local sellers and shoppers together through product discovery, public maker profiles, and the enabled Innovate community. The release adds public, media-capable creator profiles and engagement-ranked discovery while preserving seller approval, account verification, community reporting, blocking, upload limits, and Tamil-language support.
+
+### Checkout and payment
+
+- Checkout is enabled for the 1.0.0 release, and **cash on delivery is the only payment option**.
+- Shoppers pay the seller in cash when the order arrives. The marketplace does not collect or process online payments.
+- The API accepts only the `cash_on_delivery` payment method; other payment-method values are rejected. Checkout also requires a signed-in buyer, a valid delivery address, and seller delivery-area confirmation.
 
 ## Features and behavior
 
