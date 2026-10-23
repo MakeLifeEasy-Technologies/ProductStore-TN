@@ -3,6 +3,7 @@ const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const MAX_BODY_BYTES = 32_000;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024;
 const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
 const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$fKTodsLhG1DFmrTE14CJGK3eYqxM1kecmDevCR8Opn0';
 const CATEGORIES = new Map([
@@ -113,6 +114,39 @@ async function twilioVerifyRequest(env, path, values) {
   return response.json();
 }
 
+function configuredSignupLimit(env) {
+  if (env.SIGNUP_USER_LIMIT == null) return null;
+  const limit = Number(env.SIGNUP_USER_LIMIT);
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new HttpError(503, 'Account signup is temporarily unavailable.');
+  return limit;
+}
+
+async function assertSignupHasCapacity(db, env) {
+  const limit = configuredSignupLimit(env);
+  if (limit === null) return;
+  const result = await db.prepare('SELECT COUNT(*) AS account_count FROM users').first();
+  if (Number(result?.account_count || 0) >= limit) {
+    throw new HttpError(409, `This research pilot has reached its ${limit}-account limit. Please contact the team for access.`);
+  }
+}
+
+async function insertSignupUser(db, env, fields) {
+  const limit = configuredSignupLimit(env);
+  const columns = Object.keys(fields);
+  const values = Object.values(fields);
+  const expressions = values.map((value) => value && typeof value === 'object' && 'sql' in value ? value.sql : '?');
+  const bindings = values.filter((value) => !(value && typeof value === 'object' && 'sql' in value));
+  const columnSql = columns.join(', ');
+  const valuesSql = expressions.join(', ');
+  const query = limit === null
+    ? `INSERT INTO users (${columnSql}) VALUES (${valuesSql})`
+    : `INSERT INTO users (${columnSql}) SELECT ${valuesSql} WHERE (SELECT COUNT(*) FROM users) < ?`;
+  const result = await db.prepare(query).bind(...bindings, ...(limit === null ? [] : [limit])).run();
+  if (limit !== null && result.meta.changes === 0) {
+    throw new HttpError(409, `This research pilot has reached its ${limit}-account limit. Please contact the team for access.`);
+  }
+}
+
 async function requestPhoneCode(request, env, signup) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   if (!twilioVerifyReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
@@ -121,6 +155,7 @@ async function requestPhoneCode(request, env, signup) {
   const phone = normalizeIndianPhone(body.phone);
   await rateLimit(env.DB, request, signup ? 'phone-signup-otp-phone' : 'phone-login-otp-phone', 3, 600, phone);
   if (signup) {
+    await assertSignupHasCapacity(env.DB, env);
     const name = String(body.display_name || body.name || '').trim();
     const accountType = body.account_type === 'seller' || body.role === 'seller' ? 'seller' : 'buyer';
     const storeName = String(body.store_name || body.storeName || '').trim();
@@ -167,15 +202,18 @@ async function checkPhoneCode(request, env, signup) {
     const id = uuid();
     const hiddenEmail = `phone+${await sha256(phone)}@phone.invalid`;
     const user = { id, email: hiddenEmail, display_name: name, account_type: accountType };
-    await env.DB.prepare(`INSERT INTO users (id, email, display_name, google_subject, account_type, status, phone_number, phone_verified_at)
-      VALUES (?, ?, ?, ?, ?, 'active', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
-      .bind(id, hiddenEmail, name, `phone:${uuid()}`, accountType, phone).run();
+    await insertSignupUser(env.DB, env, {
+      id, email: hiddenEmail, display_name: name, google_subject: `phone:${uuid()}`,
+      account_type: accountType, status: 'active', phone_number: phone,
+      phone_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
+    });
     if (accountType === 'seller') {
       try { await createSeller(env.DB, user, storeName, location); }
       catch (error) { await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id).run(); throw error; }
     } else if (district) {
       await env.DB.prepare('UPDATE users SET shopping_district_id = ? WHERE id = ?').bind(district.id, id).run();
     }
+
     return issueSession(env.DB, request, id);
   }
   const account = await env.DB.prepare('SELECT id, status, phone_verified_at FROM users WHERE phone_number = ?')
@@ -208,12 +246,15 @@ async function createPasswordAccount(request, env) {
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
   const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').bind(email).first();
   if (existing) throw new HttpError(409, 'An account already exists for this email address. Sign in or use account recovery.');
+  await assertSignupHasCapacity(env.DB, env);
   const passwordHash = await hashPassword(password);
   const user = { id: uuid(), email, display_name: name, account_type: accountType };
   const subject = `password:${uuid()}`;
-  await env.DB.prepare(`INSERT INTO users (id, email, display_name, google_subject, account_type, status, password_hash, email_verified_at)
-    VALUES (?, ?, ?, ?, ?, 'active', ?, NULL)`)
-    .bind(user.id, email, name, subject, accountType, passwordHash).run();
+  await insertSignupUser(env.DB, env, {
+    id: user.id, email, display_name: name, google_subject: subject,
+    account_type: accountType, status: 'active', password_hash: passwordHash,
+    email_verified_at: null,
+  });
   if (accountType === 'seller') {
     try { await createSeller(env.DB, user, body.store_name, body.location); }
     catch (error) { await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run(); throw error; }
@@ -464,6 +505,7 @@ async function userOutput(db, userId) {
     .prepare(
       `SELECT u.id, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
               u.phone_number, u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
+              u.avatar_media_id IS NOT NULL AS has_avatar,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
        FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id WHERE u.id = ?`,
     )
@@ -473,7 +515,9 @@ async function userOutput(db, userId) {
   const memberships = await db
     .prepare(
       `SELECT s.id AS seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
-              s.status AS seller_status, sm.role, d.name_en AS location, s.bio
+              s.status AS seller_status, sm.role, d.name_en AS location, s.bio,
+              CASE WHEN s.avatar_media_id IS NOT NULL AND s.status = 'active'
+                THEN '/api/v1/store-media/' || s.avatar_media_id ELSE NULL END AS seller_avatar_url
        FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
        LEFT JOIN districts d ON d.id = s.home_district_id
        WHERE sm.user_id = ? AND sm.status = 'active' ORDER BY s.created_at`,
@@ -758,6 +802,7 @@ async function loginGoogle(request, env) {
   }
   let isNewAccount = false;
   if (!user) {
+    await assertSignupHasCapacity(env.DB, env);
     user = {
       id: uuid(),
       email,
@@ -765,13 +810,11 @@ async function loginGoogle(request, env) {
       account_type: 'buyer',
       status: 'active',
     };
-    await env.DB
-      .prepare(
-        `INSERT INTO users (id, email, display_name, google_subject, account_type, status, email_verified_at)
-         VALUES (?, ?, ?, ?, 'buyer', 'active', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
-      )
-      .bind(user.id, email, user.display_name, claims.sub)
-      .run();
+    await insertSignupUser(env.DB, env, {
+      id: user.id, email, display_name: user.display_name, google_subject: claims.sub,
+      account_type: 'buyer', status: 'active',
+      email_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
+    });
     isNewAccount = true;
   } else if (user.status !== 'active') {
     throw new HttpError(403, 'This account is not active.');
@@ -815,6 +858,7 @@ function mapProduct(row) {
       display_name: row.seller_name,
       slug: row.seller_slug,
       status: row.seller_status,
+      avatar_url: row.seller_avatar_media_id ? `/api/v1/store-media/${row.seller_avatar_media_id}` : null,
     },
     name: row.name,
     description: row.description,
@@ -836,7 +880,8 @@ function mapProduct(row) {
 
 const PRODUCT_SELECT = `
   SELECT p.id, p.seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
-         s.status AS seller_status, p.name, p.description, p.status, p.media_url,
+         s.status AS seller_status, s.avatar_media_id AS seller_avatar_media_id,
+         p.name, p.description, p.status, p.media_url,
          p.media_type, p.created_at, c.id AS category_id, c.code AS category_code,
          c.name AS category_name, v.id AS variant_id, v.price_paise,
          v.compare_at_price_paise, v.unit_label, v.available_quantity
@@ -1023,6 +1068,120 @@ async function serveSellerMedia(env, mediaId) {
   if (!asset) throw new HttpError(404, 'Product media was not found.');
   const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
   if (!object) throw new HttpError(404, 'Product media was not found.');
+  return new Response(object.body, {
+    headers: {
+      'cache-control': 'public, max-age=31536000, immutable',
+      'content-type': asset.content_type,
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
+
+async function uploadProfileImage(request, env, auth, purpose) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Profile photo storage is not configured yet.');
+  await rateLimit(env.DB, request, 'profile-image-upload', 10, 3600);
+  const seller = purpose === 'store_avatar' ? await sellerForUser(env.DB, auth.user.id) : null;
+  if (purpose === 'store_avatar' && !seller) throw new HttpError(403, 'A seller account is required to upload a shop photo.');
+  const contentLength = Number(request.headers.get('Content-Length') || 0);
+  if (contentLength > MAX_PROFILE_IMAGE_BYTES + 1_000_000) throw new HttpError(413, 'Profile photos must be 5 MB or smaller.');
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    throw new HttpError(400, 'Choose a valid profile photo.');
+  }
+  const file = form.get('file');
+  if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1) {
+    throw new HttpError(422, 'Choose a profile photo to upload.');
+  }
+  if (file.size > MAX_PROFILE_IMAGE_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new HttpError(422, 'Choose a JPEG, PNG, or WebP profile photo up to 5 MB.');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const extension = mediaFileType(bytes, file.type);
+  if (!extension) throw new HttpError(422, 'The file contents do not match a supported photo format.');
+
+  const mediaId = uuid();
+  const storageKey = `profiles/${auth.user.id}/${mediaId}.${extension}`;
+  const reference = purpose === 'account_avatar' ? auth.user.id : seller.id;
+  const referenceTable = purpose === 'account_avatar' ? 'users' : 'sellers';
+  const ownerColumn = purpose === 'account_avatar' ? 'user_id' : 'seller_id';
+  const oldReference = await env.DB.prepare(`SELECT avatar_media_id AS id FROM ${referenceTable} WHERE id = ?`)
+    .bind(reference).first();
+  const oldAsset = oldReference?.id
+    ? await env.DB.prepare(`SELECT storage_key FROM profile_media_assets WHERE id = ? AND ${ownerColumn} = ? AND purpose = ?`)
+      .bind(oldReference.id, reference, purpose).first()
+    : null;
+
+  await env.PRODUCT_MEDIA.put(storageKey, bytes, {
+    httpMetadata: { contentType: file.type, cacheControl: 'private, no-store' },
+  });
+  try {
+    const statements = [
+      env.DB.prepare(
+        'INSERT INTO profile_media_assets (id, user_id, seller_id, purpose, storage_key, content_type, byte_size) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).bind(mediaId, auth.user.id, seller?.id ?? null, purpose, storageKey, file.type, file.size),
+      env.DB.prepare(`UPDATE ${referenceTable} SET avatar_media_id = ? WHERE id = ?`).bind(mediaId, reference),
+    ];
+    if (oldReference?.id) {
+      statements.push(env.DB.prepare('DELETE FROM profile_media_assets WHERE id = ?').bind(oldReference.id));
+    }
+    const result = await env.DB.batch(statements);
+    if (!result[1]?.meta?.changes) throw new HttpError(403, 'Your profile could not be updated.');
+  } catch (error) {
+    try {
+      await env.DB.prepare('DELETE FROM profile_media_assets WHERE id = ?').bind(mediaId).run();
+    } catch (cleanupError) {
+      console.error('Could not remove profile image metadata after a failed update', cleanupError);
+    }
+    try {
+      await env.PRODUCT_MEDIA.delete(storageKey);
+    } catch (cleanupError) {
+      console.error('Could not remove a failed profile image upload from R2', cleanupError);
+    }
+    throw error;
+  }
+  let cleanupPending = false;
+  if (oldAsset) {
+    try {
+      await env.PRODUCT_MEDIA.delete(oldAsset.storage_key);
+    } catch (error) {
+      cleanupPending = true;
+      console.error('Could not remove a replaced profile image from R2', error);
+    }
+  }
+  const mediaUrl = purpose === 'account_avatar'
+    ? '/api/v1/users/me/avatar'
+    : `/api/v1/store-media/${mediaId}`;
+  return json({ media_url: mediaUrl, cleanup_pending: cleanupPending }, 201);
+}
+
+async function serveAccountAvatar(env, userId) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Profile photo storage is not configured yet.');
+  const asset = await env.DB.prepare(
+    `SELECT p.storage_key, p.content_type FROM users u
+     JOIN profile_media_assets p ON p.id = u.avatar_media_id AND p.user_id = u.id AND p.purpose = 'account_avatar'
+     WHERE u.id = ?`,
+  ).bind(userId).first();
+  if (!asset) throw new HttpError(404, 'Profile photo was not found.');
+  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
+  if (!object) throw new HttpError(404, 'Profile photo was not found.');
+  return new Response(object.body, {
+    headers: { 'cache-control': 'private, no-store', 'content-type': asset.content_type, 'x-content-type-options': 'nosniff' },
+  });
+}
+
+async function serveStoreAvatar(env, mediaId) {
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Profile photo storage is not configured yet.');
+  const asset = await env.DB.prepare(
+    `SELECT p.storage_key, p.content_type FROM profile_media_assets p
+     JOIN sellers s ON s.avatar_media_id = p.id AND s.id = p.seller_id
+     WHERE p.id = ? AND p.purpose = 'store_avatar' AND s.status = 'active'`,
+  ).bind(mediaId).first();
+  if (!asset) throw new HttpError(404, 'Shop photo was not found.');
+  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
+  if (!object) throw new HttpError(404, 'Shop photo was not found.');
   return new Response(object.body, {
     headers: {
       'cache-control': 'public, max-age=31536000, immutable',
@@ -1271,6 +1430,8 @@ async function handleRequest(request, env) {
   if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url);
   const publicMedia = path.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
   if (method === 'GET' && publicMedia) return serveSellerMedia(env, publicMedia[1]);
+  const storeAvatar = path.match(/^\/api\/v1\/store-media\/([0-9a-f-]{36})$/i);
+  if (method === 'GET' && storeAvatar) return serveStoreAvatar(env, storeAvatar[1]);
   if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
   if (method === 'POST' && path === '/api/v1/auth/google/complete-profile') return completeGoogleProfile(request, env);
   if (method === 'POST' && path === '/api/v1/auth/signup') return createPasswordAccount(request, env);
@@ -1288,6 +1449,18 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/auth/verify-email/resend') return requestAccountEmail(request, env, 'email_verification');
 
   const auth = await currentSession(request, env.DB);
+  if (method === 'GET' && path === '/api/v1/users/me/avatar') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return serveAccountAvatar(env, auth.user.id);
+  }
+  if (method === 'POST' && path === '/api/v1/users/me/avatar') {
+    const active = await requireMutation(request, env.DB);
+    return uploadProfileImage(request, env, active, 'account_avatar');
+  }
+  if (method === 'POST' && path === '/api/v1/seller/avatar') {
+    const active = await requireMutation(request, env.DB);
+    return uploadProfileImage(request, env, active, 'store_avatar');
+  }
   if (path === '/api/v1/chat/keys/me' && method === 'GET') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return getChatKey(env.DB, auth.user.id);

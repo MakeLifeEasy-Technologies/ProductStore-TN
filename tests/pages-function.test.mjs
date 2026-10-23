@@ -27,7 +27,7 @@ const productRow = {
   available_quantity: 2,
 };
 
-function mockEnv() {
+function mockEnv({ accountCount = 0, signupInsertChanges = 1 } = {}) {
   const db = {
     prepare(sql) {
       return {
@@ -36,6 +36,7 @@ function mockEnv() {
         },
         async first() {
           if (sql.includes('RETURNING request_count')) return { request_count: 1 };
+          if (sql.includes('SELECT COUNT(*) AS account_count FROM users')) return { account_count: accountCount };
           if (sql.includes('SELECT storage_key, content_type FROM seller_media_assets')) {
             return { storage_key: 'seller-id/media-id.png', content_type: 'image/png' };
           }
@@ -43,6 +44,9 @@ function mockEnv() {
         },
         async all() {
           return sql.includes('FROM products') ? { results: [productRow] } : { results: [] };
+        },
+        async run() {
+          return { meta: { changes: sql.includes('INSERT INTO users') ? signupInsertChanges : 1 } };
         },
       };
     },
@@ -74,6 +78,7 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
           return this;
         },
         async first() {
+          if (sql.includes('RETURNING request_count')) return { request_count: 1 };
           if (sql.includes('FROM auth_sessions')) return { id: 'session-id', user_id: userId, csrf_token: csrfToken };
           if (sql.includes('SELECT id, status, email_verified_at FROM users WHERE id =')) {
             return { id: call.values[0], status: 'active', email_verified_at: '2026-10-22T00:00:00Z' };
@@ -95,7 +100,7 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
           return null;
         },
         async run() {
-          return { meta: { changes: 1 } };
+          return { meta: { changes: sql.includes('INSERT INTO users') ? signupInsertChanges : 1 } };
         },
         async batch(statements) {
           return statements.map(() => ({ meta: { changes: 1 } }));
@@ -277,6 +282,117 @@ test('public media reads fail clearly when storage is not configured', async () 
 
   assert.equal(response.status, 503);
   assert.match((await response.json()).error.message, /media storage is not configured/i);
+});
+
+test('account avatar reads require an authenticated session', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/avatar'),
+    env: mockEnv(),
+  });
+
+  assert.equal(response.status, 401);
+});
+
+test('approved sellers can upload a private account avatar to R2', async () => {
+  const auth = authenticatedEnv({ accountType: 'seller' });
+  const objects = [];
+  auth.env.PRODUCT_MEDIA = {
+    async put(key, bytes) { objects.push({ key, bytes }); },
+    async delete() {},
+  };
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const form = new FormData();
+  form.append('file', new Blob([png], { type: 'image/png' }), 'profile.png');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/avatar', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: 'mle_session=session-token', 'X-CSRF-Token': auth.csrfToken },
+      body: form,
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(result.media_url, '/api/v1/users/me/avatar');
+  assert.equal(objects.length, 1);
+  assert.match(objects[0].key, /^profiles\/00000000-0000-4000-8000-000000000001\/.+\.png$/);
+  assert.equal(auth.calls.some((call) => call.sql.includes('INSERT INTO profile_media_assets')), true);
+});
+
+test('store avatars are served only for approved shops', async () => {
+  let reads = 0;
+  const env = mockEnv();
+  env.PRODUCT_MEDIA = {
+    async get() { reads++; return { body: new Uint8Array([1, 2, 3]) }; },
+  };
+  const originalPrepare = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = (sql) => {
+    const statement = originalPrepare(sql);
+    if (sql.includes('FROM profile_media_assets p') && sql.includes("s.status = 'active'")) {
+      return { bind() { return this; }, async first() { return { storage_key: 'profiles/store.png', content_type: 'image/png' }; } };
+    }
+    return statement;
+  };
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/store-media/00000000-0000-4000-8000-000000000002'),
+    env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.equal(reads, 1);
+});
+
+test('pending shop avatars are not publicly served', async () => {
+  let reads = 0;
+  const env = mockEnv();
+  env.PRODUCT_MEDIA = { async get() { reads++; return null; } };
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/store-media/00000000-0000-4000-8000-000000000003'),
+    env,
+  });
+
+  assert.equal(response.status, 404);
+  assert.equal(reads, 0);
+});
+
+test('production signup refuses the 51st account atomically', async () => {
+  const env = mockEnv({ signupInsertChanges: 0 });
+  env.SIGNUP_USER_LIMIT = '50';
+  env.RESEND_API_KEY = 'test-key';
+  env.AUTH_EMAIL_FROM = 'Store <hello@example.com>';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/signup', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'new@example.com', name: 'New User', password: 'a-secure-password-123' }),
+    }),
+    env,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 409);
+  assert.match(result.error.message, /50-account limit/);
+});
+
+test('phone signup does not send verification after the pilot reaches 50 accounts', async () => {
+  const env = mockEnv({ accountCount: 50 });
+  env.SIGNUP_USER_LIMIT = '50';
+  env.TWILIO_API_KEY_SID = 'test-sid';
+  env.TWILIO_API_KEY_SECRET = 'test-secret';
+  env.TWILIO_VERIFY_SERVICE_SID = 'test-service';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/phone/signup/request', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876543210', name: 'New User', account_type: 'buyer' }),
+    }),
+    env,
+  });
+
+  assert.equal(response.status, 409);
+  assert.equal(await response.text().then((text) => text.includes('50-account limit')), true);
 });
 
 test('pending sellers can submit a business application for review', async () => {
