@@ -1,0 +1,50 @@
+# Zero Trust and security posture
+
+## What to tell pilot users
+
+Product Store uses a Zero Trust-oriented approach: account access is checked for each protected action, and access is limited to the user's role and the information needed for that action. This is a security approach, not a guarantee that an application can never be compromised or that data loss is impossible.
+
+Suggested user-facing wording:
+
+> We take account and data protection seriously. Product Store checks access to protected features and limits what each account can do. No online service can promise zero risk; please use a unique password, keep verification codes private, and contact us if something looks unusual.
+
+Do not advertise the service as “hack-proof,” “unhackable,” or guaranteed leak-free. Do not promise a security audit, certification, uptime SLA, or end-to-end encryption beyond what has actually been independently verified.
+
+## Controls currently implemented
+
+- API routes authenticate protected requests using server-checked sessions. Session cookies are `HttpOnly`, `Secure`, and `SameSite=Lax`; state-changing requests also require same-origin checks and a CSRF token.
+- Administrative and seller operations use server-side role and status checks. Elevated roles are assigned by an existing superadmin, not selected at signup.
+- Signup, login, OTP, profile-image, and community actions have rate limits. Account signup is gated by server-side pilot quotas.
+- Passwords are hashed with PBKDF2-HMAC-SHA-256 using a random salt and 600,000 iterations. Email and phone verification are separate flows.
+- Username uniqueness is enforced in D1. The API does not rely on client-side availability checks as the final authority.
+- Upload endpoints enforce file size and supported media types and compare file signatures before storing managed media. R2 media reads are served through API checks rather than exposing bucket credentials.
+- Seller and community media counts use conditional D1 inserts. Failed asset registration triggers a best-effort R2 deletion and logs a cleanup failure.
+- Admin and superadmin actions are checked server-side and administrative changes have an audit record.
+- Chat content is designed for browser-side encryption; this design has limitations and has not had an independent security audit.
+
+## Important limitations and outstanding work
+
+- These controls have not been independently audited or penetration-tested. They do not prove resistance to data leaks, account takeover, infrastructure compromise, or software defects.
+- Cloudflare D1 and R2 data is accessible to authorized service code and platform administrators. The application does not make all stored data unreadable to its own backend.
+- The current chat design does not provide forward secrecy and is not independently audited. Do not make stronger encryption claims.
+- There is no application-enforced global R2 byte ceiling. Per-account/per-shop file limits are not a complete bucket quota, and R2 may contain untracked or orphaned objects.
+- Checkout currently creates an order for payment at delivery by cash or UPI. The application does not collect or process online payments. This is not a payment-provider security assessment.
+- SMS verification failed in the prior live delivery check. Email OTP requests were accepted by the API, but actual delivery was not confirmed. Do not treat either channel as operationally confirmed until tested safely.
+- No claim is made here about a configured WAF policy, SIEM export, log-retention period, formal incident response SLA, disaster-recovery RTO/RPO, or independent penetration test.
+
+## Operational responsibilities
+
+- Store provider credentials as Cloudflare secrets; never put secret values in source, build output, issue comments, or these documents.
+- Limit Cloudflare account and production project access to named operators using least privilege and MFA.
+- Review provider account access, deployment history, configured secrets, D1 backups, R2 usage, and authentication delivery periodically.
+- Maintain a documented process for reporting suspected account compromise, data exposure, abusive listings, and service interruption.
+- Test migrations and restore procedures in a non-production environment before applying changes to production.
+- Review privacy notices, retention periods, deletion behavior, and applicable legal requirements before broadening the pilot.
+
+## Incident response minimum
+
+1. Triage and contain the affected account, credential, or deployment; rotate the relevant secret if exposure is suspected.
+2. Preserve relevant sanitized logs and timestamps without copying OTPs, passwords, full payment details, or unnecessary personal data.
+3. Determine affected users and data with the appropriate platform and legal support.
+4. Notify affected users and authorities when required by applicable law and policy.
+5. Record remediation and verify that the original exposure path is closed before restoring affected functionality.

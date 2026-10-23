@@ -87,12 +87,30 @@ def main() -> None:
         else:
             raise SystemExit("Duplicate case-insensitive usernames were accepted")
         print("PASS legacy username backfill and case-insensitive uniqueness")
+        db.execute(
+            "INSERT INTO users (id, email, display_name, google_subject, account_type, username) VALUES (?, ?, ?, ?, ?, ?)",
+            ("00000000-0000-4000-8000-000000000003", "second@example.com", "Second Member", "second-subject", "buyer", "second.member"),
+        )
         role_sql = db.execute(
             "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'user_roles'"
         ).fetchone()[0]
         if "'admin'" not in role_sql or "'superadmin'" not in role_sql:
             raise SystemExit("Admin and superadmin roles are not supported")
         print("PASS admin and superadmin role assignments supported")
+        db.execute(
+            "INSERT INTO user_roles (id, user_id, role_code) VALUES (?, ?, ?)",
+            ("role-owner", "00000000-0000-4000-8000-000000000001", "superadmin"),
+        )
+        try:
+            db.execute(
+                "INSERT INTO user_roles (id, user_id, role_code) VALUES (?, ?, ?)",
+                ("role-second-owner", "00000000-0000-4000-8000-000000000003", "superadmin"),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            raise SystemExit("Multiple active superadmin roles were accepted")
+        print("PASS only one active superadmin is allowed")
         db.execute("PRAGMA foreign_keys = OFF")
         db.execute(
             "INSERT INTO community_posts (id, author_user_id, post_type, body) VALUES (?, ?, ?, ?)",
