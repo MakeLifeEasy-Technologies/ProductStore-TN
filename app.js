@@ -64,6 +64,14 @@ import {
       companyLink:'Discover MakeLifeEasy Technologies',
       sidebarCollapse:'Collapse sidebar',
       sidebarExpand:'Expand sidebar',
+      dashboardOverview:'Store overview',
+      publishedListings:'Published listings',
+      lowStockItems:'Low-stock items',
+      outOfStockItems:'Out of stock',
+      deliveryArea:'Delivery area',
+      operationsOverview:'Operations overview',
+      pendingSellerApplications:'Seller applications awaiting review',
+      openCommunityReports:'Open community reports',
       username:'Unique username',
       usernamePlaceholder:'yourname',
       usernameHint:'Your public @username. Use 3–30 letters, numbers, dots, or underscores.',
@@ -224,6 +232,14 @@ import {
       companyLink:'MakeLifeEasy Technologies பற்றி அறியுங்கள்',
       sidebarCollapse:'பக்கப்பட்டியைச் சுருக்குங்கள்',
       sidebarExpand:'பக்கப்பட்டியை விரிவாக்குங்கள்',
+      dashboardOverview:'கடை மேலோட்டம்',
+      publishedListings:'வெளியிடப்பட்ட பொருட்கள்',
+      lowStockItems:'குறைந்த இருப்புள்ள பொருட்கள்',
+      outOfStockItems:'இருப்பு தீர்ந்தவை',
+      deliveryArea:'விநியோக வரம்பு',
+      operationsOverview:'செயல்பாட்டு நிலை',
+      pendingSellerApplications:'மதிப்பாய்வுக்காக காத்திருக்கும் கடை விண்ணப்பங்கள்',
+      openCommunityReports:'திறந்த சமூகப் புகார்கள்',
       username:'பயனர் பெயர்',
       usernamePlaceholder:'உதா: arun_01',
       usernameHint:'மற்றவர்கள் பார்க்கும் @பயனர் பெயர். 3–30 ஆங்கில எழுத்துகள், எண்கள், புள்ளி அல்லது அடிக்கோடு பயன்படுத்துங்கள்.',
@@ -532,6 +548,7 @@ import {
   const SELLER_VIDEO_UPLOADS_ENABLED = window.MLE_CONFIG?.SELLER_VIDEO_UPLOADS_ENABLED === true;
   const MOBILE_OTP_UI_ENABLED = false;
   const THEME_KEY = 'mle-product-store-theme';
+  const SIDEBAR_KEY = 'mle-product-store-sidebar-expanded';
   let currentTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   let csrfToken = null;
   let chatIdentity = null;
@@ -678,6 +695,19 @@ import {
     toggle.setAttribute('aria-label',text(expanded?'sidebarCollapse':'sidebarExpand'));
     toggle.title=text(expanded?'sidebarCollapse':'sidebarExpand');
   }
+  function applySidebarPreference() {
+    const shell=$('.app-shell');
+    if(!shell)return;
+    const width=window.innerWidth;
+    const stored=localStorage.getItem(SIDEBAR_KEY);
+    if(width<=900){
+      shell.classList.remove('sidebar-expanded');
+      return;
+    }
+    const expanded=stored===null?width>1100:stored==='true';
+    shell.classList.toggle('sidebar-expanded',width<=1100&&expanded);
+    shell.classList.toggle('sidebar-collapsed',width>1100&&!expanded);
+  }
   function applyLanguage(language=currentLanguage) {
     const languageChanged=language!==currentLanguage;
     currentLanguage=language==='ta'?'ta':'en';
@@ -819,6 +849,7 @@ import {
       else if(page==='ideas')void renderCommunity();
       else if(page==='following')void renderFollowing();
       else if(page==='messages')renderMessages();
+      else if(page==='profile'&&state.user)renderPage('profile');
     }
   }
   function initializeMotion() {
@@ -1020,7 +1051,7 @@ import {
     output.textContent=checkbox.checked?text('delivery30Plus'):radius?text('deliveryKm').replace('{km}',radius):text('deliveryZero');
   }
   function sellerContactSettingsMarkup(user) {
-    return `<section class="dashboard-section seller-contact-settings"><h3>${text('sellerContactSettings')}</h3><p class="faint">${text('sellerContactDescription')}</p><form class="seller-contact-form" id="sellerContactForm"><label class="seller-policy-check"><input type="checkbox" name="contact_enabled" ${user.contactEnabled?'checked':''}><span>${text('allowShopperMessages')}</span></label><button class="button-dark form-button" type="submit">${text('saveContactPreference')} <span>↗</span></button></form><button class="text-link" data-action="chat-key-setup">${text('setUpEncryptedMessages')} ↗</button></section>`;
+    return `${sellerDashboardOverviewMarkup(user)}<section class="dashboard-section seller-contact-settings"><h3>${text('sellerContactSettings')}</h3><p class="faint">${text('sellerContactDescription')}</p><form class="seller-contact-form" id="sellerContactForm"><label class="seller-policy-check"><input type="checkbox" name="contact_enabled" ${user.contactEnabled?'checked':''}><span>${text('allowShopperMessages')}</span></label><button class="button-dark form-button" type="submit">${text('saveContactPreference')} <span>↗</span></button></form><button class="text-link" data-action="chat-key-setup">${text('setUpEncryptedMessages')} ↗</button></section>`;
   }
   function profilePage() {
     if (!state.user) return `<div class="dash-hero"><div class="eyebrow">YOUR PRODUCT STORE PROFILE</div><h1>Your corner of local.</h1><p>Sign in to see your profile, saved finds, and seller tools.</p><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button><button class="text-button" data-action="auth-signup"> Create an account</button></div>`;
@@ -1210,8 +1241,11 @@ import {
   async function renderAdminSellers() {
     const target=$('#adminSellerList');
     if(!target)return;
+    if(!$('#adminDashboardOverview'))target.insertAdjacentHTML('beforebegin',adminDashboardOverviewMarkup());
     const sellers=await apiRequest('/admin/sellers');
     if(!sellers)return;
+    const pendingSellerCount=$('#pendingSellerCount');
+    if(pendingSellerCount)pendingSellerCount.textContent=String(sellers.length);
     if(state.user?.role==='superadmin'&&!$('#phoneDataMigrationPanel'))target.insertAdjacentHTML('beforebegin','<section class="dashboard-section" id="phoneDataMigrationPanel"><h3>Protect stored phone data</h3><p class="faint">Encrypt existing account and seller-contact phone numbers in the database. This is safe to repeat.</p><button class="text-button" data-action="migrate-phone-data">Encrypt existing phone data</button></section>');
     target.innerHTML=sellers.length?sellers.map((seller)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(seller.display_name)}</h3><span>${escapeHtml(seller.seller_type)} · ${escapeHtml(seller.location||'Tamil Nadu')}</span></div><p>${escapeHtml(seller.owner_name)} · ${escapeHtml(seller.email)} · ${escapeHtml(seller.contact_phone)}</p><p><b>Business address:</b> ${escapeHtml(seller.business_address)}</p><p><b>Product categories:</b> ${escapeHtml((seller.product_categories||[]).map((code)=>categories.find((category)=>category.code===code)?.name||code).join(', '))}</p><p class="faint">${escapeHtml(seller.business_description||'No business description provided.')}</p><p class="faint">Seller policy acknowledged ${escapeHtml(seller.policy_accepted_at)}</p><button class="button-dark" data-action="approve-seller" data-id="${escapeHtml(seller.id)}">Approve seller <span>↗</span></button> <button class="text-button" data-action="reject-seller" data-id="${escapeHtml(seller.id)}">Reject</button></article>`).join(''):'<div class="empty-state"><span>✓</span><h2>No completed applications awaiting review.</h2><p>Submitted seller applications will appear here.</p></div>';
   }
@@ -1221,7 +1255,20 @@ import {
     const response=await apiRequest('/admin/community/reports');
     if(!response)return;
     const reports=response.items||[];
+    const reportCount=$('#openCommunityReportCount');
+    if(reportCount)reportCount.textContent=String(reports.length);
     target.innerHTML=`<div class="dashboard-section-head"><h3>Community reports</h3><span>${reports.length} open</span></div>${reports.length?reports.map((report)=>`<article class="community-report"><p><b>${escapeHtml(report.reason)}</b> · ${escapeHtml(report.reporter_name)} reported ${escapeHtml(report.author_name)}</p><blockquote>${escapeHtml(report.body)}</blockquote>${report.details?`<p>${escapeHtml(report.details)}</p>`:''}<button class="button-dark" data-action="moderate-community-hide" data-id="${escapeHtml(report.post_id)}" data-report="${escapeHtml(report.id)}">Hide post</button> <button class="text-button" data-action="moderate-community-dismiss" data-id="${escapeHtml(report.post_id)}" data-report="${escapeHtml(report.id)}">Dismiss report</button></article>`).join(''):'<p class="faint">No community posts are awaiting review.</p>'}`;
+  }
+  function adminDashboardOverviewMarkup() {
+    return `<section class="dashboard-section dashboard-overview" id="adminDashboardOverview" aria-live="polite"><div class="dashboard-section-head"><h3>${text('operationsOverview')}</h3><span>${state.user?.role==='superadmin'?'Superadmin':'Admin'}</span></div><div class="dashboard-metrics"><div class="dashboard-metric"><b id="pendingSellerCount">—</b><span>${text('pendingSellerApplications')}</span></div>${COMMUNITY_FEATURES_ENABLED?`<div class="dashboard-metric"><b id="openCommunityReportCount">—</b><span>${text('openCommunityReports')}</span></div>`:''}</div></section>`;
+  }
+  function sellerDashboardOverviewMarkup(user) {
+    const sellerId=user.sellerId||user.id;
+    const products=state.products.filter((product)=>product.sellerId===sellerId);
+    const lowStock=products.filter((product)=>Number(product.availableQuantity??0)>0&&Number(product.availableQuantity??0)<=5).length;
+    const outOfStock=products.filter((product)=>product.availableQuantity!=null&&Number(product.availableQuantity)===0).length;
+    const radius=user.deliveryOver30?text('delivery30Plus'):user.deliveryRadiusKm?text('deliveryKm').replace('{km}',user.deliveryRadiusKm):text('deliveryZero');
+    return `<section class="dashboard-section dashboard-overview"><div class="dashboard-section-head"><h3>${text('dashboardOverview')}</h3><span>${escapeHtml(user.sellerStatus||'')}</span></div><div class="dashboard-metrics"><div class="dashboard-metric"><b>${products.length}</b><span>${text('publishedListings')}</span></div><div class="dashboard-metric"><b>${lowStock}</b><span>${text('lowStockItems')}</span></div><div class="dashboard-metric"><b>${outOfStock}</b><span>${text('outOfStockItems')}</span></div><div class="dashboard-metric"><b>${Number(user.followerCount||0)}</b><span>${text(Number(user.followerCount||0)===1?'follower':'followers')}</span></div><div class="dashboard-metric"><b>${escapeHtml(radius)}</b><span>${text('deliveryArea')}</span></div></div></section>`;
   }
   async function manageBlockedAccounts() {
     const result=await apiRequest('/users/me/blocks');
@@ -2046,12 +2093,18 @@ import {
     }else if(window.matchMedia('(min-width: 1101px)').matches){
       shell.classList.toggle('sidebar-collapsed',expanded);
     }
+    const expandedNow=mediumViewport
+      ?shell.classList.contains('sidebar-expanded')
+      :!shell.classList.contains('sidebar-collapsed');
+    localStorage.setItem(SIDEBAR_KEY,String(expandedNow));
     syncSidebarToggle();
   });
   window.addEventListener('resize',()=>{
-    if(window.innerWidth<=900)$('.app-shell')?.classList.remove('sidebar-expanded');
+    applySidebarPreference();
     syncSidebarToggle();
   });
+  applySidebarPreference();
+  syncSidebarToggle();
   initializeVectorIcons();
   $('#searchInput').addEventListener('input',(event)=>{
     state.exploreQuery=event.target.value;
