@@ -227,7 +227,7 @@ async function assertSignupHasCapacity(db, env, accountType = null) {
   const limits = pilotLimits(env);
   const result = await db.prepare('SELECT COUNT(*) AS account_count FROM users').first();
   if (Number(result?.account_count || 0) >= limits.total_users) {
-    throw new HttpError(409, `This research pilot has reached its ${limits.total_users}-account limit. Please contact the team for access.`);
+    throw new HttpError(409, `This pilot has reached its ${limits.total_users}-account limit. Email info@makelifeeasy.co.in to ask about availability.`);
   }
   if (accountType === 'buyer' || accountType === 'seller') {
     const roleLimit = accountType === 'buyer' ? limits.shoppers : limits.sellers;
@@ -235,7 +235,7 @@ async function assertSignupHasCapacity(db, env, accountType = null) {
       .bind(accountType).first();
     const label = accountType === 'buyer' ? 'shopper' : 'seller';
     if (Number(roleCount?.account_count || 0) >= roleLimit) {
-      throw new HttpError(409, `This research pilot has reached its ${roleLimit}-${label} account limit. Please contact the team for access.`);
+      throw new HttpError(409, `This pilot has reached its ${roleLimit}-${label} account limit. Email info@makelifeeasy.co.in to ask about availability.`);
     }
   }
 }
@@ -333,10 +333,10 @@ async function insertSignupUser(db, env, fields) {
         .bind(accountType).first();
       if (Number(roleCount?.account_count || 0) >= roleLimitForType) {
         const label = accountType === 'buyer' ? 'shopper' : 'seller';
-        throw new HttpError(409, `This research pilot has reached its ${roleLimitForType}-${label} account limit. Please contact the team for access.`);
+        throw new HttpError(409, `This pilot has reached its ${roleLimitForType}-${label} account limit. Email info@makelifeeasy.co.in to ask about availability.`);
       }
     }
-    throw new HttpError(409, `This research pilot has reached its ${limits.total_users}-account limit. Please contact the team for access.`);
+    throw new HttpError(409, `This pilot has reached its ${limits.total_users}-account limit. Email info@makelifeeasy.co.in to ask about availability.`);
   }
 }
 
@@ -727,7 +727,8 @@ async function userOutput(db, userId) {
   const user = await db
     .prepare(
       `SELECT u.id, u.username, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
-              u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
+              u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at, u.innovate_score,
+              (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
               u.avatar_media_id IS NOT NULL AS has_avatar,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
        FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id WHERE u.id = ?`,
@@ -739,6 +740,8 @@ async function userOutput(db, userId) {
     .prepare(
       `SELECT s.id AS seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
               s.status AS seller_status, sm.role, d.name_en AS location, s.bio,
+              s.delivery_radius_km, s.delivery_over_30, s.contact_enabled,
+              (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
               CASE WHEN s.avatar_media_id IS NOT NULL AND s.status = 'active'
                 THEN '/api/v1/store-media/' || s.avatar_media_id ELSE NULL END AS seller_avatar_url
        FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
@@ -813,7 +816,8 @@ async function issueSession(db, request, userId, extra = {}) {
 async function sellerForUser(db, userId) {
   return db
     .prepare(
-      `SELECT s.id, s.display_name, s.slug, s.status, s.bio, s.home_district_id, d.name_en AS location
+      `SELECT s.id, s.display_name, s.slug, s.status, s.bio, s.home_district_id, d.name_en AS location,
+              s.contact_enabled
        FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
        LEFT JOIN districts d ON d.id = s.home_district_id
        WHERE sm.user_id = ? AND sm.status = 'active' AND sm.role = 'owner'
@@ -867,7 +871,7 @@ async function createSeller(db, env, user, storeName, location) {
       .bind(user.id, sellerId, user.id),
   ]);
   if (!result[0]?.meta?.changes) {
-    throw new HttpError(409, `This research pilot has reached its ${sellerLimit}-seller account limit. Please contact the team for access.`);
+    throw new HttpError(409, `This pilot has reached its ${sellerLimit}-seller account limit. Email info@makelifeeasy.co.in to ask about availability.`);
   }
 }
 
@@ -877,8 +881,10 @@ async function sellerApplication(db, env, userId) {
   const application = await db.prepare(
     `SELECT sa.id, sa.seller_type, sa.contact_phone, sa.business_address, sa.district_id,
             d.name_en AS district, sa.product_categories, sa.business_description,
-            sa.policy_accepted_at, sa.status, sa.created_at
+            sa.policy_accepted_at, sa.status, sa.created_at,
+            s.delivery_radius_km, s.delivery_over_30
      FROM seller_applications sa JOIN districts d ON d.id = sa.district_id
+     JOIN sellers s ON s.id = sa.seller_id
      WHERE sa.seller_id = ?`,
   ).bind(seller.id).first();
   if (!application) return { application: null };
@@ -889,6 +895,84 @@ async function sellerApplication(db, env, userId) {
       product_categories: JSON.parse(application.product_categories),
     },
   };
+}
+
+async function publicSellerProfile(db, slug) {
+  const seller = await db.prepare(`SELECT s.id, s.slug, s.display_name, s.avatar_media_id,
+      s.delivery_radius_km, s.delivery_over_30, d.name_en AS district,
+      sa.business_description, owner.id AS owner_user_id, owner.username AS owner_username,
+      owner.innovate_score,
+      (s.contact_enabled = 1 AND EXISTS (SELECT 1 FROM user_chat_keys ck WHERE ck.user_id = owner.id)) AS contact_enabled,
+      (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count
+    FROM sellers s
+    LEFT JOIN districts d ON d.id = s.home_district_id
+    LEFT JOIN seller_applications sa ON sa.seller_id = s.id
+    JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
+    WHERE s.slug = ? AND s.status = 'active'`)
+    .bind(slug).first();
+  if (!seller) throw new HttpError(404, 'Shop was not found.');
+  const products = await db.prepare(`${PRODUCT_SELECT} AND s.id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 100`)
+    .bind(seller.id).all();
+  return json({
+    seller: {
+      ...seller,
+      avatar_url: seller.avatar_media_id ? `/api/v1/store-media/${seller.avatar_media_id}` : null,
+      delivery_radius_km: Number(seller.delivery_radius_km || 0),
+      delivery_over_30: Boolean(seller.delivery_over_30),
+      contact_enabled: Boolean(seller.contact_enabled),
+      follower_count: Number(seller.follower_count || 0),
+      innovate_score: Number(seller.innovate_score || 0),
+    },
+    products: products.results.map(mapProduct),
+    map_url: seller.district
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${seller.district}, Tamil Nadu`)}`
+      : null,
+  });
+}
+
+async function publicCommunityProfile(db, viewer, userId) {
+  const viewerId = viewer?.user?.id || null;
+  const user = await db.prepare(`SELECT u.id, u.username, u.display_name, u.account_type,
+      u.bio, u.innovate_score, d.name_en AS district,
+      (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
+      EXISTS (SELECT 1 FROM community_user_follows f
+        WHERE f.follower_user_id = ? AND f.followed_user_id = u.id) AS viewer_follows,
+      (SELECT s.slug FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
+        WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active'
+        ORDER BY s.created_at LIMIT 1) AS seller_slug
+    FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id
+    WHERE u.id = ? AND u.status = 'active'`)
+    .bind(viewerId, userId).first();
+  if (!user) throw new HttpError(404, 'Profile was not found.');
+  const blocked = viewerId ? await db.prepare(`SELECT 1 FROM user_blocks
+    WHERE (blocker_user_id = ? AND blocked_user_id = ?)
+       OR (blocker_user_id = ? AND blocked_user_id = ?)`)
+    .bind(viewerId, userId, userId, viewerId).first() : null;
+  if (blocked) throw new HttpError(404, 'Profile was not found.');
+  const posts = await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at,
+      p.attachment_media_id, product.id AS product_id, product.name AS product_name,
+      product.media_url AS product_media_url,
+      (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
+      (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count
+    FROM community_posts p
+    LEFT JOIN products product ON product.id = p.product_id
+    WHERE p.author_user_id = ? AND p.status = 'published'
+    ORDER BY p.created_at DESC, p.id DESC LIMIT 50`)
+    .bind(userId).all();
+  return json({
+    user: {
+      ...user,
+      innovate_score: Number(user.innovate_score || 0),
+      follower_count: Number(user.follower_count || 0),
+      viewer_follows: Boolean(user.viewer_follows),
+      role: user.seller_slug ? 'seller' : user.account_type === 'buyer' ? 'shopper' : user.account_type,
+    },
+    posts: posts.results.map((post) => ({
+      ...post,
+      attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
+    })),
+  });
 }
 
 async function migratePhoneData(env) {
@@ -952,14 +1036,21 @@ async function submitSellerApplication(request, env, auth) {
     throw new HttpError(422, 'Choose at least one valid product category.');
   }
   if (body.policy_accepted !== true) throw new HttpError(422, 'Accept the seller and listing policies to submit.');
+  const deliveryRadius = Number(body.delivery_radius_km);
+  const deliveryOver30 = body.delivery_over_30 === true;
+  if (!Number.isInteger(deliveryRadius) || deliveryRadius < 0 || deliveryRadius > 30 ||
+      (deliveryOver30 && deliveryRadius !== 30)) {
+    throw new HttpError(422, 'Choose a delivery limit from 0 to 30 km, or select 30+ km.');
+  }
   const district = await db.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
     .bind(String(body.district || '').trim()).first();
   if (!district) throw new HttpError(422, 'Choose a valid Tamil Nadu district.');
   const applicationId = uuid();
   const encryptedPhone = await encryptPhoneNumber(env, phone);
   await db.batch([
-    db.prepare('UPDATE sellers SET display_name = ?, home_district_id = ? WHERE id = ? AND status = ?')
-      .bind(businessName, district.id, seller.id, 'pending'),
+    db.prepare(`UPDATE sellers SET display_name = ?, home_district_id = ?, delivery_radius_km = ?,
+      delivery_over_30 = ? WHERE id = ? AND status = ?`)
+      .bind(businessName, district.id, deliveryRadius, deliveryOver30 ? 1 : 0, seller.id, 'pending'),
     db.prepare(
       `INSERT INTO seller_applications
        (id, seller_id, seller_type, contact_phone, business_address, district_id, product_categories, business_description, policy_accepted_at, status)
@@ -972,6 +1063,34 @@ async function submitSellerApplication(request, env, auth) {
     ).bind(applicationId, seller.id, sellerType, encryptedPhone, address, district.id, JSON.stringify(categoryCodes), description),
   ]);
   return json({ id: applicationId, status: 'submitted' }, 201);
+}
+
+async function updateSellerDelivery(request, db, auth) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const body = await readJson(request);
+  const radius = Number(body.delivery_radius_km);
+  const over30 = body.delivery_over_30 === true;
+  if (!Number.isInteger(radius) || radius < 0 || radius > 30 || (over30 && radius !== 30)) {
+    throw new HttpError(422, 'Choose a delivery limit from 0 to 30 km, or select 30+ km.');
+  }
+  await db.prepare('UPDATE sellers SET delivery_radius_km = ?, delivery_over_30 = ? WHERE id = ?')
+    .bind(radius, over30 ? 1 : 0, seller.id).run();
+  return json({ delivery_radius_km: radius, delivery_over_30: over30 });
+}
+
+async function updateSellerContact(request, db, auth) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const body = await readJson(request);
+  if (typeof body.contact_enabled !== 'boolean') throw new HttpError(422, 'Choose whether shoppers may contact your shop.');
+  if (body.contact_enabled) {
+    const chatKey = await db.prepare('SELECT 1 FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
+    if (!chatKey) throw new HttpError(409, 'Set up your encrypted chat key before enabling shopper messages.');
+  }
+  await db.prepare('UPDATE sellers SET contact_enabled = ? WHERE id = ?')
+    .bind(body.contact_enabled ? 1 : 0, seller.id).run();
+  return json({ contact_enabled: body.contact_enabled });
 }
 
 async function searchAdminUsers(db, query) {
@@ -1028,7 +1147,7 @@ async function grantAdminRole(db, env, actor, userId) {
     ).bind(uuid(), actor.id, userId, userId),
   ]);
   if (!result[0]?.meta?.changes) {
-    throw new HttpError(409, `This research pilot has reached its ${adminLimit}-administrator limit.`);
+    throw new HttpError(409, `This pilot has reached its ${adminLimit}-administrator limit. Email info@makelifeeasy.co.in for help.`);
   }
   return { id: userId, is_admin: true };
 }
@@ -1154,6 +1273,10 @@ function mapProduct(row) {
       status: row.seller_status,
       district: row.seller_district || null,
       avatar_url: row.seller_avatar_media_id ? `/api/v1/store-media/${row.seller_avatar_media_id}` : null,
+      delivery_radius_km: Number(row.delivery_radius_km || 0),
+      delivery_over_30: Boolean(row.delivery_over_30),
+      contact_enabled: Boolean(row.seller_contact_enabled),
+      follower_count: Number(row.seller_follower_count || 0),
     },
     like_count: Number(row.like_count || 0),
     name: row.name,
@@ -1177,6 +1300,12 @@ function mapProduct(row) {
 const PRODUCT_SELECT = `
   SELECT p.id, p.seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
          s.status AS seller_status, s.avatar_media_id AS seller_avatar_media_id,
+         s.delivery_radius_km, s.delivery_over_30,
+         EXISTS (SELECT 1 FROM seller_members contact_member
+           JOIN user_chat_keys contact_key ON contact_key.user_id = contact_member.user_id
+           WHERE contact_member.seller_id = s.id AND contact_member.role = 'owner'
+             AND contact_member.status = 'active' AND s.contact_enabled = 1) AS seller_contact_enabled,
+         (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS seller_follower_count,
          d.name_en AS seller_district,
          p.name, p.description, p.status, p.media_url,
          p.media_type, p.created_at, c.id AS category_id, c.code AS category_code,
@@ -1192,6 +1321,8 @@ const PRODUCT_SELECT = `
 async function listProducts(db, url, includeLikeCount = false) {
   const params = [];
   let where = '';
+  const extendedDelivery = url.searchParams.get('delivery_over_30') === 'true';
+  if (extendedDelivery) where += ' AND s.delivery_over_30 = 1';
   const query = (url.searchParams.get('q') || '').trim().slice(0, 100);
   const category = url.searchParams.get('category_code');
   if (query) {
@@ -1203,11 +1334,11 @@ async function listProducts(db, url, includeLikeCount = false) {
     where += ' AND c.code = ?';
     params.push(category.toLocaleLowerCase('en'));
   }
-  const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 24));
+  const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit')) || 24));
   const productSelect = includeLikeCount
     ? PRODUCT_SELECT.replace('SELECT p.id,', 'SELECT (SELECT COUNT(*) FROM product_likes pl WHERE pl.product_id = p.id) AS like_count, p.id,')
     : PRODUCT_SELECT;
-  const statement = db.prepare(`${productSelect}${where} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`);
+  const statement = db.prepare(`${productSelect}${where} ORDER BY s.delivery_over_30 DESC, p.created_at DESC, p.id DESC LIMIT ?`);
   const rows = await statement.bind(...params, limit).all();
   return json({ items: rows.results.map(mapProduct), next_cursor: null });
 }
@@ -1328,17 +1459,24 @@ function mediaFileType(bytes, declaredType) {
   return null;
 }
 
+async function putMediaObject(bucket, storageKey, bytes, contentType, cacheControl) {
+  try {
+    await bucket.put(storageKey, bytes, { httpMetadata: { contentType, cacheControl } });
+  } catch (error) {
+    console.error('Could not save media to cloud storage', error);
+    throw new HttpError(503, 'Cloud media storage is unavailable or at capacity. This upload was not saved. Please try later or email info@makelifeeasy.co.in.');
+  }
+}
+
 async function uploadSellerMedia(request, env, auth) {
   const seller = await sellerForUser(env.DB, auth.user.id);
   if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
   if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Product media storage is not configured yet.');
-  if (env.SELLER_VIDEO_UPLOADS_ENABLED !== 'true') {
-    const products = await env.DB.prepare('SELECT COUNT(*) AS asset_count FROM products WHERE seller_id = ?')
-      .bind(seller.id).first();
-    const productLimit = configuredLimit(env, 'SELLER_PRODUCT_LIMIT', PILOT_LIMIT_DEFAULTS.productsPerSeller);
-    if (Number(products?.asset_count || 0) >= productLimit) {
-      throw new HttpError(409, `This shop has reached its ${productLimit}-product pilot limit.`);
-    }
+  const productLimit = configuredLimit(env, 'SELLER_PRODUCT_LIMIT', PILOT_LIMIT_DEFAULTS.productsPerSeller);
+  const products = await env.DB.prepare('SELECT COUNT(*) AS asset_count FROM products WHERE seller_id = ?')
+    .bind(seller.id).first();
+  if (Number(products?.asset_count || 0) >= productLimit) {
+    throw new HttpError(409, `This shop has reached its ${productLimit}-product pilot limit.`);
   }
   const mediaLimit = configuredLimit(env, 'SELLER_MEDIA_ASSET_LIMIT', PILOT_LIMIT_DEFAULTS.sellerMediaPerSeller);
   const mediaCount = await env.DB.prepare('SELECT COUNT(*) AS asset_count FROM seller_media_assets WHERE seller_id = ?')
@@ -1373,9 +1511,7 @@ async function uploadSellerMedia(request, env, auth) {
 
   const mediaId = uuid();
   const storageKey = `${seller.id}/${mediaId}.${extension}`;
-  await env.PRODUCT_MEDIA.put(storageKey, bytes, {
-    httpMetadata: { contentType: file.type, cacheControl: 'public, max-age=31536000, immutable' },
-  });
+  await putMediaObject(env.PRODUCT_MEDIA, storageKey, bytes, file.type, 'public, max-age=31536000, immutable');
   try {
     const result = await env.DB.prepare(
       `INSERT INTO seller_media_assets (id, seller_id, storage_key, content_type, byte_size)
@@ -1393,7 +1529,9 @@ async function uploadSellerMedia(request, env, auth) {
     } catch (cleanupError) {
       console.error('Could not remove a rejected seller media upload from R2', cleanupError);
     }
-    throw error;
+    if (error instanceof HttpError) throw error;
+    console.error('Could not save seller media metadata to D1', error);
+    throw new HttpError(503, 'The product file could not be registered in the marketplace database. The upload was not saved. Please try later or email info@makelifeeasy.co.in.');
   }
   return json({ id: mediaId, media_url: `/api/v1/media/${mediaId}`, media_type: mediaType }, 201);
 }
@@ -1422,7 +1560,7 @@ async function uploadCommunityMedia(request, env, auth) {
   if (!extension) throw new HttpError(422, 'The file contents do not match a supported photo format.');
   const mediaId = uuid();
   const storageKey = `community/${auth.user.id}/${mediaId}.${extension}`;
-  await env.PRODUCT_MEDIA.put(storageKey, bytes, { httpMetadata: { contentType: file.type, cacheControl: 'private, no-store' } });
+  await putMediaObject(env.PRODUCT_MEDIA, storageKey, bytes, file.type, 'private, no-store');
   try {
     const result = await env.DB.prepare(`INSERT INTO community_media_assets (id, owner_user_id, storage_key, content_type, byte_size)
       SELECT ?, ?, ?, ?, ?
@@ -1435,25 +1573,30 @@ async function uploadCommunityMedia(request, env, auth) {
     } catch (cleanupError) {
       console.error('Could not remove a rejected community media upload from R2', cleanupError);
     }
-    throw error;
+    if (error instanceof HttpError) throw error;
+    console.error('Could not save community media metadata to D1', error);
+    throw new HttpError(503, 'The community photo could not be registered in the marketplace database. The upload was not saved. Please try later or email info@makelifeeasy.co.in.');
   }
   return json({ id: mediaId }, 201);
 }
 
 async function serveCommunityMedia(request, env, auth, mediaId) {
   if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Community photo storage is not configured.');
-  const asset = await env.DB.prepare(`SELECT a.storage_key, a.content_type FROM community_media_assets a
-    JOIN community_posts p ON p.attachment_media_id = a.id AND p.status = 'published'
-    WHERE a.id = ? AND NOT EXISTS (
+  const viewerId = auth?.user?.id || null;
+  const accessFilter = viewerId ? `AND NOT EXISTS (
       SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = p.author_user_id
     ) AND NOT EXISTS (
       SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = p.author_user_id AND b.blocked_user_id = ?
-    )`).bind(mediaId, auth.user.id, auth.user.id).first();
+    )` : '';
+  const statement = env.DB.prepare(`SELECT a.storage_key, a.content_type FROM community_media_assets a
+    JOIN community_posts p ON p.attachment_media_id = a.id AND p.status = 'published'
+    WHERE a.id = ? ${accessFilter}`);
+  const asset = viewerId ? await statement.bind(mediaId, viewerId, viewerId).first() : await statement.bind(mediaId).first();
   if (!asset) throw new HttpError(404, 'Community photo was not found.');
   const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
   if (!object) throw new HttpError(404, 'Community photo was not found.');
   return new Response(object.body, { headers: {
-    'cache-control': 'private, no-store',
+    'cache-control': 'public, max-age=60',
     'content-type': asset.content_type,
     'x-content-type-options': 'nosniff',
   } });
@@ -1524,9 +1667,7 @@ async function uploadProfileImage(request, env, auth, purpose) {
       .bind(oldReference.id, reference, purpose).first()
     : null;
 
-  await env.PRODUCT_MEDIA.put(storageKey, bytes, {
-    httpMetadata: { contentType: file.type, cacheControl: 'private, no-store' },
-  });
+  await putMediaObject(env.PRODUCT_MEDIA, storageKey, bytes, file.type, 'private, no-store');
   try {
     const statements = [
       env.DB.prepare(
@@ -1550,7 +1691,9 @@ async function uploadProfileImage(request, env, auth, purpose) {
     } catch (cleanupError) {
       console.error('Could not remove a failed profile image upload from R2', cleanupError);
     }
-    throw error;
+    if (error instanceof HttpError) throw error;
+    console.error('Could not save profile media metadata to D1', error);
+    throw new HttpError(503, 'The profile photo could not be registered in the marketplace database. The upload was not saved. Please try later or email info@makelifeeasy.co.in.');
   }
   let cleanupPending = false;
   if (oldAsset) {
@@ -1614,7 +1757,8 @@ async function placeOrder(request, db, auth) {
   if (!/^[+\d][\d\s()-]{7,19}$/.test(address.phone.trim())) throw new HttpError(422, 'Enter a valid phone number.');
   if (!/^[1-9][0-9]{5}$/.test(address.postal_code.trim())) throw new HttpError(422, 'Enter a valid 6-digit postal code.');
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 30) throw new HttpError(422, 'Your bag must contain between 1 and 30 items.');
-  if (!['cash_on_delivery', 'upi_on_delivery'].includes(body.payment_method)) throw new HttpError(422, 'Choose an available payment method.');
+  if (body.payment_method !== 'cash_on_delivery') throw new HttpError(422, 'Cash on delivery is the only payment method available for Product Store TN 1.0.0.');
+  if (body.delivery_confirmed !== true) throw new HttpError(422, 'Confirm that the seller can deliver to your area before placing the order.');
   const quantities = new Map();
   for (const item of body.items) {
     if (typeof item.product_id !== 'string' || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
@@ -1629,6 +1773,9 @@ async function placeOrder(request, db, auth) {
   for (const [productId, quantity] of quantities) {
     const row = await db.prepare(`${PRODUCT_SELECT} AND p.id = ?`).bind(productId).first();
     if (!row) throw new HttpError(409, 'A product in your bag is no longer available. Refresh the catalog.');
+    if (Number(row.delivery_radius_km || 0) < 1 && !Number(row.delivery_over_30 || 0)) {
+      throw new HttpError(409, 'This seller has not set a self-delivery area yet. Contact the seller before ordering.');
+    }
     if (sellerId && sellerId !== row.seller_id) throw new HttpError(422, 'Checkout one local shop at a time.');
     sellerId = row.seller_id;
     if (row.available_quantity < quantity) throw new HttpError(409, `${row.name} does not have enough stock.`);
@@ -1745,14 +1892,12 @@ async function createConversation(request, db, auth) {
   if (typeof body.seller_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.seller_id)) {
     throw new HttpError(422, 'A valid seller is required.');
   }
-  const seller = await db.prepare(`SELECT s.id, s.display_name, sm.user_id AS owner_id
+  const seller = await db.prepare(`SELECT s.id, s.display_name, s.contact_enabled, sm.user_id AS owner_id
     FROM sellers s JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
     WHERE s.id = ? AND s.status = 'active'`).bind(body.seller_id).first();
   if (!seller) throw new HttpError(404, 'Approved seller was not found.');
   if (seller.owner_id === auth.user.id) throw new HttpError(422, 'You cannot start a chat with your own shop.');
-  const followsSeller = await db.prepare('SELECT 1 FROM followed_sellers WHERE user_id = ? AND seller_id = ?')
-    .bind(auth.user.id, seller.id).first();
-  if (!followsSeller) throw new HttpError(403, 'Follow this seller before starting a chat.');
+  if (!seller.contact_enabled) throw new HttpError(403, 'This seller has not enabled shopper messages.');
   const peerKey = await db.prepare('SELECT public_key_jwk FROM user_chat_keys WHERE user_id = ?').bind(seller.owner_id).first();
   if (!peerKey) throw new HttpError(409, 'This seller has not set up an encrypted chat key yet.');
   const id = uuid();
@@ -1774,21 +1919,17 @@ async function listConversations(db, auth) {
     JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
     JOIN users buyer ON buyer.id = c.buyer_id AND buyer.status = 'active'
     LEFT JOIN user_chat_keys peer_key ON peer_key.user_id = CASE WHEN c.buyer_id = ? THEN owner.id ELSE buyer.id END
-    WHERE (c.buyer_id = ? AND EXISTS (
-      SELECT 1 FROM followed_sellers fs WHERE fs.user_id = c.buyer_id AND fs.seller_id = c.seller_id
-    )) OR sm.user_id = ?
+    WHERE c.buyer_id = ? OR sm.user_id = ?
     ORDER BY c.updated_at DESC LIMIT 100`)
     .bind(auth.user.id, auth.user.id, auth.user.id, auth.user.id, auth.user.id).all();
   return json({ items: result.results });
 }
 
 async function chatConversationForUser(db, conversationId, userId) {
-  return db.prepare(`SELECT c.id, c.buyer_id, c.seller_id,
+  return db.prepare(`SELECT c.id, c.buyer_id, c.seller_id, s.contact_enabled,
       CASE WHEN c.buyer_id = ? THEN 1 ELSE 0 END AS is_buyer
     FROM conversations c JOIN sellers s ON s.id = c.seller_id
-    WHERE c.id = ? AND ((c.buyer_id = ? AND EXISTS (
-      SELECT 1 FROM followed_sellers fs WHERE fs.user_id = c.buyer_id AND fs.seller_id = c.seller_id
-    )) OR EXISTS (
+    WHERE c.id = ? AND ((c.buyer_id = ?) OR EXISTS (
       SELECT 1 FROM seller_members sm WHERE sm.seller_id = c.seller_id AND sm.user_id = ?
         AND sm.status = 'active' AND sm.role = 'owner'
     )) AND s.status = 'active'`)
@@ -1809,6 +1950,7 @@ async function getConversationMessages(db, auth, conversationId) {
 async function sendConversationMessage(request, db, auth, conversationId) {
   const conversation = await chatConversationForUser(db, conversationId, auth.user.id);
   if (!conversation) throw new HttpError(404, 'Conversation was not found.');
+  if (!conversation.contact_enabled) throw new HttpError(403, 'This seller has disabled shopper messages.');
   const body = await readJson(request);
   if (!validBase64Url(body.ciphertext, 24, 16384) || !validBase64Url(body.nonce, 16, 16) || !validBase64Url(body.salt, 22, 22)) {
     throw new HttpError(422, 'Only a valid encrypted message can be sent.');
@@ -1836,7 +1978,13 @@ async function communityFeed(db, auth, url) {
   const limitValue = Number(url.searchParams.get('limit') || 30);
   const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 50)) : 30;
   const results = await db.prepare(`SELECT p.id, p.post_type, p.body, p.product_id, p.created_at,
-      u.id AS author_id, u.username AS author_username, u.display_name AS author_name, p.attachment_media_id,
+      u.id AS author_id, u.username AS author_username, u.display_name AS author_name,
+      u.innovate_score AS author_innovate_score, u.account_type AS author_account_type,
+      (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS author_follower_count,
+      CASE WHEN EXISTS (SELECT 1 FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
+        WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active' AND s.status = 'active')
+        THEN 'seller' ELSE 'shopper' END AS author_role,
+      p.attachment_media_id,
       reposter.username AS reposted_by_username, reposter.display_name AS reposted_by,
       d.name_en AS district, COALESCE(r.created_at, p.created_at) AS feed_created_at,
       product.name AS product_name, product.media_url AS product_media_url,
@@ -1983,8 +2131,10 @@ async function communityLeaderboards(db, url, auth) {
     const exists = await db.prepare('SELECT 1 FROM districts WHERE name_en = ? COLLATE NOCASE AND is_active = 1').bind(districtName).first();
     if (!exists) throw new HttpError(422, 'Choose a valid district.');
   }
-  const sellers = await db.prepare(`SELECT s.id, s.display_name, d.name_en AS district,
+  const sellers = await db.prepare(`SELECT s.id, s.slug, s.display_name, d.name_en AS district,
       owner.id AS owner_user_id, owner.username AS owner_username, owner.display_name AS owner_name,
+      owner.innovate_score,
+      (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
       EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
       3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') +
         (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
@@ -2003,9 +2153,20 @@ async function communityLeaderboards(db, url, auth) {
     ORDER BY monthly_score DESC, lifetime_score DESC, s.created_at ASC LIMIT 100`)
     .bind(auth.user.id, districtName, districtName).all();
   const innovators = await db.prepare(`  SELECT u.id, u.username, u.display_name, d.name_en AS district,
-      u.account_type,
+      u.account_type, u.innovate_score,
+      (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
       COUNT(DISTINCT p.id) AS recent_posts,
-      COUNT(DISTINCT l.post_id || ':' || l.user_id) + 2 * COUNT(DISTINCT r.post_id || ':' || r.user_id) AS monthly_score,
+      2 * (SELECT COUNT(*) FROM community_post_likes l
+        JOIN community_posts own_post ON own_post.id = l.post_id
+        WHERE own_post.author_user_id = u.id
+          AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))
+        + 2 * (SELECT COUNT(*) FROM community_post_reposts r
+          WHERE r.user_id = u.id
+            AND r.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))
+        + (SELECT COUNT(*) FROM community_post_reposts r
+          JOIN community_posts own_post ON own_post.id = r.post_id
+          WHERE own_post.author_user_id = u.id
+            AND r.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) AS monthly_score,
       EXISTS (SELECT 1 FROM community_user_follows f WHERE f.follower_user_id = ? AND f.followed_user_id = u.id) AS viewer_follows,
       u.created_at AS account_created_at
     FROM community_posts p JOIN users u ON u.id = p.author_user_id
@@ -2031,11 +2192,18 @@ async function communityLeaderboards(db, url, auth) {
     innovators: innovators.results.map((innovator) => ({
       ...innovator,
       viewer_follows: Boolean(innovator.viewer_follows),
+      innovate_score: Number(innovator.innovate_score),
+      follower_count: Number(innovator.follower_count),
       monthly_score: Number(innovator.monthly_score),
     })),
     shoppers: innovators.results
       .filter((innovator) => innovator.account_type === 'buyer')
-      .map((innovator) => ({ ...innovator, viewer_follows: Boolean(innovator.viewer_follows) })),
+      .map((innovator) => ({
+        ...innovator,
+        viewer_follows: Boolean(innovator.viewer_follows),
+        innovate_score: Number(innovator.innovate_score),
+        follower_count: Number(innovator.follower_count),
+      })),
     rising_sellers: risingSellers,
     rising_innovators: risingInnovators,
     period_days: 30,
@@ -2132,7 +2300,7 @@ async function handleRequest(request, env) {
     return json({ status: 'ready', database: 'ok' });
   }
   if (method === 'GET' && path === '/api/v1/districts') {
-    const result = await env.DB.prepare('SELECT id, code, name_en, NULL AS name_ta, state_code, is_active FROM districts WHERE is_active = 1 ORDER BY name_en').all();
+    const result = await env.DB.prepare('SELECT id, code, name_en, name_ta, state_code, is_active FROM districts WHERE is_active = 1 ORDER BY name_en').all();
     return json(result.results);
   }
   if (method === 'GET' && path === '/api/v1/categories') {
@@ -2140,6 +2308,8 @@ async function handleRequest(request, env) {
     return json(result.results);
   }
   if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url, env.COMMUNITY_FEATURES_ENABLED === 'true');
+  const publicSeller = path.match(/^\/api\/v1\/sellers\/([a-z0-9-]{1,100})$/i);
+  if (method === 'GET' && publicSeller) return publicSellerProfile(env.DB, publicSeller[1]);
   const publicMedia = path.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
   if (method === 'GET' && publicMedia) return serveSellerMedia(env, publicMedia[1]);
   const storeAvatar = path.match(/^\/api\/v1\/store-media\/([0-9a-f-]{36})$/i);
@@ -2171,7 +2341,6 @@ async function handleRequest(request, env) {
   }
   const communityMedia = path.match(/^\/api\/v1\/community-media\/([0-9a-f-]{36})$/i);
   if (method === 'GET' && communityMedia) {
-    if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return serveCommunityMedia(request, env, auth, communityMedia[1]);
   }
   if (method === 'POST' && path === '/api/v1/community/media') {
@@ -2239,6 +2408,10 @@ async function handleRequest(request, env) {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return communityLeaderboards(env.DB, url, auth);
   }
+  const communityProfile = path.match(/^\/api\/v1\/community\/users\/([0-9a-f-]{36})$/i);
+  if (communityProfile && method === 'GET') {
+    return publicCommunityProfile(env.DB, auth, communityProfile[1]);
+  }
   const communityUserFollow = path.match(/^\/api\/v1\/community\/users\/([0-9a-f-]{36})\/follow$/i);
   if (communityUserFollow && ['POST', 'DELETE'].includes(method)) {
     const active = await requireMutation(request, env.DB);
@@ -2285,6 +2458,14 @@ async function handleRequest(request, env) {
   if (method === 'PUT' && path === '/api/v1/seller/application') {
     const active = await requireMutation(request, env.DB);
     return submitSellerApplication(request, env, active);
+  }
+  if (method === 'PATCH' && path === '/api/v1/seller/delivery') {
+    const active = await requireMutation(request, env.DB);
+    return updateSellerDelivery(request, env.DB, active);
+  }
+  if (method === 'PATCH' && path === '/api/v1/seller/contact') {
+    const active = await requireMutation(request, env.DB);
+    return updateSellerContact(request, env.DB, active);
   }
   if (method === 'POST' && path === '/api/v1/admin/privacy/phone-data-migration') {
     const active = await requireMutation(request, env.DB);
