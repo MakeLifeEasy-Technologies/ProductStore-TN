@@ -10,7 +10,7 @@ const files = ['index.html', 'app.js', 'chat-crypto.mjs', 'styles.css', 'media.c
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 for (const file of files) cpSync(join(root, file), join(output, file));
-for (const directory of ['products', 'stickers', 'privacy']) {
+for (const directory of ['branding', 'products', 'stickers', 'privacy']) {
   cpSync(join(root, directory), join(output, directory), { recursive: true });
 }
 
