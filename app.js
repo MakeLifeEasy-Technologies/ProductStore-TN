@@ -87,7 +87,7 @@ import {
       signIn:'Sign in',
       createAccount:'Create account',
       welcomeBack:'Welcome back',
-      signInHelp:'Sign in to continue. Use Google or your email and password.',
+      signInHelp:'Sign in with your username and password.',
       createAccountHelp:'Join Product Store to discover local shops or bring your own shop online.',
       accountSecurity:'Keep your password and sign-in codes private. We will never ask you to share them.',
       readPrivacy:'Read the privacy notice',
@@ -96,6 +96,7 @@ import {
       fullName:'Your name',
       shopName:'Shop name',
       email:'Email address',
+      loginUsername:'Username',
       password:'Password',
       namePlaceholder:'Full name',
       emailPlaceholder:'you@example.com',
@@ -112,6 +113,16 @@ import {
       noEmailPassword:'Email and password sign-in is not available in this mode.',
       mobileSignup:'Create account with mobile number',
       mobileSignin:'Sign in with mobile number',
+      otpChannel:'Send the code using',
+      smsChannel:'Text message (SMS)',
+      whatsappChannel:'WhatsApp',
+      whatsappUnavailable:'Not set up yet',
+      smsCodeSent:'We’ll text a one-time code to verify your mobile number. No email address is needed.',
+      whatsappCodeSent:'We’ll send a one-time code to your WhatsApp number. No email address is needed.',
+      smsCodeLogin:'Enter the mobile number linked to your account. We’ll send a one-time code by SMS.',
+      whatsappCodeLogin:'Enter the mobile number linked to your account. We’ll send a one-time code by WhatsApp.',
+      smsCodePrompt:'Enter the one-time code sent by SMS to',
+      whatsappCodePrompt:'Enter the one-time code sent by WhatsApp to',
     },
     ta: {
       languageLabel:'தமிழ்',
@@ -188,7 +199,7 @@ import {
       signIn:'உள்நுழைய',
       createAccount:'கணக்கை உருவாக்கு',
       welcomeBack:'மீண்டும் வரவேற்கிறோம்',
-      signInHelp:'தொடர உள்நுழையுங்கள். Google அல்லது மின்னஞ்சல் மற்றும் கடவுச்சொல்லைப் பயன்படுத்தலாம்.',
+      signInHelp:'பயனர் பெயர் மற்றும் கடவுச்சொல்லைப் பயன்படுத்தி உள்நுழையுங்கள்.',
       createAccountHelp:'உள்ளூர் கடைகளைப் பார்க்க அல்லது உங்கள் கடையை அறிமுகப்படுத்த Product Store-ல் இணையுங்கள்.',
       accountSecurity:'உங்கள் கடவுச்சொல்லையும் உள்நுழைவுக் குறியீடுகளையும் ரகசியமாக வைத்திருங்கள். அவற்றை எங்களிடம் பகிரச் சொல்லமாட்டோம்.',
       readPrivacy:'தனியுரிமை விவரங்களைப் பாருங்கள்',
@@ -197,6 +208,7 @@ import {
       fullName:'உங்கள் பெயர்',
       shopName:'கடைப் பெயர்',
       email:'மின்னஞ்சல் முகவரி',
+      loginUsername:'பயனர் பெயர்',
       password:'கடவுச்சொல்',
       namePlaceholder:'முழுப் பெயர்',
       emailPlaceholder:'உதாரணம்@email.com',
@@ -213,6 +225,16 @@ import {
       noEmailPassword:'இந்த முறையில் மின்னஞ்சல் மற்றும் கடவுச்சொல் உள்நுழைவு கிடையாது.',
       mobileSignup:'கைபேசி எண்ணால் கணக்கைத் தொடங்கு',
       mobileSignin:'கைபேசி எண்ணால் உள்நுழை',
+      otpChannel:'குறியீட்டை அனுப்பும் வழி',
+      smsChannel:'குறுஞ்செய்தி (SMS)',
+      whatsappChannel:'WhatsApp',
+      whatsappUnavailable:'இன்னும் அமைக்கப்படவில்லை',
+      smsCodeSent:'உங்கள் கைபேசி எண்ணைச் சரிபார்க்க ஒருமுறை குறியீட்டை SMS-ல் அனுப்புவோம். மின்னஞ்சல் தேவையில்லை.',
+      whatsappCodeSent:'உங்கள் WhatsApp எண்ணுக்கு ஒருமுறை குறியீட்டை அனுப்புவோம். மின்னஞ்சல் தேவையில்லை.',
+      smsCodeLogin:'உங்கள் கணக்குடன் இணைத்த கைபேசி எண்ணை உள்ளிடுங்கள். SMS-ல் ஒருமுறை குறியீட்டை அனுப்புவோம்.',
+      whatsappCodeLogin:'உங்கள் கணக்குடன் இணைத்த கைபேசி எண்ணை உள்ளிடுங்கள். WhatsApp-ல் ஒருமுறை குறியீட்டை அனுப்புவோம்.',
+      smsCodePrompt:'இந்த எண்ணுக்கு SMS-ல் வந்த ஒருமுறை குறியீட்டை உள்ளிடுங்கள்:',
+      whatsappCodePrompt:'இந்த எண்ணுக்கு WhatsApp-ல் வந்த ஒருமுறை குறியீட்டை உள்ளிடுங்கள்:',
     },
   };
   let currentLanguage = localStorage.getItem(LANGUAGE_KEY) === 'ta' ? 'ta' : 'en';
@@ -324,6 +346,7 @@ import {
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
   let state = { ...seed, cart:savedCart };
+  let phoneAuthMethods = { phone_auth_enabled:false, whatsapp_auth_enabled:false };
   state.sellerApplication = null;
   if(PREVIEW_MODE)categories=previewCategories;
   let pendingPlanId = null;
@@ -939,14 +962,34 @@ import {
       return;
     }
     const formTitle=signup?text('createAccountHelp'):text('signInHelp');
-    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'createAccountHelp':'signInHelp'}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}${API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><div id="googleSignInButton"></div><p class="auth-divider" data-i18n="emailOrPassword">${text('emailOrPassword')}</p></div>`:''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>${presetRole==='seller'?`<div class="field"><label for="storeName" data-i18n="shopName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" data-i18n-placeholder="shopName" required></div>`:''}`:''}<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div><div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'createAccountButton':'signInButton'}">${text(signup?'createAccountButton':'signInButton')} <span>↗</span></button>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>`);
+    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'createAccountHelp':'signInHelp'}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}${API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><div id="googleSignInButton"></div><p class="auth-divider" data-i18n="emailOrPassword">${text('emailOrPassword')}</p></div>`:''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>${presetRole==='seller'?`<div class="field"><label for="storeName" data-i18n="shopName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" data-i18n-placeholder="shopName" required></div>`:''}`:''}${signup?`<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field"><label for="authUsername" data-i18n="loginUsername">${text('loginUsername')}</label><input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'createAccountButton':'signInButton'}">${text(signup?'createAccountButton':'signInButton')} <span>↗</span></button>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>`);
     if(signup)attachUsernameField($('#authForm'));
     refreshPhoneAuthOption();
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();
   }
   async function refreshPhoneAuthOption() {
     const result=await apiRequest('/auth/methods',{}, {silent:true});
-    $$('.mobile-auth-option').forEach((button)=>button.classList.toggle('hidden',!result?.phone_auth_enabled));
+    phoneAuthMethods={
+      phone_auth_enabled:result?.phone_auth_enabled===true,
+      whatsapp_auth_enabled:result?.whatsapp_auth_enabled===true,
+    };
+    $$('.mobile-auth-option').forEach((button)=>button.classList.toggle('hidden',!phoneAuthMethods.phone_auth_enabled));
+    const whatsappOption=$('.phone-channel-option[data-phone-channel="whatsapp"]');
+    if(whatsappOption){
+      whatsappOption.disabled=!phoneAuthMethods.whatsapp_auth_enabled;
+      whatsappOption.querySelector('.channel-note')?.classList.toggle('hidden',phoneAuthMethods.whatsapp_auth_enabled);
+    }
+  }
+  function phoneChannelPicker() {
+    return `<div class="field"><label>${text('otpChannel')}</label><div class="role-picker"><button type="button" class="role-option phone-channel-option selected" data-phone-channel="sms">${text('smsChannel')}</button><button type="button" class="role-option phone-channel-option" data-phone-channel="whatsapp" ${phoneAuthMethods.whatsapp_auth_enabled?'':'disabled'}>${text('whatsappChannel')} <small class="channel-note ${phoneAuthMethods.whatsapp_auth_enabled?'hidden':''}">${text('whatsappUnavailable')}</small></button></div><input type="hidden" name="channel" value="sms"></div>`;
+  }
+  function attachPhoneChannelPicker(form) {
+    if(!form)return;
+    $$('.phone-channel-option',form).forEach((button)=>button.addEventListener('click',()=>{
+      if(button.disabled)return;
+      form.elements.channel.value=button.dataset.phoneChannel;
+      $$('.phone-channel-option',form).forEach((option)=>option.classList.toggle('selected',option===button));
+    }));
   }
   function emailOtpRequestModal(email='') {
     showModal(`<div class="modal-kicker">SIGN IN WITH A CODE</div><h2 id="modalTitle">Get a one-time code.</h2><p>We’ll email a six-digit sign-in code if your address has a verified account. New accounts need to verify their email first.</p><form class="modal-form" id="emailOtpRequestForm"><div class="field"><label for="emailOtpEmail">Email address</label><input id="emailOtpEmail" name="email" type="email" autocomplete="email" value="${escapeHtml(email)}" required></div><button class="button-dark form-button" type="submit">Send sign-in code <span>↗</span></button></form><button type="button" class="text-button" data-action="email-otp-back">Use password instead</button>`);
@@ -955,17 +998,22 @@ import {
     showModal(`<div class="modal-kicker">SIGN IN WITH A CODE</div><h2 id="modalTitle">Check your email.</h2><p>If an eligible account matches <b>${escapeHtml(email)}</b>, a six-digit code is on its way. It expires in 10 minutes.</p><form class="modal-form" id="emailOtpVerifyForm" data-email="${escapeHtml(email)}"><div class="field"><label for="emailOtpCode">Sign-in code</label><input id="emailOtpCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></div><button class="button-dark form-button" type="submit">Verify and sign in <span>↗</span></button></form><button type="button" class="text-button" data-action="email-otp-resend" data-email="${escapeHtml(email)}">Send a new code</button><button type="button" class="text-button" data-action="email-otp-back">Use password instead</button>`);
   }
   function phoneSignupModal() {
-    showModal(`<div class="modal-kicker">CREATE ACCOUNT WITH MOBILE</div><h2 id="modalTitle">Start with your number.</h2><p>We’ll text a one-time code to verify your mobile number. No email address is needed.</p><form class="modal-form" id="phoneSignupRequestForm"><div class="role-picker"><button type="button" class="role-option selected" data-phone-role="buyer">Shopper</button><button type="button" class="role-option" data-phone-role="seller">Seller</button></div><input type="hidden" name="account_type" value="buyer"><div class="field"><label for="phoneSignupName">Your name</label><input id="phoneSignupName" name="display_name" autocomplete="name" minlength="2" maxlength="120" required></div><div class="field hidden" id="phoneSignupStoreField"><label for="phoneSignupStore">Shop name</label><input id="phoneSignupStore" name="store_name" minlength="2" maxlength="160" placeholder="Your shop name" disabled></div><div class="field"><label for="phoneSignupDistrict">District (optional)</label><select id="phoneSignupDistrict" name="location"><option value="">Choose your district</option>${districts.map((district)=>`<option value="${escapeHtml(district)}">${escapeHtml(district)}</option>`).join('')}</select></div><div class="field"><label for="phoneSignupNumber">Mobile number</label><div class="phone-input"><span>+91</span><input id="phoneSignupNumber" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210" required></div></div><button class="button-dark form-button" type="submit">Send verification code <span>↗</span></button></form>`);
+    showModal(`<div class="modal-kicker">CREATE ACCOUNT WITH MOBILE</div><h2 id="modalTitle">Start with your number.</h2><p data-phone-channel-description>${text('smsCodeSent')}</p><form class="modal-form" id="phoneSignupRequestForm"><div class="role-picker"><button type="button" class="role-option selected" data-phone-role="buyer">Shopper</button><button type="button" class="role-option" data-phone-role="seller">Seller</button></div><input type="hidden" name="account_type" value="buyer">${phoneChannelPicker()}<div class="field"><label for="phoneSignupName">Your name</label><input id="phoneSignupName" name="display_name" autocomplete="name" minlength="2" maxlength="120" required></div><div class="field hidden" id="phoneSignupStoreField"><label for="phoneSignupStore">Shop name</label><input id="phoneSignupStore" name="store_name" minlength="2" maxlength="160" placeholder="Your shop name" disabled></div><div class="field"><label for="phoneSignupDistrict">District (optional)</label><select id="phoneSignupDistrict" name="location"><option value="">Choose your district</option>${districts.map((district)=>`<option value="${escapeHtml(district)}">${escapeHtml(district)}</option>`).join('')}</select></div><div class="field"><label for="phoneSignupNumber">Mobile number</label><div class="phone-input"><span>+91</span><input id="phoneSignupNumber" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210" required></div></div><button class="button-dark form-button" type="submit">Send verification code <span>↗</span></button></form>`);
+    attachPhoneChannelPicker($('#phoneSignupRequestForm'));
     attachUsernameField($('#phoneSignupRequestForm'));
     $$('#phoneSignupRequestForm [data-phone-role]').forEach((button)=>button.addEventListener('click',()=>{const seller=button.dataset.phoneRole==='seller';$('#phoneSignupRequestForm [name="account_type"]').value=seller?'seller':'buyer';$$('#phoneSignupRequestForm [data-phone-role]').forEach((item)=>item.classList.toggle('selected',item===button));$('#phoneSignupStoreField').classList.toggle('hidden',!seller);$('#phoneSignupStore').disabled=!seller;$('#phoneSignupStore').required=seller;}));
+    $$('#phoneSignupRequestForm [data-phone-channel]').forEach((button)=>button.addEventListener('click',()=>{$('[data-phone-channel-description]').textContent=text(button.dataset.phoneChannel==='whatsapp'?'whatsappCodeSent':'smsCodeSent');}));
   }
   function phoneLoginModal() {
-    showModal(`<div class="modal-kicker">MOBILE SIGN IN</div><h2 id="modalTitle">Sign in with your number.</h2><p>Enter the mobile number linked to your MakeLifeEasy account. We’ll send a one-time code by SMS.</p><form class="modal-form" id="phoneLoginRequestForm"><div class="field"><label for="phoneLoginNumber">Mobile number</label><div class="phone-input"><span>+91</span><input id="phoneLoginNumber" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210" required></div></div><button class="button-dark form-button" type="submit">Send sign-in code <span>↗</span></button></form>`);
+    showModal(`<div class="modal-kicker">MOBILE SIGN IN</div><h2 id="modalTitle">Sign in with your number.</h2><p data-phone-channel-description>${text('smsCodeLogin')}</p><form class="modal-form" id="phoneLoginRequestForm">${phoneChannelPicker()}<div class="field"><label for="phoneLoginNumber">Mobile number</label><div class="phone-input"><span>+91</span><input id="phoneLoginNumber" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210" required></div></div><button class="button-dark form-button" type="submit">Send sign-in code <span>↗</span></button></form>`);
+    attachPhoneChannelPicker($('#phoneLoginRequestForm'));
+    $$('#phoneLoginRequestForm [data-phone-channel]').forEach((button)=>button.addEventListener('click',()=>{$('[data-phone-channel-description]').textContent=text(button.dataset.phoneChannel==='whatsapp'?'whatsappCodeLogin':'smsCodeLogin');}));
   }
-  function phoneCodeModal(phone, signup, details={}) {
+  function phoneCodeModal(phone, signup, details={}, channel='sms') {
     const target=signup?'phoneSignupVerifyForm':'phoneLoginVerifyForm';
     const profile=signup?`<input type="hidden" name="display_name" value="${escapeHtml(details.display_name||'')}"><input type="hidden" name="username" value="${escapeHtml(details.username||'')}"><input type="hidden" name="account_type" value="${escapeHtml(details.account_type||'buyer')}"><input type="hidden" name="store_name" value="${escapeHtml(details.store_name||'')}"><input type="hidden" name="location" value="${escapeHtml(details.location||'')}">`:'';
-    showModal(`<div class="modal-kicker">${signup?'VERIFY MOBILE NUMBER':'MOBILE SIGN IN'}</div><h2 id="modalTitle">Enter your SMS code.</h2><p>Enter the one-time code sent to <b>+91 ${escapeHtml(phone)}</b>.</p><form class="modal-form" id="${target}" data-phone="${escapeHtml(phone)}">${profile}<div class="field"><label for="phoneOtpCode">One-time code</label><input id="phoneOtpCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" maxlength="10" placeholder="123456" required></div><button class="button-dark form-button" type="submit">${signup?'Verify and create account':'Verify and sign in'} <span>↗</span></button></form>`);
+    const codePrompt=text(channel==='whatsapp'?'whatsappCodePrompt':'smsCodePrompt');
+    showModal(`<div class="modal-kicker">${signup?'VERIFY MOBILE NUMBER':'MOBILE SIGN IN'}</div><h2 id="modalTitle">Enter your ${channel==='whatsapp'?'WhatsApp':'SMS'} code.</h2><p>${codePrompt} <b>+91 ${escapeHtml(phone)}</b>.</p><form class="modal-form" id="${target}" data-phone="${escapeHtml(phone)}">${profile}<div class="field"><label for="phoneOtpCode">One-time code</label><input id="phoneOtpCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" maxlength="10" placeholder="123456" required></div><button class="button-dark form-button" type="submit">${signup?'Verify and create account':'Verify and sign in'} <span>↗</span></button></form>`);
   }
   async function renderGoogleButton() {
     try {
@@ -1004,13 +1052,14 @@ import {
   function forgotPasswordModal() {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Reset your password.</h2><p>We’ll send instructions if an account matches that email.</p><form class="modal-form" id="passwordResetRequestForm"><div class="field"><label for="resetEmail">Email address</label><input id="resetEmail" name="email" type="email" autocomplete="email" required></div><button class="button-dark form-button" type="submit">Send instructions <span>↗</span></button></form>`);
   }
-  function verificationPendingModal(email, newlyCreated=false) {
-    const accountEmail = email ? `<b>${escapeHtml(email)}</b>` : 'your email address';
-    if(newlyCreated){emailVerificationOtpModal(email);return;}
-    showModal(`<div class="modal-kicker">EMAIL VERIFICATION</div><h2 id="modalTitle">Verify your email to continue.</h2><p>This account’s email address ${accountEmail} needs verification. We’ll send a six-digit code to confirm it.</p><button class="button-dark form-button" data-action="send-verification-code" data-email="${escapeHtml(email)}">Send verification code <span>↗</span></button>`);
+  function verificationPendingModal(identifier, newlyCreated=false) {
+    const accountIdentifier = identifier ? `<b>${escapeHtml(identifier)}</b>` : 'your account';
+    if(newlyCreated){emailVerificationOtpModal(identifier);return;}
+    showModal(`<div class="modal-kicker">EMAIL VERIFICATION</div><h2 id="modalTitle">Verify your email to continue.</h2><p>The email linked to ${accountIdentifier} needs verification. We’ll send a six-digit code to confirm it.</p><button class="button-dark form-button" data-action="send-verification-code" data-identifier="${escapeHtml(identifier)}">Send verification code <span>↗</span></button>`);
   }
-  function emailVerificationOtpModal(email) {
-    showModal(`<div class="modal-kicker">VERIFY YOUR EMAIL</div><h2 id="modalTitle">Enter your verification code.</h2><p>We sent a six-digit code to <b>${escapeHtml(email)}</b>. It expires in 10 minutes.</p><form class="modal-form" id="emailVerificationOtpForm" data-email="${escapeHtml(email)}"><div class="field"><label for="emailVerificationCode">Email verification code</label><input id="emailVerificationCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></div><button class="button-dark form-button" type="submit">Verify email and continue <span>↗</span></button></form><button type="button" class="text-button" data-action="send-verification-code" data-email="${escapeHtml(email)}">Send a new code</button>`);
+  function emailVerificationOtpModal(identifier) {
+    const destination=identifier.includes('@')?`<b>${escapeHtml(identifier)}</b>`:`the email linked to <b>${escapeHtml(identifier)}</b>`;
+    showModal(`<div class="modal-kicker">VERIFY YOUR EMAIL</div><h2 id="modalTitle">Enter your verification code.</h2><p>We sent a six-digit code to ${destination}. It expires in 10 minutes.</p><form class="modal-form" id="emailVerificationOtpForm" data-identifier="${escapeHtml(identifier)}"><div class="field"><label for="emailVerificationCode">Email verification code</label><input id="emailVerificationCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></div><button class="button-dark form-button" type="submit">Verify email and continue <span>↗</span></button></form><button type="button" class="text-button" data-action="send-verification-code" data-identifier="${escapeHtml(identifier)}">Send a new code</button>`);
   }
   function passwordResetModal(token) {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Choose a new password.</h2><p>Use at least 12 characters. This link can only be used once.</p><form class="modal-form" id="passwordResetConfirmForm" data-token="${escapeHtml(token)}"><div class="field"><label for="newPassword">New password</label><input id="newPassword" name="new_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div><button class="button-dark form-button" type="submit">Update password <span>↗</span></button></form>`);
@@ -1120,7 +1169,7 @@ import {
     const values=Object.fromEntries(new FormData(form)); const signup=form.dataset.mode==='signup';
     if(signup&&values.password.length<12){toast('Use a password with at least 12 characters.');return;}
     if(!API_BASE_URL){toast('Connect the backend API to enable sign in and account creation.');return;}
-    const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)},{onError:(error)=>{if(!signup&&/verify your email address before signing in/i.test(error.message)){verificationPendingModal(values.email);return true;}return false;}});
+    const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)},{onError:(error)=>{if(!signup&&/verify your email address before signing in/i.test(error.message)){verificationPendingModal(values.username);return true;}return false;}});
     if(!apiUser)return;
     if(signup){verificationPendingModal(values.email,true);return;}
     state.user=adaptApiUser(apiUser.user||apiUser);
@@ -1309,7 +1358,7 @@ import {
     else if(action==='support-info')supportInfoModal();
     else if(action==='save'){event.stopPropagation();toggleSaved(id);} else if(action==='follow')toggleFollow(id);
     else if(action==='product')productDetails(id);
-    else if(action==='auth-login')authModal('login'); else if(action==='auth-signup')authModal('signup'); else if(action==='auth-seller')authModal('signup','seller'); else if(action==='auth-mode')authModal(button.dataset.mode,($('#authForm')||$('#googleAuthForm'))?.querySelector('[name=role]')?.value||'buyer'); else if(action==='forgot-password')forgotPasswordModal(); else if(action==='resend-verification')verificationPendingModal(state.user?.email||''); else if(action==='send-verification-code'){const email=button.dataset.email;const result=await apiRequest('/auth/verify-email/resend',{method:'POST',body:JSON.stringify({email})});if(result)emailVerificationOtpModal(email);} else if(action==='email-otp-signin')emailOtpRequestModal($('#authEmail')?.value||''); else if(action==='email-otp-back')authModal('login'); else if(action==='email-otp-resend'){const email=button.dataset.email;const result=await apiRequest('/auth/otp/request',{method:'POST',body:JSON.stringify({email})});if(result)toast(result.message);} else if(action==='phone-otp-signup')phoneSignupModal(); else if(action==='phone-otp-login')phoneLoginModal();
+    else if(action==='auth-login')authModal('login'); else if(action==='auth-signup')authModal('signup'); else if(action==='auth-seller')authModal('signup','seller'); else if(action==='auth-mode')authModal(button.dataset.mode,($('#authForm')||$('#googleAuthForm'))?.querySelector('[name=role]')?.value||'buyer'); else if(action==='forgot-password')forgotPasswordModal(); else if(action==='resend-verification')verificationPendingModal(state.user?.email||''); else if(action==='send-verification-code'){const identifier=button.dataset.identifier||button.dataset.email;const result=await apiRequest('/auth/verify-email/resend',{method:'POST',body:JSON.stringify({identifier})});if(result)emailVerificationOtpModal(identifier);} else if(action==='email-otp-signin')emailOtpRequestModal($('#authEmail')?.value||''); else if(action==='email-otp-back')authModal('login'); else if(action==='email-otp-resend'){const email=button.dataset.email;const result=await apiRequest('/auth/otp/request',{method:'POST',body:JSON.stringify({email})});if(result)toast(result.message);} else if(action==='phone-otp-signup')phoneSignupModal(); else if(action==='phone-otp-login')phoneLoginModal();
     else if(action==='choose-plan')selectPlan(id);else if(action==='select-district')updateDistrict(id);else if(action==='add-product')addProductModal();else if(action==='add-cart')addCart(id);else if(action==='message-maker')openChat(id);else if(action==='open-chat')openChat(id);else if(action==='edit-profile')editProfileModal();
     else if(action==='logout')logout();
     else if(action==='approve-seller'||action==='reject-seller'){apiRequest(`/admin/sellers/${encodeURIComponent(id)}/${action==='approve-seller'?'approve':'reject'}`,{method:'POST',body:'{}'}).then((result)=>{if(result){toast(action==='approve-seller'?'Seller approved.':'Seller application rejected.');renderAdminSellers();}});}
@@ -1386,18 +1435,18 @@ import {
       if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();await loadSellerApplication();pendingPlanId=null;persist();closeModal();syncUser();renderPage('profile');toast('Signed in with email code.');}
     }
     else if(form.id==='emailVerificationOtpForm'){
-      const result=await apiRequest('/auth/signup/verify-otp',{method:'POST',body:JSON.stringify({email:form.dataset.email,code:new FormData(form).get('code')})});
+      const result=await apiRequest('/auth/signup/verify-otp',{method:'POST',body:JSON.stringify({identifier:form.dataset.identifier,code:new FormData(form).get('code')})});
       if(result){csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();await loadSellerApplication();persist();closeModal();syncUser();renderPage('profile');toast('Email verified. Your account is ready.');}
     }
     else if(form.id==='phoneSignupRequestForm'){
       const values=Object.fromEntries(new FormData(form));
       const result=await apiRequest('/auth/phone/signup/request',{method:'POST',body:JSON.stringify(values)});
-      if(result)phoneCodeModal(String(values.phone||''),true,values);
+      if(result)phoneCodeModal(String(values.phone||''),true,values,String(values.channel||'sms'));
     }
     else if(form.id==='phoneLoginRequestForm'){
       const values=Object.fromEntries(new FormData(form));
       const result=await apiRequest('/auth/phone/login/request',{method:'POST',body:JSON.stringify(values)});
-      if(result)phoneCodeModal(String(values.phone||''),false);
+      if(result)phoneCodeModal(String(values.phone||''),false,{},String(values.channel||'sms'));
     }
     else if(form.id==='phoneSignupVerifyForm'||form.id==='phoneLoginVerifyForm'){
       const signup=form.id==='phoneSignupVerifyForm';

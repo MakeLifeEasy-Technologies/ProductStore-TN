@@ -213,6 +213,7 @@ test('username availability canonicalizes handles and returns available suggesti
     request: new Request('https://store.example/api/v1/auth/username-availability?username=%40Local.Maker'),
     env: mockEnv({ usernamesInUse: ['local.maker'] }),
   });
+
   const result = await available.json();
   assert.equal(available.status, 200);
   assert.deepEqual(result, { username: 'local.maker', available: false, suggestion: 'local.maker_2' });
@@ -222,6 +223,23 @@ test('username availability canonicalizes handles and returns available suggesti
     env: mockEnv(),
   });
   assert.equal(invalid.status, 422);
+});
+
+test('password sign-in looks up the username without requiring an email address', async () => {
+  const calls = [];
+  const env = mockEnv({ calls });
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'Local.Maker', password: 'test-password' }),
+    }),
+    env,
+  });
+
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error.message, /username or password is incorrect/i);
+  assert.ok(calls.includes('SELECT id, password_hash, email_verified_at, status FROM users WHERE username = ? COLLATE NOCASE'));
 });
 
 test('signup enforces shopper and seller pilot caps before account creation', async () => {
@@ -1086,7 +1104,79 @@ test('phone auth methods stay hidden until the SMS provider is configured', asyn
     env: mockEnv(),
   });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { phone_auth_enabled: false });
+  assert.deepEqual(await response.json(), {
+    phone_auth_enabled: false,
+    whatsapp_auth_enabled: false,
+  });
+});
+
+test('WhatsApp OTP is advertised and requested only when explicitly enabled', async () => {
+  const env = mockEnv();
+  env.TWILIO_API_KEY_SID = 'test-key-sid';
+  env.TWILIO_API_KEY_SECRET = 'test-key-secret';
+  env.TWILIO_VERIFY_SERVICE_SID = 'test-verify-service';
+  env.TWILIO_WHATSAPP_ENABLED = 'true';
+
+  const methodsResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/methods'),
+    env,
+  });
+  assert.deepEqual(await methodsResponse.json(), {
+    phone_auth_enabled: true,
+    whatsapp_auth_enabled: true,
+  });
+
+  const originalFetch = globalThis.fetch;
+  let twilioForm;
+  globalThis.fetch = async (url, options) => {
+    assert.match(String(url), /verify\.twilio\.com\/v2\/Services\/test-verify-service\/Verifications$/);
+    twilioForm = new URLSearchParams(options.body);
+    return Response.json({ status: 'pending' });
+  };
+  try {
+    const response = await onRequest({
+      request: new Request('https://store.example/api/v1/auth/phone/signup/request', {
+        method: 'POST',
+        headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: '9876543210',
+          display_name: 'Pilot Shopper',
+          username: 'pilot.shopper',
+          account_type: 'buyer',
+          channel: 'whatsapp',
+        }),
+      }),
+      env,
+    });
+    assert.equal(response.status, 202);
+    assert.equal(twilioForm.get('To'), '+919876543210');
+    assert.equal(twilioForm.get('Channel'), 'whatsapp');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('WhatsApp OTP requests fail closed until the WhatsApp channel is enabled', async () => {
+  const env = mockEnv();
+  env.TWILIO_API_KEY_SID = 'test-key-sid';
+  env.TWILIO_API_KEY_SECRET = 'test-key-secret';
+  env.TWILIO_VERIFY_SERVICE_SID = 'test-verify-service';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/phone/signup/request', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: '9876543210',
+        display_name: 'Pilot Shopper',
+        username: 'pilot.shopper',
+        account_type: 'buyer',
+        channel: 'whatsapp',
+      }),
+    }),
+    env,
+  });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error.message, /whatsapp verification is not available/i);
 });
 
 test('private order and admin routes reject anonymous requests', async () => {

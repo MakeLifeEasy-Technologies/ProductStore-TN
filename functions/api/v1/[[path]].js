@@ -290,6 +290,11 @@ async function requestPhoneCode(request, env, signup) {
   await rateLimit(env.DB, request, signup ? 'phone-signup-otp-ip' : 'phone-login-otp-ip', 5, 600);
   const body = await readJson(request);
   const phone = normalizeIndianPhone(body.phone);
+  const channel = body.channel === undefined ? 'sms' : String(body.channel).toLowerCase();
+  if (!['sms', 'whatsapp'].includes(channel)) throw new HttpError(422, 'Choose SMS or WhatsApp for mobile verification.');
+  if (channel === 'whatsapp' && env.TWILIO_WHATSAPP_ENABLED !== 'true') {
+    throw new HttpError(503, 'WhatsApp verification is not available yet. Please choose SMS or try again later.');
+  }
   await rateLimit(env.DB, request, signup ? 'phone-signup-otp-phone' : 'phone-login-otp-phone', 3, 600, phone);
   if (signup) {
     const accountType = body.account_type === 'seller' || body.role === 'seller' ? 'seller' : 'buyer';
@@ -309,7 +314,7 @@ async function requestPhoneCode(request, env, signup) {
       .bind(phone, 'active').first();
     if (!account) return json({ message: 'If an active account matches that number, a sign-in code will be sent.' }, 202);
   }
-  await twilioVerifyRequest(env, 'Verifications', { To: phone, Channel: 'sms' });
+  await twilioVerifyRequest(env, 'Verifications', { To: phone, Channel: channel });
   return json({ message: signup ? 'If this number can be used, a verification code has been sent.' : 'If an active account matches that number, a sign-in code will be sent.' }, 202);
 }
 
@@ -407,13 +412,16 @@ async function loginPassword(request, env) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   await rateLimit(env.DB, request, 'password-login', 10, 60);
   const body = await readJson(request);
-  const email = String(body.email || '').trim().toLowerCase();
+  const identifier = String(body.username || body.identifier || body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
-  if (!password || password.length > 128) throw new HttpError(401, 'Email or password is incorrect.');
-  const user = await env.DB.prepare('SELECT id, password_hash, email_verified_at, status FROM users WHERE email = ? COLLATE NOCASE')
-    .bind(email).first();
+  if (!identifier || identifier.length > 254 || !password || password.length > 128) {
+    throw new HttpError(401, 'Username or password is incorrect.');
+  }
+  const user = identifier.includes('@')
+    ? await env.DB.prepare('SELECT id, password_hash, email_verified_at, status FROM users WHERE email = ? COLLATE NOCASE').bind(identifier).first()
+    : await env.DB.prepare('SELECT id, password_hash, email_verified_at, status FROM users WHERE username = ? COLLATE NOCASE').bind(identifier.replace(/^@/, '')).first();
   const valid = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
-  if (!user || !valid) throw new HttpError(401, 'Email or password is incorrect.');
+  if (!user || !valid) throw new HttpError(401, 'Username or password is incorrect.');
   if (user.status !== 'active') throw new HttpError(403, 'This account is not active.');
   if (!user.email_verified_at) throw new HttpError(403, 'Verify your email address before signing in. Enter the code sent to your email or request another code.');
   return issueSession(env.DB, request, user.id);
@@ -504,14 +512,17 @@ async function verifySignupEmailOtp(request, env) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   await rateLimit(env.DB, request, 'email-verification-otp-ip', 10, 600);
   const body = await readJson(request);
-  const email = String(body.email || '').trim().toLowerCase();
+  const identifier = String(body.identifier || body.username || body.email || '').trim().toLowerCase();
   const code = String(body.code || '').trim();
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) {
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+  const isUsername = USERNAME_PATTERN.test(identifier.replace(/^@/, ''));
+  if (identifier.length > 254 || (!isEmail && !isUsername) || !/^\d{6}$/.test(code)) {
     throw new HttpError(401, 'The verification code is invalid or has expired.');
   }
-  await rateLimit(env.DB, request, 'email-verification-otp-email', 5, 600, email);
-  const user = await env.DB.prepare('SELECT id, email_verified_at, status, password_hash FROM users WHERE email = ? COLLATE NOCASE')
-    .bind(email).first();
+  await rateLimit(env.DB, request, 'email-verification-otp-identifier', 5, 600, identifier);
+  const user = isEmail
+    ? await env.DB.prepare('SELECT id, email_verified_at, status, password_hash FROM users WHERE email = ? COLLATE NOCASE').bind(identifier).first()
+    : await env.DB.prepare('SELECT id, email_verified_at, status, password_hash FROM users WHERE username = ? COLLATE NOCASE').bind(identifier.replace(/^@/, '')).first();
   if (!user || user.email_verified_at || user.status !== 'active' || !user.password_hash) {
     throw new HttpError(401, 'The verification code is invalid or has expired.');
   }
@@ -543,9 +554,17 @@ async function requestAccountEmail(request, env, purpose) {
   await rateLimit(env.DB, request, purpose === 'password_reset' ? 'password-reset' : 'email-verify-resend', 3, 600);
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
   const body = await readJson(request);
-  const email = String(body.email || '').trim().toLowerCase();
-  const user = await env.DB.prepare('SELECT id, email, email_verified_at, password_hash FROM users WHERE email = ? COLLATE NOCASE')
-    .bind(email).first();
+  const identifier = String(body.identifier || body.username || body.email || '').trim().toLowerCase();
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+  if (purpose === 'password_reset' && !isEmail) throw new HttpError(422, 'Enter the email address on your account.');
+  if (purpose === 'email_verification' && !isEmail && !USERNAME_PATTERN.test(identifier.replace(/^@/, ''))) {
+    throw new HttpError(422, 'Enter your username or account email.');
+  }
+  const user = isEmail
+    ? await env.DB.prepare('SELECT id, email, email_verified_at, password_hash FROM users WHERE email = ? COLLATE NOCASE').bind(identifier).first()
+    : purpose === 'email_verification'
+      ? await env.DB.prepare('SELECT id, email, email_verified_at, password_hash FROM users WHERE username = ? COLLATE NOCASE').bind(identifier.replace(/^@/, '')).first()
+      : null;
   let message = purpose === 'password_reset'
     ? 'If an account matches that address, password reset instructions will be sent.'
     : 'If an account needs email verification, a verification code will be sent.';
@@ -1981,7 +2000,13 @@ async function handleRequest(request, env) {
   const method = request.method.toUpperCase();
   if (!path.startsWith('/api/v1/')) return fail(404, 'Route not found.');
   if (method === 'GET' && path === '/api/v1/health/live') return json({ status: 'ok' });
-  if (method === 'GET' && path === '/api/v1/auth/methods') return json({ phone_auth_enabled: twilioVerifyReady(env) });
+  if (method === 'GET' && path === '/api/v1/auth/methods') {
+    const phoneAuthEnabled = twilioVerifyReady(env);
+    return json({
+      phone_auth_enabled: phoneAuthEnabled,
+      whatsapp_auth_enabled: phoneAuthEnabled && env.TWILIO_WHATSAPP_ENABLED === 'true',
+    });
+  }
   if (method === 'GET' && path === '/api/v1/auth/username-availability') {
     await rateLimit(env.DB, request, 'username-availability', 30, 60);
     const username = validateUsername(url.searchParams.get('username'));

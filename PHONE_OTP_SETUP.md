@@ -1,6 +1,6 @@
 # Mobile sign-in and signup setup
 
-Phone-only signup and sign-in use Twilio Verify to deliver and check SMS codes. The app does not generate or store phone OTP values; Twilio performs the verification. New buyer or seller records are created only after a valid signup code is accepted. Email is optional for these accounts. Seller applications still require administrator approval before sellers can list products.
+Phone-only signup and sign-in use Twilio Verify to deliver and check one-time codes. Users can choose SMS or WhatsApp when the WhatsApp channel is configured. The app does not generate or store phone OTP values; Twilio performs the verification. New buyer or seller records are created only after a valid signup code is accepted. Email is optional for these accounts. Seller applications still require administrator approval before sellers can list products.
 
 ## Required Twilio setup
 
@@ -13,7 +13,9 @@ Phone-only signup and sign-in use Twilio Verify to deliver and check SMS codes. 
    - `TWILIO_VERIFY_SERVICE_SID`
 
 4. Do not paste these values into chat, GitHub, `wrangler.toml`, or source files. Once all three production secrets exist, the app will show mobile OTP signup/sign-in options automatically. Until then those options stay hidden and the API fails closed.
-5. Try signup with a phone you control. SMS charges may apply. Check Twilio Verify logs and delivery status if the code does not arrive.
+5. To enable WhatsApp, configure the Verify service's WhatsApp channel with an approved WhatsApp sender through an appropriate Twilio Messaging Service. Follow Twilio's WhatsApp business-initiated messaging and template requirements. Then set `TWILIO_WHATSAPP_ENABLED` to `true` in the Pages environment only after the sender is ready and tested. It defaults to `false`; users can choose either SMS or WhatsApp, and the app does not send both automatically.
+6. The WhatsApp code is a Twilio Verify authentication message, not a custom marketing message. WhatsApp delivery and charges depend on Twilio account, sender, template, and recipient eligibility. Verify logs should show delivery status; the app's generic response alone does not confirm delivery.
+7. Try each enabled channel with a phone you control. SMS charges may apply. Check Twilio Verify logs and delivery status if the code does not arrive.
 
 The form currently accepts Indian mobile numbers and adds `+91`; enter the 10-digit number only. Phone OTP supports buyer and seller signup. It verifies the number during signup and signs the user in. Later phone sign-ins also require a fresh OTP. It does not provide an email address or password recovery for phone-only accounts.
 

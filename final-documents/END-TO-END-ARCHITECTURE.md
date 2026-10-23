@@ -41,7 +41,7 @@ flowchart LR
 | R2 | Managed seller, community, profile, and shop image objects; the application stores object keys/metadata in D1 |
 | Google Identity Services | Browser sign-in credential; the API verifies the credential server-side |
 | Resend | Email verification, sign-in, and recovery messages |
-| Twilio Verify | Phone verification; live delivery was not successful in the prior check |
+| Twilio Verify | Phone verification by SMS; WhatsApp is an optional user-selected channel and stays disabled until its sender and Messaging Service are configured. Live SMS delivery was not successful in the last check. |
 | Seller delivery/payment | The current checkout records an order; cash or UPI is paid to the seller at delivery. The platform has no online payment processor configured. |
 
 The project also contains a FastAPI/PostgreSQL backend scaffold under `backend/`. It is not the deployed storefront API and does not currently implement the full production feature set.
@@ -53,7 +53,7 @@ The project also contains a FastAPI/PostgreSQL backend scaffold under `backend/`
 1. The browser submits a signup request to same-origin Pages Functions.
 2. The API validates input, checks existing identities and username uniqueness, and enforces configured account quotas.
 3. D1 conditional inserts enforce the total and account-type caps at write time.
-4. Email OTPs are delivered by Resend; phone codes are requested through Twilio Verify.
+4. Email OTPs are delivered by Resend; phone codes are requested through Twilio Verify over the selected, enabled channel (SMS or configured WhatsApp).
 5. Successful authentication creates a server-side D1 session and returns an `HttpOnly`, `Secure`, `SameSite=Lax` cookie with a CSRF token for mutations.
 6. Google sign-in credentials are verified by the API before a session is issued.
 
