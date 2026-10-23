@@ -21,6 +21,14 @@ EXPECTED_TABLES = {
     "seller_applications",
     "seller_media_assets",
     "admin_role_audit",
+    "community_media_assets",
+    "community_posts",
+    "community_post_likes",
+    "community_post_reposts",
+    "community_post_reports",
+    "product_likes",
+    "community_user_follows",
+    "user_blocks",
 }
 
 
@@ -56,6 +64,12 @@ def main() -> None:
         if "'admin'" not in role_sql or "'superadmin'" not in role_sql:
             raise SystemExit("Admin and superadmin roles are not supported")
         print("PASS admin and superadmin role assignments supported")
+        db.execute("PRAGMA foreign_keys = OFF")
+        db.execute(
+            "INSERT INTO community_posts (id, author_user_id, post_type, body) VALUES (?, ?, ?, ?)",
+            ("photo-only-post", "test-author", "idea", ""),
+        )
+        print("PASS photo-only community posts are allowed by the schema")
     finally:
         db.close()
 

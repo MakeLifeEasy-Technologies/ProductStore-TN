@@ -9,6 +9,7 @@ AUTH_MODE = "google-and-password"
 AUTH_EMAIL_FROM = "MakeLifeEasy <info@makelifeeasy.co.in>"
 DISABLE_CHECKOUT = "false"
 SIGNUP_USER_LIMIT = "50"
+COMMUNITY_FEATURES_ENABLED = "true"
 
 [[env.production.d1_databases]]
 database_id = "b05d74bc-c371-4050-ae06-dddf4dc03e00"
@@ -23,6 +24,7 @@ bucket_name = "productstoretn-media-production"
 API_BASE_URL = "/api/v1"
 AUTH_MODE = "google-and-password"
 DISABLE_CHECKOUT = "true"
+COMMUNITY_FEATURES_ENABLED = "false"
 
 [[env.preview.d1_databases]]
 binding = "DB"

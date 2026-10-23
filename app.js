@@ -15,6 +15,7 @@ import {
   const PREVIEW_MODE = window.MLE_CONFIG?.APP_MODE === 'preview';
   const GOOGLE_ONLY_AUTH = window.MLE_CONFIG?.AUTH_MODE === 'google-only';
   const DISABLE_CHECKOUT = window.MLE_CONFIG?.DISABLE_CHECKOUT === true;
+  const COMMUNITY_FEATURES_ENABLED = window.MLE_CONFIG?.COMMUNITY_FEATURES_ENABLED === true;
   const THEME_KEY = 'mle-product-store-theme';
   let currentTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   let csrfToken = null;
@@ -65,13 +66,15 @@ import {
     { id:'maker-wallflower', name:'Wallflower Studio', type:'Wall art & stickers', place:'Chennai', initials:'WS', color:'terracotta', note:'Make blank walls feel like yours' },
     { id:'maker-frame', name:'Frame by Frame', type:'Tamil cinema fan art', place:'Chennai', initials:'FF', color:'sage', note:'Original fan-made graphic stickers' },
   ];
-  const seed = { user:null, products:[], following:[], saved:[], cart:[], conversations:[], selectedCategory:'All', search:'', district:'Chennai', roleView:null };
+  const seed = { user:null, products:[], following:[], saved:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', district:'Chennai', roleView:null };
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
   let state = { ...seed, cart:savedCart };
   state.sellerApplication = null;
   if(PREVIEW_MODE)categories=previewCategories;
   let pendingPlanId = null;
+  state.communityBoard='sellers';
+  state.communityDistrict='all';
   // Search and category are temporary discovery controls; don't let a stale
   // filter make products appear missing after the browser is reopened.
   state.search = '';
@@ -169,10 +172,16 @@ import {
   function productCard(product) {
     const maker = getMaker(product.sellerId);
     const media = product.mediaType === 'video' ? `<video src="${escapeHtml(product.image)}" muted playsinline loop autoplay preload="metadata" aria-label="Video of ${escapeHtml(product.name)}"></video><span class="video-indicator">▶</span>` : `<img src="${escapeHtml(product.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80')}" alt="${escapeHtml(product.name)}" loading="lazy">`;
-    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<span>${escapeHtml(maker.name)}</span></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div></article>`;
+    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<span>${escapeHtml(maker.name)}</span></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
   }
   function renderHomeGrid() {
-    const products = filteredProducts();
+    const products = filteredProducts().sort((a,b)=>{
+      const followed=Number(state.following.includes(b.sellerId))-Number(state.following.includes(a.sellerId));
+      if(followed)return followed;
+      const nearby=Number(b.sellerDistrict===state.district)-Number(a.sellerDistrict===state.district);
+      if(nearby)return nearby;
+      return (b.likeCount||0)-(a.likeCount||0);
+    });
     $('#productGrid').innerHTML = products.length ? products.map(productCard).join('') : `<div class="empty-state product-empty"><span>${state.search||state.selectedCategory!=='All'?'⌕':'✳'}</span><h2>${state.search||state.selectedCategory!=='All'?'No matching products yet.':PREVIEW_MODE?'No local finds just yet.':'The local marketplace is getting started.'}</h2><p>${state.search||state.selectedCategory!=='All'?'Try a different search or category.':PREVIEW_MODE?'Try another search or category. The good stuff is still out there.':'Approved seller products will appear here as they are published. Be among the first to bring your shop online.'}</p>${state.search||state.selectedCategory!=='All'?'<button class="button-dark" data-action="clear-filters">Clear filters <span>↗</span></button>':!PREVIEW_MODE?'<button class="button-dark" data-action="auth-seller">Open a seller account <span>↗</span></button>':''}</div>`;
     const hasCatalog=PREVIEW_MODE||state.products.length>0;
     document.body.classList.toggle('catalog-empty',!hasCatalog);
@@ -203,7 +212,7 @@ import {
     $('#makerList').innerHTML = makers.length?makers.map((maker) => `<div class="maker-row">${avatar(maker.name,maker.color,maker.avatarUrl)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div>${PREVIEW_MODE||API_BASE_URL?`<button class="follow-button ${state.following.includes(maker.id)?'following':''}" data-action="follow" data-id="${escapeHtml(maker.id)}">${state.following.includes(maker.id)?'Following':'Follow +'}</button>`:''}</div>`).join(''):'<p class="faint">No local makers are listed yet.</p>';
   }
   function plansMarkup() {
-    return `<div class="eyebrow plain">SELLER PLAN · FREE AT LAUNCH</div><h2 id="modalTitle">Start selling locally.</h2><p>The free plan includes a local storefront and product listings. Paid marketing packages are being prepared and will be published with clear pricing before they become available. Checkout and payment are currently disabled for all users.</p><div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="plan-icon">${plan.icon}</span><span class="plan-label">${plan.label}</span><h3>${plan.name}</h3><span class="plan-range">${plan.range}</span><strong>${plan.fee}</strong><p>${plan.detail}</p><div class="plan-cut">${plan.cut}</div><button data-action="choose-plan" data-id="${plan.id}">${state.user?.role==='seller'?'Your current plan':'Apply to sell'} ↗</button></article>`).join('')}<article class="plan-card"><span class="plan-icon">✳</span><span class="plan-label">COMING SOON</span><h3>Marketing packages</h3><span class="plan-range">More ways to reach local shoppers</span><strong>Pricing to be announced</strong><p>Promotional tools and seller spotlights are being planned. No paid promotion is active yet.</p><div class="plan-cut">No charge until a package is published and selected.</div><button type="button" disabled>Coming soon</button></article></div>`;
+    return `<div class="eyebrow plain">SELLER PLAN · FREE AT LAUNCH</div><h2 id="modalTitle">Start selling locally.</h2><p>The free plan includes a local storefront and product listings. Paid marketing packages are being prepared and will be published with clear pricing before they become available. Buyers pay sellers directly at delivery by cash or UPI; the marketplace does not collect payments online.</p><div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="plan-icon">${plan.icon}</span><span class="plan-label">${plan.label}</span><h3>${plan.name}</h3><span class="plan-range">${plan.range}</span><strong>${plan.fee}</strong><p>${plan.detail}</p><div class="plan-cut">${plan.cut}</div><button data-action="choose-plan" data-id="${plan.id}">${state.user?.role==='seller'?'Your current plan':'Apply to sell'} ↗</button></article>`).join('')}<article class="plan-card"><span class="plan-icon">✳</span><span class="plan-label">COMING SOON</span><h3>Marketing packages</h3><span class="plan-range">More ways to reach local shoppers</span><strong>Pricing to be announced</strong><p>Promotional tools and seller spotlights are being planned. No paid promotion is active yet.</p><div class="plan-cut">No charge until a package is published and selected.</div><button type="button" disabled>Coming soon</button></article></div>`;
   }
   function openDistrictPicker() {
     if(!districts.length){toast('Districts are still loading. Please try again.');return;}
@@ -237,7 +246,7 @@ import {
     if (!state.user) return `<div class="dash-hero"><div class="eyebrow">YOUR PRODUCT STORE PROFILE</div><h1>Your corner of local.</h1><p>Sign in to see your profile, saved finds, and seller tools.</p><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button><button class="text-button" data-action="auth-signup"> Create an account</button></div>`;
     const user=state.user; const isSeller=user.role==='seller'; const myProducts=state.products.filter((product)=>product.sellerId===(user.sellerId||user.id));
     if(!PREVIEW_MODE&&user.role==='rider')return `<div class="profile-header">${profileAvatar(user,'R')}<div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="empty-state"><span>↗</span><h2>Delivery partner tools are not available yet.</h2><p>Routes, applications, and delivery tracking are not connected to this site.</p></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
-    if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1><p>${user.role==='superadmin'?'Superadmin · Platform owner':'Administrator'} · Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review completed seller applications before their products go live.'}</p></div>${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
+    if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1><p>${user.role==='superadmin'?'Superadmin · Platform owner':'Administrator'} · Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review completed seller applications before their products go live.'}</p></div>${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section>${COMMUNITY_FEATURES_ENABLED?'<section class="dashboard-section" id="adminCommunityReports"><p class="faint">Loading community reports…</p></section>':''}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(!PREVIEW_MODE)return `<div class="profile-header">${profileAvatar(user,'Y',isSeller?(user.storeAvatarUrl||user.avatarUrl):user.avatarUrl)}<div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1><p>${escapeHtml(user.role)} · ${escapeHtml(user.location||'Tamil Nadu')} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(user.sellerStatus||'Status unavailable')}</span></div><p class="faint">${user.sellerStatus==='active'?'Your free seller package is active. Product publishing and media uploads are available.':'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.'}</p>${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section>${user.sellerStatus==='pending'?sellerApplicationMarkup(user):''}<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product">${product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" muted playsinline controls preload="metadata" style="width:54px;height:54px;object-fit:cover"></video>`:`<img src="${escapeHtml(product.image)}" alt="">`}<div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller packages</h3><button class="text-link" data-page="plans">View packages ↗</button></div><p class="faint">Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.</p></section>`:'<section class="dashboard-section"><h3>Account</h3><p class="faint">Saved products and following makers are not available yet.</p><button class="text-link" data-action="auth-seller">Apply to sell ↗</button></section>'}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='rider')return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'R').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">DELIVERY PARTNER</div><h1>Your routes are just<br>around the corner.</h1><p>Your delivery area and completed routes at a glance.</p></div><div class="dash-stats"><div class="stat-card"><small>APPLICATION</small><b style="font-size:17px">In progress</b></div><div class="stat-card"><small>AREA</small><b style="font-size:17px">${escapeHtml(user.location||'Tamil Nadu')}</b></div><div class="stat-card"><small>DELIVERIES</small><b>—</b></div></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='admin'||user.role==='superadmin')return PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">PRODUCT STORE · OPERATIONS</div><h1>Good morning, ${escapeHtml(user.name)}.</h1><p>Manage seller applications. Admin roles are granted by a trusted operator, not selected at signup.</p></div><section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`:'';
@@ -250,18 +259,70 @@ import {
     const list=chats.length?chats.map((chat,index)=>{const maker=getMaker(chat.sellerId);const last=chat.messages.at(-1);return `<div class="conversation-item" data-action="open-chat" data-id="${escapeHtml(chat.sellerId)}">${avatar(maker.name,maker.color,maker.avatarUrl)}<div><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(last?.text||'Say hello to this maker')}</small></div></div>`}).join(''):makerList().slice(0,4).map((maker)=>`<div class="conversation-item" data-action="open-chat" data-id="${escapeHtml(maker.id)}">${avatar(maker.name,maker.color,maker.avatarUrl)}<div><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div></div>`).join('');
     $('#view-messages').innerHTML=`<div class="message-layout"><div class="conversation-list"><h2>Your messages</h2>${list}</div><div class="chat-pane"><span>↗</span><b>Good things start with hello.</b><small>Choose a maker to ask about a product, an order, or how it’s made.</small></div></div>`;
   }
+  async function renderFollowing() {
+    const section=$('#view-following');
+    if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>◎</span><h2>Following is not available yet.</h2><p>Followed makers will appear here when that feature is connected.</p></div>';return;}
+    if(!COMMUNITY_FEATURES_ENABLED){
+      const followed=makerList().filter((maker)=>state.following.includes(maker.id));
+      section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">YOUR PEOPLE, YOUR FEED</div><h1>Good things from<br>your <em>local circle.</em></h1><p>Follow makers to keep their new finds close.</p></div><span style="font:48px var(--serif);color:#9aa78e">◎</span></div>${followed.length?`<div class="section-heading"><div><div class="eyebrow plain">FRESH FROM YOUR CIRCLE</div><h2>Made by <em>your people.</em></h2></div></div><div class="product-grid">${state.products.filter((product)=>state.following.includes(product.sellerId)).map(productCard).join('')||'<p class="faint">Your makers’ next finds will show up here.</p>'}</div>`:`<div class="empty-state"><span>◎</span><h2>Find your people.</h2><p>Follow the local makers you love. Their newest products will find their way here.</p><button class="button-dark" data-page="home">Meet some makers <span>↗</span></button></div><div style="height:22px"></div><div class="maker-list">${makerList().map((maker)=>`<div class="maker-row">${avatar(maker.name,maker.color,maker.avatarUrl)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div><button class="follow-button" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow +</button></div>`).join('')}</div>`}`;
+      return;
+    }
+    if(!state.user){section.innerHTML='<div class="empty-state"><span>◎</span><h2>Meet the people making things happen.</h2><p>Sign in to explore district and Tamil Nadu leaderboards, and follow local sellers and idea-making shoppers.</p><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button></div>';return;}
+    section.innerHTML='<div class="empty-state"><span>◎</span><h2>Loading people and leaderboards…</h2></div>';
+    const people=await loadPeopleLeaderboards();
+    if(!people){section.innerHTML='<div class="empty-state"><span>◎</span><h2>Leaderboards could not be loaded.</h2><p>Please try again in a moment.</p><button class="button-dark" data-page="following">Try again</button></div>';return;}
+    const followedProducts=state.products.filter((product)=>state.following.includes(product.sellerId));
+    section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">YOUR PEOPLE, YOUR FEED</div><h1>People & <em>leaderboards.</em></h1><p>Discover high-engagement sellers and shoppers in your district and across Tamil Nadu.</p></div><span style="font:48px var(--serif);color:#9aa78e">◎</span></div><section class="people-discovery"><div class="section-heading"><div><div class="eyebrow plain">RANKED BY RECENT COMMUNITY ACTIVITY</div><h2>Find people to <em>follow.</em></h2></div></div>${peopleScopesMarkup(people,'following')}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Fresh from sellers you follow</h3><button class="text-link" data-page="messages">Messages ↗</button></div>${followedProducts.length?`<div class="product-grid">${followedProducts.map(productCard).join('')}</div>`:'<p class="faint">Follow a seller to see their products here and message them from your inbox.</p>'}</section>`;
+  }
+  async function loadPeopleLeaderboards() {
+    if(!COMMUNITY_FEATURES_ENABLED||!API_BASE_URL||!state.user)return null;
+    const district=[state.user.location,state.district].find((value)=>districts.includes(value))||null;
+    const [regional,statewide]=await Promise.all([
+      district?apiRequest(`/community/leaderboards?district=${encodeURIComponent(district)}`,{}, {silent:true}):Promise.resolve(null),
+      apiRequest('/community/leaderboards?district=all',{}, {silent:true}),
+    ]);
+    if(!statewide||(district&&!regional))return null;
+    return {district,regional,statewide};
+  }
+  function peopleSuggestionList(items,type,context) {
+    const candidates=(items||[]).filter((item)=>Number(item.monthly_score||0)>0&&
+      (type==='sellers'?item.owner_user_id!==state.user?.id:item.id!==state.user?.id)).slice(0,context==='messages'?4:10);
+    if(!candidates.length)return '<p class="faint">The first high-engagement profiles will appear here as the community grows.</p>';
+    return `<div class="people-suggestion-list">${candidates.map((item)=>{
+      const score=Number(item.monthly_score||0);
+      if(type==='sellers'){
+        const followed=state.following.includes(item.id);
+        const action=context==='messages'&&followed
+          ?`<button class="follow-button" data-action="start-encrypted-chat" data-id="${escapeHtml(item.id)}">Message ↗</button>`
+          :`<button class="follow-button ${followed?'following':''}" data-action="follow" data-id="${escapeHtml(item.id)}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button>`;
+        return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'S').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b>${escapeHtml(item.display_name)}</b><small>${escapeHtml(item.district||'Tamil Nadu')} · ${score} seller engagement points</small></span>${action}</article>`;
+      }
+      const followed=Boolean(item.viewer_follows);
+      return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'P').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b>${escapeHtml(item.display_name)}</b><small>${escapeHtml(item.district||'Tamil Nadu')} · ${score} idea engagement points</small></span><button class="follow-button ${followed?'following':''}" data-action="follow-shopper" data-id="${escapeHtml(item.id)}" data-following="${followed}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button></article>`;
+    }).join('')}</div>`;
+  }
+  function peopleScopesMarkup(scopes,context) {
+    const regions=[];
+    if(scopes.district&&scopes.regional)regions.push({label:scopes.district,board:scopes.regional});
+    regions.push({label:'Tamil Nadu',board:scopes.statewide});
+    return regions.map(({label,board})=>`<section class="people-scope"><div class="people-scope-heading"><span>${escapeHtml(label)}</span><small>TOP 30-DAY ENGAGEMENT</small></div><div class="people-scope-grid"><div><h4>Local sellers</h4>${peopleSuggestionList(board.sellers,'sellers',context)}</div><div><h4>Idea-making shoppers</h4>${peopleSuggestionList(board.shoppers,'shoppers',context)}</div></div></section>`).join('');
+  }
   async function renderServerMessages() {
     const target=$('#view-messages');
     if(!state.user){target.innerHTML='<div class="empty-state"><span>↗</span><h2>Sign in to message a maker.</h2><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button></div>';return;}
     target.innerHTML='<div class="empty-state"><span>↗</span><h2>Loading your encrypted messages…</h2></div>';
-    const result=await apiRequest('/conversations',{}, {silent:true});
-    if(!result)return;
+    const [result,people]=await Promise.all([
+      apiRequest('/conversations',{}, {silent:true}),
+      loadPeopleLeaderboards(),
+    ]);
+    if(!result){target.innerHTML='<div class="empty-state"><span>↗</span><h2>Your messages could not be loaded.</h2><button class="button-dark" data-page="messages">Try again</button></div>';return;}
     const conversations=result.items||[];
     const keyState=chatIdentity?'This device is unlocked for encrypted chat.':'Set up or unlock your encrypted chat key on this device.';
     const items=conversations.map((conversation)=>`<button class="conversation-item" data-action="open-encrypted-chat" data-id="${escapeHtml(conversation.id)}" style="width:100%;text-align:left;border:0;cursor:pointer">${avatar(conversation.peer_name)}<span><b>${escapeHtml(conversation.peer_name)}</b><small>Encrypted conversation</small></span></button>`).join('');
-    const makers=[...new Map(state.products.map((product)=>[product.sellerId,{id:product.sellerId,name:product.seller}])).values()];
-    const startItems=makers.map((maker)=>`<button class="conversation-item" data-action="start-encrypted-chat" data-id="${escapeHtml(maker.id)}" style="width:100%;text-align:left;border:0;cursor:pointer">${avatar(maker.name)}<span><b>${escapeHtml(maker.name)}</b><small>Start an encrypted conversation</small></span></button>`).join('');
-    target.innerHTML=`<div class="message-layout"><div class="conversation-list"><h2>Your messages</h2><button class="text-button" data-action="chat-key-setup">${chatIdentity?'Chat key unlocked':'Set up / unlock chat key'}</button><small class="faint">${escapeHtml(keyState)}</small>${items||'<p class="faint">No conversations yet.</p>'}<h3>Message a maker</h3>${startItems||'<p class="faint">No makers are listed yet.</p>'}</div><div class="chat-pane"><span>↗</span><b>Private messages, encrypted on your device.</b><small>The service stores encrypted message text and public chat keys. Keep your recovery phrase safe; MakeLifeEasy cannot restore it.</small></div></div>`;
+    const makers=people?.statewide?.sellers.filter((seller)=>state.following.includes(seller.id)).map((seller)=>({id:seller.id,name:seller.display_name}))
+      ||[...new Map(state.products.filter((product)=>state.following.includes(product.sellerId)).map((product)=>[product.sellerId,{id:product.sellerId,name:product.seller}])).values()];
+    const startItems=makers.map((maker)=>`<button class="conversation-item" data-action="start-encrypted-chat" data-id="${escapeHtml(maker.id)}" style="width:100%;text-align:left;border:0;cursor:pointer">${avatar(maker.name)}<span><b>${escapeHtml(maker.name)}</b><small>Message seller</small></span></button>`).join('');
+    target.innerHTML=`<div class="message-layout"><div class="conversation-list"><h2>Your messages</h2><button class="text-button" data-action="chat-key-setup">${chatIdentity?'Chat key unlocked':'Set up / unlock chat key'}</button><small class="faint">${escapeHtml(keyState)}</small>${items||'<p class="faint">No conversations yet.</p>'}<h3>Followed sellers</h3>${startItems||'<p class="faint">Follow a seller to start a chat.</p>'}</div><div class="chat-pane"><span>↗</span><b>Private messages, encrypted on your device.</b><small>The service stores encrypted message text and public chat keys. Keep your recovery phrase safe; MakeLifeEasy cannot restore it.</small></div></div>${people?`<section class="people-discovery"><div class="section-heading"><div><div class="eyebrow plain">GROW YOUR LOCAL CIRCLE</div><h2>People to <em>follow.</em></h2></div><button class="text-link" data-page="following">Leaderboards ↗</button></div>${peopleScopesMarkup(people,'messages')}</section>`:''}`;
   }
   function chatKeyModal() {
     showModal(`<div class="modal-kicker">PRIVATE CHAT KEY</div><h2 id="modalTitle">${chatIdentity?'Your chat key is unlocked.':'Set up or unlock your chat key.'}</h2><p>Use a unique recovery phrase of at least 16 characters. It is used on this device to encrypt your private-key backup. MakeLifeEasy cannot recover it.</p><form class="modal-form" id="chatKeyForm"><div class="field"><label for="chatRecoveryPhrase">Recovery phrase</label><input id="chatRecoveryPhrase" name="phrase" type="password" autocomplete="new-password" minlength="16" maxlength="256" required></div><div class="field"><label for="chatRecoveryConfirm">Confirm phrase</label><input id="chatRecoveryConfirm" name="confirm" type="password" autocomplete="new-password" minlength="16" maxlength="256" required></div><button class="button-dark form-button">${chatIdentity?'Unlock on this device':'Create encrypted chat key'} <span>↗</span></button></form><p class="faint">Losing this phrase means losing access to chat history on this device. Save it somewhere private.</p>`);
@@ -305,12 +366,80 @@ import {
     const conversation=await apiRequest('/conversations',{method:'POST',body:JSON.stringify({seller_id:sellerId})});
     if(conversation)await openEncryptedConversation(conversation);
   }
+  async function renderCommunity() {
+    const section=$('#view-ideas');
+    if(!COMMUNITY_FEATURES_ENABLED){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Ideas are getting ready.</h2><p>The community space will open after its pilot setup is complete.</p></div>';return;}
+    if(!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Ideas from Tamil Nadu</h2><p>Community posts will appear when the marketplace is connected.</p></div>';return;}
+    if(!state.user){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Ideas grow together.</h2><p>Sign in to share a product idea, discover local makers, and join the Tamil Nadu community.</p><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button></div>';return;}
+    const scope=state.communityDistrict||'all';
+    const [feed,boards]=await Promise.all([
+      apiRequest(`/community/feed?district=${encodeURIComponent(scope)}`,{}, {silent:true}),
+      apiRequest(`/community/leaderboards?district=${encodeURIComponent(scope)}`,{}, {silent:true}),
+    ]);
+    if(!feed||!boards){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Community is getting ready.</h2><p>Please try again in a moment.</p><button class="button-dark" data-action="refresh-community">Try again</button></div>';return;}
+    const board=state.communityBoard==='innovators'?'innovators':'sellers';
+    const rising=board==='innovators'?boards.rising_innovators:boards.rising_sellers;
+    const leaders=boards[board]||[];
+    const leaderRows=(items,metric)=>items.length?items.slice(0,10).map((item,index)=>`<li><span class="leader-rank">${index+1}</span><span class="leader-name">${escapeHtml(item.display_name)}</span><small>${escapeHtml(item.district||'Tamil Nadu')}</small><b>${Number(item[metric]||0)}${board==='sellers'?`<small> · ${Number(item.lifetime_score||0)} total</small>`:''}</b></li>`).join(''):'<li class="leader-empty">Your community’s first entries belong here.</li>';
+    const posts=(feed.items||[]).map((post)=>`<article class="idea-card">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b>${escapeHtml(post.author_name)}</b><small>${escapeHtml(post.district||'Tamil Nadu')} · ${new Date(post.created_at).toLocaleDateString()}</small></div><span class="idea-kind">${escapeHtml(post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${post.attachment_media_url?`<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(post.author_name)}" loading="lazy">`:''}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View related product')} ↗</button>`:''}<footer><button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_liked}" aria-pressed="${post.viewer_liked}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_reposted}" aria-pressed="${post.viewer_reposted}">↻ <span>${Number(post.repost_count||0)}</span></button>${post.author_id!==state.user.id?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">Report</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">Block</button>`:''}</footer></article>`).join('');
+    const productOptions=state.products.map((product)=>`<option value="${escapeHtml(product.id)}">${escapeHtml(product.name)}</option>`).join('');
+    const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${scope===district?'selected':''}>${escapeHtml(district)}</option>`).join('');
+    section.innerHTML=`
+      <div class="community-head">
+        <div><span class="community-kicker">TAMIL NADU · TOGETHER</span><h1>Ideas in motion.</h1><p>Share what you’re making, improving, or hoping to find.</p></div>
+        <span class="community-mark" aria-hidden="true">✳</span>
+      </div>
+      <div class="community-layout">
+        <div class="community-main">
+          <form class="idea-composer" id="communityPostForm">
+            <label class="visually-hidden" for="communityPostText">Share an idea or product suggestion</label>
+            <textarea id="communityPostText" name="body" maxlength="1200" placeholder="What would you love to see made?"></textarea>
+            <div class="idea-compose-tools">
+              <label><span class="visually-hidden">Post type</span><select name="post_type"><option value="idea">Idea</option><option value="product_suggestion">Product suggestion</option><option value="update">Maker update</option></select></label>
+              <label><span class="visually-hidden">Related product</span><select name="product_id"><option value="">No linked product</option>${productOptions}</select></label>
+              <label class="idea-photo-picker"><span>Photo</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Attach a photo"></label>
+              <button class="button-dark" type="submit">Share <span>↗</span></button>
+            </div>
+          </form>
+          <div class="community-filters">
+            <label for="communityDistrict">Show ideas</label>
+            <select id="communityDistrict"><option value="all" ${scope==='all'?'selected':''}>Across Tamil Nadu</option>${districtOptions}</select>
+            <button class="text-link" data-page="following">People & leaderboards ↗</button>
+            <button class="text-button" data-action="manage-blocks">Blocked accounts</button>
+          </div>
+          <div class="idea-feed">${posts||'<div class="empty-state"><span>✳</span><h2>Start the conversation.</h2><p>Share the first idea with your local community.</p></div>'}</div>
+        </div>
+        <aside class="community-side">
+          <div class="leaderboard-card">
+            <div class="leaderboard-title"><span>✳</span><h2>Community board</h2></div>
+            <div class="leaderboard-tabs"><button data-action="community-board" data-board="sellers" aria-pressed="${board==='sellers'}">Makers</button><button data-action="community-board" data-board="innovators" aria-pressed="${board==='innovators'}">Ideas</button></div>
+            <p class="leaderboard-period">${escapeHtml(scope==='all'?'Tamil Nadu':scope)} · last 30 days</p>
+            <ol>${leaderRows(leaders,'monthly_score')}</ol><h3>Rising</h3><ol>${leaderRows(rising,'monthly_score')}</ol>
+            <small>Engagement reflects activity, not product quality or seller reliability.</small>
+          </div>
+        </aside>
+      </div>`;
+  }
   async function renderAdminSellers() {
     const target=$('#adminSellerList');
     if(!target)return;
     const sellers=await apiRequest('/admin/sellers');
     if(!sellers)return;
     target.innerHTML=sellers.length?sellers.map((seller)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(seller.display_name)}</h3><span>${escapeHtml(seller.seller_type)} · ${escapeHtml(seller.location||'Tamil Nadu')}</span></div><p>${escapeHtml(seller.owner_name)} · ${escapeHtml(seller.email)} · ${escapeHtml(seller.contact_phone)}</p><p><b>Business address:</b> ${escapeHtml(seller.business_address)}</p><p><b>Product categories:</b> ${escapeHtml((seller.product_categories||[]).map((code)=>categories.find((category)=>category.code===code)?.name||code).join(', '))}</p><p class="faint">${escapeHtml(seller.business_description||'No business description provided.')}</p><p class="faint">Seller policy acknowledged ${escapeHtml(seller.policy_accepted_at)}</p><button class="button-dark" data-action="approve-seller" data-id="${escapeHtml(seller.id)}">Approve seller <span>↗</span></button> <button class="text-button" data-action="reject-seller" data-id="${escapeHtml(seller.id)}">Reject</button></article>`).join(''):'<div class="empty-state"><span>✓</span><h2>No completed applications awaiting review.</h2><p>Submitted seller applications will appear here.</p></div>';
+  }
+  async function renderAdminCommunityReports() {
+    const target=$('#adminCommunityReports');
+    if(!target||!COMMUNITY_FEATURES_ENABLED)return;
+    const response=await apiRequest('/admin/community/reports');
+    if(!response)return;
+    const reports=response.items||[];
+    target.innerHTML=`<div class="dashboard-section-head"><h3>Community reports</h3><span>${reports.length} open</span></div>${reports.length?reports.map((report)=>`<article class="community-report"><p><b>${escapeHtml(report.reason)}</b> · ${escapeHtml(report.reporter_name)} reported ${escapeHtml(report.author_name)}</p><blockquote>${escapeHtml(report.body)}</blockquote>${report.details?`<p>${escapeHtml(report.details)}</p>`:''}<button class="button-dark" data-action="moderate-community-hide" data-id="${escapeHtml(report.post_id)}" data-report="${escapeHtml(report.id)}">Hide post</button> <button class="text-button" data-action="moderate-community-dismiss" data-id="${escapeHtml(report.post_id)}" data-report="${escapeHtml(report.id)}">Dismiss report</button></article>`).join(''):'<p class="faint">No community posts are awaiting review.</p>'}`;
+  }
+  async function manageBlockedAccounts() {
+    const result=await apiRequest('/users/me/blocks');
+    if(!result)return;
+    const items=result.items||[];
+    showModal(`<div class="modal-kicker">COMMUNITY</div><h2 id="modalTitle">Blocked accounts</h2>${items.length?items.map((user)=>`<div class="blocked-account"><span>${escapeHtml(user.display_name)}</span><button class="text-button" data-action="unblock-user" data-id="${escapeHtml(user.id)}">Unblock</button></div>`).join(''):'<p class="faint">You have not blocked any accounts.</p>'}`);
   }
   async function renderAdminUsers(query) {
     const target=$('#adminUserResults');
@@ -321,19 +450,16 @@ import {
     target.innerHTML=users.length?users.map((user)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(user.display_name)}</h3><span>${user.is_superadmin?'Superadmin':user.is_admin?'Admin':'No admin access'}</span></div><p>${escapeHtml(user.email)}</p>${user.is_superadmin?'<p class="faint">Superadmin access is managed separately.</p>':`<button class="${user.is_admin?'text-button':'button-dark'}" data-action="${user.is_admin?'revoke-admin':'grant-admin'}" data-id="${escapeHtml(user.id)}">${user.is_admin?'Remove admin access':'Grant admin access'}</button>`}</article>`).join(''):'<div class="empty-state"><h2>No verified accounts found.</h2><p>Employees must create an account and verify their email before admin access can be granted.</p></div>';
   }
   function renderPage(page) {
-    const titles={home:'Discover',following:'Following',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
+    const titles={home:'Discover',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
     $$('.page-view').forEach((section)=>section.classList.add('hidden'));
     const section=$(`#view-${page}`); if(section)section.classList.remove('hidden');
     $('#crumbLabel').textContent=titles[page]||'Discover';
     $$('.nav-link').forEach((link)=>link.classList.toggle('active',link.dataset.page===page));
     $$('.mobile-nav button').forEach((link)=>link.classList.toggle('selected',link.dataset.page===page));
-    if(page==='following'){
-      if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>◎</span><h2>Following is not available yet.</h2><p>Followed makers will appear here when that feature is connected.</p></div>';return;}
-      const followed=makerList().filter((maker)=>state.following.includes(maker.id));
-      section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">YOUR PEOPLE, YOUR FEED</div><h1>Good things from<br>your <em>local circle.</em></h1><p>Follow makers to keep their new finds close.</p></div><span style="font:48px var(--serif);color:#9aa78e">◎</span></div>${followed.length?`<div class="section-heading"><div><div class="eyebrow plain">FRESH FROM YOUR CIRCLE</div><h2>Made by <em>your people.</em></h2></div></div><div class="product-grid">${state.products.filter((product)=>state.following.includes(product.sellerId)).map(productCard).join('')||'<p class="faint">Your makers’ next finds will show up here.</p>'}</div>`:`<div class="empty-state"><span>◎</span><h2>Find your people.</h2><p>Follow the local makers you love. Their newest products will find their way here.</p><button class="button-dark" data-page="home">Meet some makers <span>↗</span></button></div><div style="height:22px"></div><div class="maker-list">${makerList().map((maker)=>`<div class="maker-row">${avatar(maker.name,maker.color,maker.avatarUrl)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div><button class="follow-button" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow +</button></div>`).join('')}</div>`}`;
-    }
+    if(page==='following')renderFollowing();
+    if(page==='ideas')renderCommunity();
     if(page==='messages')renderMessages();
-    if(page==='profile'){section.innerHTML=profilePage();if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL)renderAdminSellers();if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'){section.innerHTML=profilePage();if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
     if(page==='saved'){
       if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>♡</span><h2>Saved picks are not available yet.</h2><p>Saved products will appear here when that feature is connected.</p></div>';return;}
       const saved=state.products.filter((product)=>state.saved.includes(product.id));
@@ -466,7 +592,7 @@ import {
   }
   function adaptApiProduct(item) {
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
-    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,seller:item.seller.display_name,sellerAvatarUrl:item.seller.avatar_url||null,name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likes:0};
+    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likeCount:Number(item.like_count||0),liked:false};
   }
   async function processAccountLink() {
     if(!API_BASE_URL)return;
@@ -498,6 +624,7 @@ import {
     if(!catalog){showServiceNotice('Marketplace services are temporarily unavailable.');return;}
     if(!Array.isArray(catalog.items)){showServiceNotice('The product catalog is temporarily unavailable.');return;}
     state.products=catalog.items.map(adaptApiProduct);
+    state.products.forEach((product)=>{product.liked=state.likedProducts.includes(product.id);});
     state.cart=state.cart.filter((id)=>state.products.some((product)=>product.id===id));persist();$('#cartCount').textContent=state.cart.length;
     renderHomeGrid();
     $('#previewBanner')?.remove();
@@ -512,6 +639,8 @@ import {
     const preferences=await apiRequest('/users/me/preferences',{}, {silent:true});
     state.saved=preferences?.saved_product_ids||[];
     state.following=preferences?.followed_seller_ids||[];
+    state.likedProducts=preferences?.liked_product_ids||[];
+    state.products.forEach((product)=>{product.liked=state.likedProducts.includes(product.id);});
   }
   async function loadSellerApplication() {
     if(state.user?.role!=='seller'){state.sellerApplication=null;return;}
@@ -539,7 +668,7 @@ import {
   }
   async function logout() {
     if(API_BASE_URL){const result=await apiRequest('/auth/logout',{method:'POST',body:'{}'});if(result===null)return;}
-    csrfToken=null;chatIdentity=null;state.user=null;state.saved=[];state.following=[];persist();syncUser();renderPage('profile');toast('You’re signed out.');
+    csrfToken=null;chatIdentity=null;state.user=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();renderPage('profile');toast('You’re signed out.');
   }
   function syncLocation() {
     const label=`${state.district}, Tamil Nadu`;
@@ -547,11 +676,32 @@ import {
     $('#locationSwitch').setAttribute('aria-label',`Shopping in ${label}. Choose another district.`);
   }
   async function toggleFollow(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Following is not available yet.');return;}if(!state.user){authModal('login');return;}const adding=!state.following.includes(id);if(API_BASE_URL){const result=await apiRequest(`/users/me/following/${encodeURIComponent(id)}`,{method:adding?'PUT':'DELETE',body:'{}'});if(!result)return;}state.following=adding?[...state.following,id]:state.following.filter((item)=>item!==id);persist();renderHomeGrid();renderPage(document.querySelector('.page-view:not(.hidden)')?.id.replace('view-','')||'home');toast(adding?'You’re following this maker.':'Removed from your following list.'); }
+  async function toggleCommunityUserFollow(id,following) {
+    if(!state.user){authModal('login');return;}
+    const result=await apiRequest(`/community/users/${encodeURIComponent(id)}/follow`,{method:following?'DELETE':'POST',body:'{}'});
+    if(!result)return;
+    toast(following?'Removed from your following list.':'You’re following this idea maker.');
+    renderPage(document.querySelector('.page-view:not(.hidden)')?.id.replace('view-','')||'following');
+  }
   async function toggleSaved(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Saved picks are not available yet.');return;}if(!state.user){authModal('login');return;}const adding=!state.saved.includes(id);if(API_BASE_URL){const result=await apiRequest(`/users/me/saved/${encodeURIComponent(id)}`,{method:adding?'PUT':'DELETE',body:'{}'});if(!result)return;}state.saved=adding?[...state.saved,id]:state.saved.filter((item)=>item!==id);persist();renderHomeGrid();toast(adding?'Saved for later.':'Removed from saved picks.'); }
+  async function toggleProductLike(id) {
+    if(!state.user){authModal('login');return;}
+    if(!state.user.emailVerified){toast('Verify your account before liking products.');return;}
+    const product=state.products.find((item)=>item.id===id);if(!product)return;
+    const adding=!product.liked;
+    const result=await apiRequest(`/products/${encodeURIComponent(id)}/like`,{method:adding?'POST':'DELETE',body:'{}'});
+    if(!result)return;
+    product.liked=adding;product.likeCount=Math.max(0,(product.likeCount||0)+(adding?1:-1));
+    state.likedProducts=adding?[...state.likedProducts,id]:state.likedProducts.filter((item)=>item!==id);
+    renderHomeGrid();if(!$('#modalBackdrop').classList.contains('hidden'))productDetails(id);
+  }
   function productDetails(id) {
     const product=state.products.find((item)=>item.id===id);if(!product)return;const maker=getMaker(product.sellerId);
     const media=product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" controls playsinline style="width:100%;height:215px;object-fit:cover;border-radius:5px"></video>`:`<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" style="width:100%;height:215px;object-fit:cover;border-radius:5px">`;
-    showModal(`<div class="modal-kicker">${escapeHtml(maker.place||'TAMIL NADU')} · LOCAL MAKER</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><p>From <b>${escapeHtml(maker.name)}</b> · ${escapeHtml(product.category||'Made close to home')}</p>${media}<div style="display:flex;align-items:center;justify-content:space-between;margin:13px 0"><span class="price" style="font-size:16px">${money(product.price)} <span class="unit">/ ${escapeHtml(product.unit||'1 piece')}</span></span></div><p>${escapeHtml(product.description||maker.note||'Thoughtfully made by a local seller in Tamil Nadu.')}</p>${PREVIEW_MODE||API_BASE_URL?`<div style="display:flex;gap:9px"><button class="button-dark" style="flex:1" data-action="add-cart" data-id="${escapeHtml(id)}" ${product.availableQuantity===0?'disabled':''}>${product.availableQuantity===0?'Out of stock':'Add to bag'} <span>＋</span></button><button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">Message maker ↗</button></div>`:'<p class="faint">Ordering and seller messaging are not available yet. Payments are not accepted through this site.</p>'}`);
+    const sellerInteraction=state.following.includes(maker.id)
+      ?`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">Message seller ↗</button>`
+      :`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow seller to chat</button>`;
+    showModal(`<div class="modal-kicker">${escapeHtml(maker.place||'TAMIL NADU')} · LOCAL MAKER</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><p>From <b>${escapeHtml(maker.name)}</b> · ${escapeHtml(product.category||'Made close to home')}</p>${media}<div style="display:flex;align-items:center;justify-content:space-between;margin:13px 0"><span class="price" style="font-size:16px">${money(product.price)} <span class="unit">/ ${escapeHtml(product.unit||'1 piece')}</span></span>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}">${product.liked?'♥':'♡'} ${product.likeCount||0}</button>`:''}</div><p>${escapeHtml(product.description||maker.note||'Thoughtfully made by a local seller in Tamil Nadu.')}</p>${PREVIEW_MODE||API_BASE_URL?`<div style="display:flex;gap:9px"><button class="button-dark" style="flex:1" data-action="add-cart" data-id="${escapeHtml(id)}" ${product.availableQuantity===0?'disabled':''}>${product.availableQuantity===0?'Out of stock':'Add to bag'} <span>＋</span></button>${API_BASE_URL?sellerInteraction:''}</div>`:'<p class="faint">Ordering and seller messaging are not available yet. Payments are not accepted through this site.</p>'}`);
   }
   function addCart(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Marketplace services are not configured.');return;}const item=state.products.find((product)=>product.id===id);if(!item)return;state.cart.push(id);persist();$('#cartCount').textContent=state.cart.length;closeModal();toast(`${item.name} added to your bag.`); }
   function openCart() {
@@ -645,6 +795,34 @@ import {
       return;
     }
     if(action==='chat-key-setup'){chatKeyModal();return;}
+    if(action==='refresh-community'){renderCommunity();return;}
+    if(action==='community-board'){state.communityBoard=button.dataset.board==='innovators'?'innovators':'sellers';renderCommunity();return;}
+    if(action==='manage-blocks'){manageBlockedAccounts();return;}
+    if(action==='unblock-user'){
+      const result=await apiRequest(`/users/${encodeURIComponent(id)}/block`,{method:'DELETE',body:'{}'});
+      if(result){toast('Account unblocked.');manageBlockedAccounts();renderCommunity();}
+      return;
+    }
+    if(action==='community-like'||action==='community-repost'){
+      const verb=action==='community-like'?'like':'repost';
+      const result=await apiRequest(`/community/posts/${encodeURIComponent(id)}/${verb}`,{method:button.dataset.active==='true'?'DELETE':'POST',body:'{}'});
+      if(result)renderCommunity();return;
+    }
+    if(action==='report-post'){
+      showModal(`<div class="modal-kicker">COMMUNITY</div><h2 id="modalTitle">Report this post</h2><form class="modal-form" id="communityReportForm" data-id="${escapeHtml(id)}"><div class="field"><label for="reportReason">Reason</label><select id="reportReason" name="reason" required><option value="spam">Spam</option><option value="harassment">Harassment</option><option value="misleading">Misleading</option><option value="unsafe">Unsafe</option><option value="other">Other</option></select></div><div class="field"><label for="reportDetails">Anything else? (optional)</label><textarea id="reportDetails" name="details" maxlength="500"></textarea></div><button class="button-dark form-button">Send report <span>↗</span></button></form>`);
+      return;
+    }
+    if(action==='block-user'){
+      if(!window.confirm('Block this account? Their posts will no longer appear in your community feed.'))return;
+      const result=await apiRequest(`/users/${encodeURIComponent(id)}/block`,{method:'POST',body:'{}'});
+      if(result){toast('Account blocked.');renderCommunity();}return;
+    }
+    if(action==='product-like'){toggleProductLike(id);return;}
+    if(action==='follow-shopper'){toggleCommunityUserFollow(id,button.dataset.following==='true');return;}
+    if(action==='moderate-community-hide'||action==='moderate-community-dismiss'){
+      const result=await apiRequest(`/admin/community/posts/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({decision:action==='moderate-community-hide'?'hide':'dismiss',report_id:button.dataset.report})});
+      if(result){toast(action==='moderate-community-hide'?'Post hidden and report reviewed.':'Report dismissed.');renderAdminCommunityReports();}return;
+    }
     if(action==='open-encrypted-chat'){apiRequest('/conversations',{}, {silent:true}).then((result)=>{const conversation=result?.items?.find((item)=>item.id===id);if(conversation)openEncryptedConversation(conversation);});return;}
     if(action==='start-encrypted-chat'){startEncryptedConversation(id);return;}
     if(action==='remove-cart-item'){const index=state.cart.indexOf(id);if(index>=0)state.cart.splice(index,1);persist();$('#cartCount').textContent=state.cart.length;openCart();return;}
@@ -666,6 +844,9 @@ import {
     else if(action==='close-modal')closeModal();
   }
   document.addEventListener('click',handleClick);
+  document.addEventListener('change',(event)=>{
+    if(event.target.id==='communityDistrict'){state.communityDistrict=event.target.value;renderCommunity();}
+  });
   document.addEventListener('click',(event)=>{const card=event.target.closest('.product-card');if(card&&!event.target.closest('button'))productDetails(card.dataset.product);});
   document.addEventListener('click',(event)=>{const role=event.target.closest('.role-option');if(role)updateSignupRole(role.dataset.role);});
   document.addEventListener('submit',async (event)=>{
@@ -694,6 +875,31 @@ import {
     else if(form.id==='adminUserSearchForm'){
       const query=String(new FormData(form).get('query')||'').trim();
       await renderAdminUsers(query);
+    }
+    else if(form.id==='communityReportForm'){
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest(`/community/posts/${encodeURIComponent(form.dataset.id)}/report`,{method:'POST',body:JSON.stringify(values)});
+      if(result){closeModal();toast('Thanks. The post was sent for review.');renderCommunity();}
+    }
+    else if(form.id==='communityPostForm'){
+      if(!state.user?.emailVerified){toast('Verify your account before posting.');return;}
+      const formData=new FormData(form);
+      const photo=formData.get('file');
+      let attachment_media_id='';
+      if(photo instanceof File&&photo.size){
+        const photoForm=new FormData();photoForm.append('file',photo);
+        const uploaded=await apiRequest('/community/media',{method:'POST',body:photoForm});
+        if(!uploaded)return;
+        attachment_media_id=uploaded.id;
+      }
+      const result=await apiRequest('/community/posts',{method:'POST',body:JSON.stringify({
+        body:String(formData.get('body')||''),
+        post_type:formData.get('post_type'),
+        product_id:formData.get('product_id'),
+        attachment_media_id,
+      })});
+      if(result){toast('Your idea is live.');renderCommunity();}
+      else if(attachment_media_id)await apiRequest(`/community/media/${encodeURIComponent(attachment_media_id)}`,{method:'DELETE',body:'{}'},{silent:true});
     }
     else if(form.id==='emailOtpRequestForm'){
       const values=Object.fromEntries(new FormData(form));
@@ -790,12 +996,15 @@ import {
   $$('.nav-link,[data-page]').forEach((button)=>button.addEventListener('click',()=>{if(button.dataset.page)renderPage(button.dataset.page);}));
   if(!PREVIEW_MODE){
     document.querySelector('.plans-preview')?.remove();
-    for(const page of ['following','messages','saved','plans','careers']){
+    for(const page of ['saved','plans','careers']){
+      $$(`[data-page="${page}"]`).forEach((link)=>link.remove());
+    }
+    if(!COMMUNITY_FEATURES_ENABLED)for(const page of ['following','messages']){
       $$(`[data-page="${page}"]`).forEach((link)=>link.remove());
     }
     $('.side-rule')?.remove();
     $('.side-section-head')?.remove();
-    $('#topMessages').classList.add('hidden');
+    if(!COMMUNITY_FEATURES_ENABLED)$('#topMessages').classList.add('hidden');
     $('#cartButton').classList.add('hidden');
   }
   $('#searchInput').addEventListener('input',(event)=>{state.search=event.target.value;renderHomeGrid();});

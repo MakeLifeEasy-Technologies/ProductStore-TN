@@ -2,6 +2,9 @@
 
 ## Implemented in this workspace
 
+- The community pilot is enabled in production after migration `0014_tamil_nadu_community.sql` was applied. It includes signed-in district/Tamil Nadu ideas feeds, photo attachments, likes/reposts, reporting/blocking and unblock controls, an administrator report queue, verified-account product likes, seller/innovator engagement leaderboards, and a People & boards page with district and statewide seller/shopper recommendations. Shopper-to-shopper follows are separate from seller follows. Engagement points describe activity, not product quality or trustworthiness.
+- Seller chat creation is restricted to signed-in buyers who follow the approved seller; the API also rechecks the follow relationship for buyer conversation reads and messages. Messages display followed sellers and score-ranked seller/shopper suggestions. Existing sellers can reply. Chat remains subject to the documented pilot protocol limitations.
+
 - Public product and category catalog backed by Cloudflare D1.
 - Google sign-in, user profiles, structured seller applications, seller approval, and product publishing.
 - Seller applications collect business name/type, contact phone, address, district, product categories, business description, and policy acknowledgement. PAN, GSTIN, bank details, and identity documents are not collected.
@@ -45,6 +48,13 @@ This is a pilot implementation, not a complete production marketplace. The order
 
 ## Deployment boundary
 
+### Current production pilot status (2026-10-23)
+
+- Production deployment `9817f09` is active on the `production` branch. The live runtime reports `COMMUNITY_FEATURES_ENABLED=true` and `DISABLE_CHECKOUT=false`.
+- Migration `0014_tamil_nadu_community.sql` is applied. Live health and product-catalog endpoints return HTTP 200; the catalog currently has no published products.
+- People & boards and Messages are visible in production. District and Tamil Nadu leaderboards render for sellers and idea-making shoppers; recommendations will populate as accounts earn community activity.
+- `SIGNUP_USER_LIMIT=50` remains configured. Checkout is available for cash-on-delivery and UPI-on-delivery; online payment collection is not enabled.
+
 The current release is deployed from the `production` branch. Email/password and email OTP sign-in are enabled, and Google profile setup after first sign-in is deployed. Email/password signup OTP verification is implemented locally and ready to deploy; migration `0009` is applied.
 
 On 2026-10-22, production D1 `productstoretn-production` was inspected. Its existing base tables matched migration `0001`, but its migration ledger was empty. A schema-only export was used to rehearse migrations `0001` through `0007` against the live schema in isolated SQLite; all passed. Cloudflare D1 Time Travel provided pre-migration bookmarks. Migrations `0001` through `0007` were applied, followed by `0008_email_sign_in_codes.sql` and `0009_email_verification_otp.sql`. Signup OTP API code is not yet deployed. `/api/v1/health/ready` returned 200 after database changes.
@@ -61,11 +71,10 @@ Payment, mail, storage, and logistics integrations still require provider setup.
 
 ## Verification performed
 
-- `npm run test:pages`: 11 tests pass, including browser crypto round trips, OTP same-origin and privacy checks, anonymous route checks, shopper/admin separation, approved seller ownership, and seller order access controls.
-- `npm run build:pages`: passes.
+- `npm run test:pages`: 44 tests pass, including browser crypto round trips, community leaderboards and follows, chat follow enforcement, OTP checks, shopper/admin separation, approved seller ownership, and seller order access controls.
+- `npm run build:pages`: passes with the production community flag enabled.
+- Production activation smoke check on 2026-10-23: deployment `9817f09` is active; the runtime reports community enabled and checkout not disabled. `/api/v1/health/ready` and `/api/v1/products` return HTTP 200. Browser checks confirmed People & boards and Messages navigation and district/statewide leaderboard sections; the catalog and rankings are empty pending published products and community activity.
 - Production migration rehearsal and apply on 2026-10-22: migrations `0001` through `0007` passed against the exported production schema, then `0008_email_sign_in_codes.sql` was applied to production. D1 Time Travel supplied a pre-migration recovery bookmark. A full D1 SQL export was restored into isolated in-memory SQLite; `PRAGMA integrity_check` returned `ok`, and the temporary data export was deleted. D1's in-place Time Travel restore has not been run as a drill.
-- Live smoke check on 2026-10-22 before and after migrations: `https://store.makelifeeasy.co.in/` returned HTTP 200; `/api/v1/health/ready` and `/api/v1/products` returned HTTP 200. The catalog returned zero products. Anonymous `/api/v1/chat/keys/me` returned 404, confirming chat API is not deployed in production.
-- The current Pages preview deployment is commit `a06e23b`; the current uncommitted authentication, RBAC, and branding edits are not in that deployment.
 - The Python/PostgreSQL test suite was not run successfully in this environment: SQLAlchemy is not installed, and its configured PostgreSQL service is not running here.
 
 These checks do not replace payment sandbox testing, live buyer/seller journey testing, full-data restore rehearsal, or operational/security review.
