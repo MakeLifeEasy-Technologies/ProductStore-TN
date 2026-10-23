@@ -155,6 +155,7 @@ test('product listing maps D1 rows into the public API shape', async () => {
   assert.equal(result.items[0].variant.price_paise, 25000);
   assert.equal(result.items[0].like_count, 0);
   assert.equal(calls.some((sql) => sql.includes('product_likes')), false);
+  assert.doesNotMatch(calls.find((sql) => sql.includes('FROM products p')), /available_quantity,\s*FROM/);
   assert.equal(result.next_cursor, null);
 });
 

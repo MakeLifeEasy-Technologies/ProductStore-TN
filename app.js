@@ -996,12 +996,15 @@ import {
   $$('.nav-link,[data-page]').forEach((button)=>button.addEventListener('click',()=>{if(button.dataset.page)renderPage(button.dataset.page);}));
   if(!PREVIEW_MODE){
     document.querySelector('.plans-preview')?.remove();
-    for(const page of ['following','messages','saved','plans','careers']){
+    for(const page of ['saved','plans','careers']){
+      $$(`[data-page="${page}"]`).forEach((link)=>link.remove());
+    }
+    if(!COMMUNITY_FEATURES_ENABLED)for(const page of ['following','messages']){
       $$(`[data-page="${page}"]`).forEach((link)=>link.remove());
     }
     $('.side-rule')?.remove();
     $('.side-section-head')?.remove();
-    $('#topMessages').classList.add('hidden');
+    if(!COMMUNITY_FEATURES_ENABLED)$('#topMessages').classList.add('hidden');
     $('#cartButton').classList.add('hidden');
   }
   $('#searchInput').addEventListener('input',(event)=>{state.search=event.target.value;renderHomeGrid();});

@@ -887,7 +887,7 @@ const PRODUCT_SELECT = `
          p.name, p.description, p.status, p.media_url,
          p.media_type, p.created_at, c.id AS category_id, c.code AS category_code,
          c.name AS category_name, v.id AS variant_id, v.price_paise,
-         v.compare_at_price_paise, v.unit_label, v.available_quantity,
+         v.compare_at_price_paise, v.unit_label, v.available_quantity
   FROM products p
   JOIN sellers s ON s.id = p.seller_id
   LEFT JOIN districts d ON d.id = s.home_district_id
