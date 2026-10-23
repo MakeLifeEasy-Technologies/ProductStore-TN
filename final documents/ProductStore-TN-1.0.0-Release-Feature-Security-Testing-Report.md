@@ -6,9 +6,9 @@
 **Production database migration:** `0021_community_video_posts.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
-**Release commit:** `8e3a1b3`
-**Cloudflare Pages deployment:** https://5876b893.productstoretn-mvp.pages.dev
-**Production configuration:** checkout-disable flag `false`; community features and seller video uploads enabled.
+**Release commit:** `849d0dc`
+**Cloudflare Pages deployment:** https://51a33aad.productstoretn-mvp.pages.dev
+**Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
 
@@ -96,10 +96,10 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 | Diff whitespace check | **Passed** |
 | Browser smoke check | The local Pages build rendered the storefront home page. The local preview was not connected to production data, so the authenticated profile galleries and live Innovate feeds were not browser-validated against production records. |
 | Production D1 migration | **Applied**: `0021_community_video_posts.sql` |
-| Production Pages rollout | **Released** to the `production` branch and served at the storefront URL above. |
+| Production Pages rollout | **Released** to the `production` branch and served at the deployment URL above. |
 | Production HTTP smoke check | Home, readiness, anonymous community feed, and featured-seller endpoint returned **HTTP 200**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |
-| Production browser smoke check | Home rendered without the service-unavailable notice after initialization. The anonymous Innovate feed, regional selector, community board, and public content rendered. Authenticated seller/shopper profile galleries could not be verified in-browser without a signed-in test account. |
+| Production browser smoke check | After full initialization, Home rendered without the service-unavailable notice. The anonymous Innovate feed, regional selector, community board, and public content rendered. Authenticated seller/shopper profile galleries could not be verified in-browser without a signed-in test account. |
 
 The automated checks validate application behavior and schema/query compatibility; they do not replace production monitoring, privacy review, legal review, or an independent security assessment.
 
