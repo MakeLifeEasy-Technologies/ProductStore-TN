@@ -130,6 +130,61 @@ async function assertSignupHasCapacity(db, env) {
   }
 }
 
+const USERNAME_PATTERN = /^[a-z0-9](?:[a-z0-9._]{1,28}[a-z0-9])$/;
+const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'help', 'makelifeeasy', 'official', 'root', 'support', 'team']);
+
+function validateUsername(value) {
+  const username = String(value || '').trim().replace(/^@/, '').toLocaleLowerCase('en');
+  if (!USERNAME_PATTERN.test(username) || RESERVED_USERNAMES.has(username)) {
+    throw new HttpError(422, 'Choose a username with 3–30 letters, numbers, dots, or underscores. It must start and end with a letter or number.');
+  }
+  return username;
+}
+
+async function usernameIsAvailable(db, username, exceptUserId = null) {
+  const statement = exceptUserId
+    ? db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE AND id <> ? LIMIT 1').bind(username, exceptUserId)
+    : db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE LIMIT 1').bind(username);
+  return !(await statement.first());
+}
+
+async function requireAvailableUsername(db, value, exceptUserId = null) {
+  const username = validateUsername(value);
+  if (!(await usernameIsAvailable(db, username, exceptUserId))) {
+    throw new HttpError(409, 'That username is already taken. Choose another.');
+  }
+  return username;
+}
+
+async function updateUserUsername(db, userId, username) {
+  try {
+    await db.prepare('UPDATE users SET username = ? WHERE id = ?').bind(username, userId).run();
+  } catch (error) {
+    if (/UNIQUE constraint failed: users\.username/i.test(String(error?.message || ''))) {
+      throw new HttpError(409, 'That username is already taken. Choose another.');
+    }
+    throw error;
+  }
+}
+
+async function suggestUsername(db, displayName) {
+  const base = String(displayName || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('en')
+    .replace(/[^a-z0-9._]/g, '')
+    .replace(/^[._]+|[._]+$/g, '')
+    .slice(0, 30)
+    .replace(/[._]+$/g, '') || 'maker';
+  const root = base.length < 3 ? `${base}maker`.slice(0, 30) : base;
+  for (let suffix = 0; suffix < 1000; suffix += 1) {
+    const ending = suffix === 0 ? '' : `_${suffix + 1}`;
+    const candidate = `${root.slice(0, 30 - ending.length)}${ending}`;
+    if (!RESERVED_USERNAMES.has(candidate) && await usernameIsAvailable(db, candidate)) return candidate;
+  }
+  throw new HttpError(503, 'We could not suggest a username right now. Please choose one manually.');
+}
+
 async function insertSignupUser(db, env, fields) {
   const limit = configuredSignupLimit(env);
   const columns = Object.keys(fields);
@@ -141,7 +196,15 @@ async function insertSignupUser(db, env, fields) {
   const query = limit === null
     ? `INSERT INTO users (${columnSql}) VALUES (${valuesSql})`
     : `INSERT INTO users (${columnSql}) SELECT ${valuesSql} WHERE (SELECT COUNT(*) FROM users) < ?`;
-  const result = await db.prepare(query).bind(...bindings, ...(limit === null ? [] : [limit])).run();
+  let result;
+  try {
+    result = await db.prepare(query).bind(...bindings, ...(limit === null ? [] : [limit])).run();
+  } catch (error) {
+    if (/UNIQUE constraint failed: users\.username/i.test(String(error?.message || ''))) {
+      throw new HttpError(409, 'That username is already taken. Choose another.');
+    }
+    throw error;
+  }
   if (limit !== null && result.meta.changes === 0) {
     throw new HttpError(409, `This research pilot has reached its ${limit}-account limit. Please contact the team for access.`);
   }
@@ -157,6 +220,7 @@ async function requestPhoneCode(request, env, signup) {
   if (signup) {
     await assertSignupHasCapacity(env.DB, env);
     const name = String(body.display_name || body.name || '').trim();
+    await requireAvailableUsername(env.DB, body.username);
     const accountType = body.account_type === 'seller' || body.role === 'seller' ? 'seller' : 'buyer';
     const storeName = String(body.store_name || body.storeName || '').trim();
     const location = String(body.location || '').trim();
@@ -187,6 +251,7 @@ async function checkPhoneCode(request, env, signup) {
   if (verification.status !== 'approved') throw new HttpError(401, 'The mobile code is invalid or has expired.');
   if (signup) {
     const name = String(body.display_name || body.name || '').trim();
+    const username = await requireAvailableUsername(env.DB, body.username);
     const accountType = body.account_type === 'seller' ? 'seller' : body.account_type === 'buyer' ? 'buyer' : null;
     const storeName = String(body.store_name || '').trim();
     const location = String(body.location || '').trim();
@@ -201,9 +266,9 @@ async function checkPhoneCode(request, env, signup) {
     if (existing) throw new HttpError(409, 'An account already uses this mobile number. Sign in instead.');
     const id = uuid();
     const hiddenEmail = `phone+${await sha256(phone)}@phone.invalid`;
-    const user = { id, email: hiddenEmail, display_name: name, account_type: accountType };
+    const user = { id, email: hiddenEmail, display_name: name, username, account_type: accountType };
     await insertSignupUser(env.DB, env, {
-      id, email: hiddenEmail, display_name: name, google_subject: `phone:${uuid()}`,
+      id, email: hiddenEmail, username, display_name: name, google_subject: `phone:${uuid()}`,
       account_type: accountType, status: 'active', phone_number: phone,
       phone_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
     });
@@ -238,6 +303,7 @@ async function createPasswordAccount(request, env) {
   const body = await readJson(request);
   const email = String(body.email || '').trim().toLowerCase();
   const name = String(body.name || '').trim();
+  const username = await requireAvailableUsername(env.DB, body.username);
   const password = String(body.password || '');
   const accountType = (body.account_type || body.role) === 'seller' ? 'seller' : 'buyer';
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(422, 'Enter a valid email address.');
@@ -248,10 +314,10 @@ async function createPasswordAccount(request, env) {
   if (existing) throw new HttpError(409, 'An account already exists for this email address. Sign in or use account recovery.');
   await assertSignupHasCapacity(env.DB, env);
   const passwordHash = await hashPassword(password);
-  const user = { id: uuid(), email, display_name: name, account_type: accountType };
+  const user = { id: uuid(), email, username, display_name: name, account_type: accountType };
   const subject = `password:${uuid()}`;
   await insertSignupUser(env.DB, env, {
-    id: user.id, email, display_name: name, google_subject: subject,
+    id: user.id, email, username, display_name: name, google_subject: subject,
     account_type: accountType, status: 'active', password_hash: passwordHash,
     email_verified_at: null,
   });
@@ -503,7 +569,7 @@ async function verifyGoogleCredential(credential, clientId) {
 async function userOutput(db, userId) {
   const user = await db
     .prepare(
-      `SELECT u.id, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
+      `SELECT u.id, u.username, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
               u.phone_number, u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
               u.avatar_media_id IS NOT NULL AS has_avatar,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
@@ -803,15 +869,17 @@ async function loginGoogle(request, env) {
   let isNewAccount = false;
   if (!user) {
     await assertSignupHasCapacity(env.DB, env);
+    const displayName = claims.name.trim().slice(0, 120) || email.split('@')[0];
     user = {
       id: uuid(),
       email,
-      display_name: claims.name.trim().slice(0, 120) || email.split('@')[0],
+      username: await suggestUsername(env.DB, displayName),
+      display_name: displayName,
       account_type: 'buyer',
       status: 'active',
     };
     await insertSignupUser(env.DB, env, {
-      id: user.id, email, display_name: user.display_name, google_subject: claims.sub,
+      id: user.id, email, username: user.username, display_name: user.display_name, google_subject: claims.sub,
       account_type: 'buyer', status: 'active',
       email_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
     });
@@ -826,6 +894,7 @@ async function completeGoogleProfile(request, env) {
   const active = await requireMutation(request, env.DB);
   const body = await readJson(request);
   const name = String(body.display_name || '').trim();
+  const username = await requireAvailableUsername(env.DB, body.username, active.user.id);
   const accountType = body.account_type === 'seller' ? 'seller' : body.account_type === 'buyer' ? 'buyer' : null;
   const storeName = String(body.store_name || '').trim();
   const location = String(body.location || '').trim();
@@ -841,6 +910,7 @@ async function completeGoogleProfile(request, env) {
     if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
     districtId = district.id;
   }
+  await updateUserUsername(env.DB, active.user.id, username);
   await env.DB.prepare('UPDATE users SET display_name = ?, shopping_district_id = ? WHERE id = ?')
     .bind(name, districtId, active.user.id).run();
   if (accountType === 'seller' && !(await sellerForUser(env.DB, active.user.id))) {
@@ -1492,8 +1562,8 @@ async function communityFeed(db, auth, url) {
   const limitValue = Number(url.searchParams.get('limit') || 30);
   const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 50)) : 30;
   const results = await db.prepare(`SELECT p.id, p.post_type, p.body, p.product_id, p.created_at,
-      u.id AS author_id, u.display_name AS author_name, p.attachment_media_id,
-      reposter.display_name AS reposted_by,
+      u.id AS author_id, u.username AS author_username, u.display_name AS author_name, p.attachment_media_id,
+      reposter.username AS reposted_by_username, reposter.display_name AS reposted_by,
       d.name_en AS district, COALESCE(r.created_at, p.created_at) AS feed_created_at,
       product.name AS product_name, product.media_url AS product_media_url,
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
@@ -1640,7 +1710,7 @@ async function communityLeaderboards(db, url, auth) {
     if (!exists) throw new HttpError(422, 'Choose a valid district.');
   }
   const sellers = await db.prepare(`SELECT s.id, s.display_name, d.name_en AS district,
-      owner.id AS owner_user_id, owner.display_name AS owner_name,
+      owner.id AS owner_user_id, owner.username AS owner_username, owner.display_name AS owner_name,
       EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
       3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') +
         (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
@@ -1658,7 +1728,7 @@ async function communityLeaderboards(db, url, auth) {
     WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
     ORDER BY monthly_score DESC, lifetime_score DESC, s.created_at ASC LIMIT 100`)
     .bind(auth.user.id, districtName, districtName).all();
-  const innovators = await db.prepare(`SELECT u.id, u.display_name, d.name_en AS district,
+  const innovators = await db.prepare(`  SELECT u.id, u.username, u.display_name, d.name_en AS district,
       u.account_type,
       COUNT(DISTINCT p.id) AS recent_posts,
       COUNT(DISTINCT l.post_id || ':' || l.user_id) + 2 * COUNT(DISTINCT r.post_id || ':' || r.user_id) AS monthly_score,
@@ -1766,6 +1836,17 @@ async function handleRequest(request, env) {
   if (!path.startsWith('/api/v1/')) return fail(404, 'Route not found.');
   if (method === 'GET' && path === '/api/v1/health/live') return json({ status: 'ok' });
   if (method === 'GET' && path === '/api/v1/auth/methods') return json({ phone_auth_enabled: twilioVerifyReady(env) });
+  if (method === 'GET' && path === '/api/v1/auth/username-availability') {
+    await rateLimit(env.DB, request, 'username-availability', 30, 60);
+    const username = validateUsername(url.searchParams.get('username'));
+    const active = await currentSession(request, env.DB);
+    const available = await usernameIsAvailable(env.DB, username, active?.user.id || null);
+    return json({
+      username,
+      available,
+      suggestion: available ? null : await suggestUsername(env.DB, username),
+    });
+  }
   if (method === 'GET' && path === '/api/v1/health/ready') {
     await env.DB.prepare('SELECT 1').first();
     return json({ status: 'ready', database: 'ok' });
@@ -2005,6 +2086,9 @@ async function handleRequest(request, env) {
     const active = await requireMutation(request, env.DB);
     const body = await readJson(request);
     const name = body.display_name == null ? active.user.display_name : String(body.display_name).trim();
+    const username = body.username == null
+      ? active.user.username
+      : await requireAvailableUsername(env.DB, body.username, active.user.id);
     const bio = body.bio == null ? active.user.bio : String(body.bio).trim();
     if (name.length < 2 || name.length > 120 || bio.length > 2000) {
       throw new HttpError(422, 'Profile name or bio is invalid.');
@@ -2021,6 +2105,7 @@ async function handleRequest(request, env) {
         districtId = district.id;
       }
     }
+    await updateUserUsername(env.DB, active.user.id, username);
     await env.DB.prepare('UPDATE users SET display_name = ?, bio = ?, shopping_district_id = ? WHERE id = ?')
       .bind(name, bio, districtId, active.user.id)
       .run();
@@ -2034,6 +2119,9 @@ async function handleRequest(request, env) {
     const body = await readJson(request);
     const name = String(body.display_name ?? body.storeName ?? seller.display_name).trim();
     const bio = String(body.bio ?? seller.bio).trim();
+    const username = body.username == null
+      ? active.user.username
+      : await requireAvailableUsername(env.DB, body.username, active.user.id);
     if (name.length < 2 || name.length > 160 || bio.length > 2000) {
       throw new HttpError(422, 'Seller name or bio is invalid.');
     }
@@ -2049,10 +2137,11 @@ async function handleRequest(request, env) {
         districtId = district.id;
       }
     }
+    await updateUserUsername(env.DB, active.user.id, username);
     await env.DB.prepare('UPDATE sellers SET display_name = ?, bio = ?, home_district_id = ? WHERE id = ?')
       .bind(name, bio, districtId, seller.id)
       .run();
-    return json({ id: seller.id, display_name: name, slug: seller.slug, status: seller.status, bio, home_district_id: districtId });
+    return json({ id: seller.id, display_name: name, slug: seller.slug, status: seller.status, bio, home_district_id: districtId, user: await userOutput(env.DB, active.user.id) });
   }
   if (method === 'GET' && path === '/api/v1/admin/sellers') {
     if (!auth || !(await isAdministrator(env.DB, auth.user))) throw new HttpError(403, 'Administrator access is required.');

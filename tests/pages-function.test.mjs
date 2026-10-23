@@ -27,17 +27,24 @@ const productRow = {
   available_quantity: 2,
 };
 
-function mockEnv({ accountCount = 0, signupInsertChanges = 1, communityFeaturesEnabled = false, calls = [] } = {}) {
+function mockEnv({ accountCount = 0, signupInsertChanges = 1, communityFeaturesEnabled = false, calls = [], usernamesInUse = [] } = {}) {
   const db = {
     prepare(sql) {
       calls.push(sql);
+      let values = [];
       return {
-        bind() {
+        bind(...boundValues) {
+          values = boundValues;
           return this;
         },
         async first() {
           if (sql.includes('RETURNING request_count')) return { request_count: 1 };
           if (sql.includes('SELECT COUNT(*) AS account_count FROM users')) return { account_count: accountCount };
+          if (sql.includes('SELECT id FROM users WHERE username = ?')) {
+            return usernamesInUse.some((username) => username.toLowerCase() === String(values[0]).toLowerCase())
+              ? { id: 'existing-user' }
+              : null;
+          }
           if (sql.includes('SELECT storage_key, content_type FROM seller_media_assets')) {
             return { storage_key: 'seller-id/media-id.png', content_type: 'image/png' };
           }
@@ -99,7 +106,7 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
           if (sql.includes('FROM districts WHERE is_active = 1 AND name_en =')) return { id: 3 };
           if (sql.includes('FROM users u')) {
             return {
-              id: userId, display_name: 'Test User', email: 'test@example.com', bio: '',
+              id: userId, username: 'test.user', display_name: 'Test User', email: 'test@example.com', bio: '',
               account_type: accountType, status: 'active', email_verified_at: '2026-10-22T00:00:00Z', shopping_district_id: null,
             };
           }
@@ -135,9 +142,66 @@ test('readiness route checks D1 and returns ready', async () => {
     request: new Request('https://store.example/api/v1/health/ready'),
     env: mockEnv(),
   });
-
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: 'ready', database: 'ok' });
+});
+
+test('username availability canonicalizes handles and returns available suggestions', async () => {
+  const available = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/username-availability?username=%40Local.Maker'),
+    env: mockEnv({ usernamesInUse: ['local.maker'] }),
+  });
+  const result = await available.json();
+  assert.equal(available.status, 200);
+  assert.deepEqual(result, { username: 'local.maker', available: false, suggestion: 'local.maker_2' });
+
+  const invalid = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/username-availability?username=ab'),
+    env: mockEnv(),
+  });
+  assert.equal(invalid.status, 422);
+});
+
+test('signup rejects a username that is already taken, regardless of case', async () => {
+  const calls = [];
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/signup', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'new@example.com',
+        name: 'New User',
+        username: 'Taken.Name',
+        password: 'a-secure-password-123',
+      }),
+    }),
+    env: mockEnv({ calls, usernamesInUse: ['taken.name'] }),
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 409);
+  assert.match(result.error.message, /already taken/);
+  assert.equal(calls.some((sql) => sql.startsWith('INSERT INTO users')), false);
+});
+
+test('profile updates reserve a unique username while allowing the existing username', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  const session = await sessionCookie('test-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me', {
+      method: 'PATCH',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ username: 'new.handle' }),
+    }),
+    env: auth.env,
+  });
+  assert.equal(response.status, 200);
+  assert.ok(auth.calls.some((call) => call.sql === 'UPDATE users SET username = ? WHERE id = ?' && call.values[0] === 'new.handle'));
 });
 
 test('product listing maps D1 rows into the public API shape', async () => {
@@ -548,7 +612,7 @@ test('production signup refuses the 51st account atomically', async () => {
     request: new Request('https://store.example/api/v1/auth/signup', {
       method: 'POST',
       headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'new@example.com', name: 'New User', password: 'a-secure-password-123' }),
+      body: JSON.stringify({ email: 'new@example.com', name: 'New User', username: 'new.user', password: 'a-secure-password-123' }),
     }),
     env,
   });
@@ -568,7 +632,7 @@ test('phone signup does not send verification after the pilot reaches 50 account
     request: new Request('https://store.example/api/v1/auth/phone/signup/request', {
       method: 'POST',
       headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '9876543210', name: 'New User', account_type: 'buyer' }),
+      body: JSON.stringify({ phone: '9876543210', name: 'New User', username: 'new.user', account_type: 'buyer' }),
     }),
     env,
   });
@@ -709,7 +773,7 @@ test('password signup stays unavailable until account email delivery is configur
     request: new Request('https://store.example/api/v1/auth/signup', {
       method: 'POST',
       headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Test Shopper', email: 'shopper@example.com', password: 'a-long-test-password', role: 'buyer' }),
+      body: JSON.stringify({ name: 'Test Shopper', username: 'test.shopper', email: 'shopper@example.com', password: 'a-long-test-password', role: 'buyer' }),
     }),
     env: mockEnv(),
   });
