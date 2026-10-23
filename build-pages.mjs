@@ -28,7 +28,10 @@ const runtimeConfig = `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE
 writeFileSync(join(output, 'runtime-config.js'), runtimeConfig);
 
 const contentHash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12);
+const brandLogoPath = '/branding/product-store-animated-logo.svg';
+const brandLogoUrl = `${brandLogoPath}?v=${contentHash(readFileSync(join(root, 'branding/product-store-animated-logo.svg')))}`;
 const indexHtml = readFileSync(join(root, 'index.html'), 'utf8')
   .replace('src="/runtime-config.js"', `src="/runtime-config.js?v=${contentHash(runtimeConfig)}"`)
+  .replaceAll(brandLogoPath, brandLogoUrl)
   .replace('src="/app.js"', `src="/app.js?v=${contentHash(readFileSync(join(root, 'app.js')))}"`);
 writeFileSync(join(output, 'index.html'), indexHtml);
