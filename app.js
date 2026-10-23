@@ -10,19 +10,273 @@ import {
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
   const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
+  const LANGUAGE_KEY = 'mle-product-store-language';
+  const copy = {
+    en: {
+      languageLabel:'EN',
+      languageAction:'Switch language to Tamil',
+      darkModeAction:'Switch to dark appearance',
+      lightModeAction:'Switch to light appearance',
+      heroKicker:'LOCAL FINDS FROM TAMIL NADU',
+      heroTitle:'Find your kind<br>of <em>local.</em>',
+      heroDescription:'Discover independent shops and products from across Tamil Nadu, all in one place.',
+      explore:'Explore the store',
+      heroTrust:'A marketplace for local businesses.',
+      localEdit:'THE LOCAL EDIT',
+      sellerHere:'Your shop<br>could be here.',
+      sellerOpen:'Seller onboarding is open',
+      sellerSignup:'Open a seller account',
+      categoryIntro:'SHOP BY CATEGORY',
+      categoryHeading:'Find your feeling.',
+      marketplace:'THE LOCAL EDIT',
+      marketplaceHeading:'A good place to <em>begin.</em>',
+      viewAll:'View all',
+      peopleToKnow:'PEOPLE TO KNOW',
+      madeBy:'Made by <em>someone.</em>',
+      discoverMakers:'Discover independent makers and businesses across Tamil Nadu.',
+      localStarts:'Local starts here.',
+      promise:'THE PRODUCT STORE PROMISE',
+      promiseHeading:'Good things begin<br><em>close to home.</em>',
+      promiseOne:'Discover local<br>businesses',
+      promiseTwo:'Explore finds from<br>Tamil Nadu',
+      promiseThree:'Meet the people<br>behind the work',
+      madeIn:'Made in India · Rooted in Tamil Nadu',
+      securityEyebrow:'MADE IN INDIA · ROOTED IN TAMIL NADU',
+      securityHeading:'Your account and data<br><em>matter to us.</em>',
+      securityMessage:'We take account and data protection seriously. Product Store checks access to protected features and limits what each account can do. No online service can promise zero risk; please use a unique password, keep verification codes private, and contact us if something looks unusual.',
+      securityLink:'Read our privacy and security notice',
+      sellerSection:'FOR TAMIL NADU SELLERS',
+      sellerPitch:'Your shop deserves<br>a <em>bigger window.</em>',
+      sellerPlan:'Start with the free seller plan. Sellers manage their own packing and delivery.',
+      freePlan:'See the free seller plan',
+      freeAtLaunch:'Free at launch',
+      shoppingIn:'SHOPPING IN',
+      searchPlaceholder:'Find something made nearby...',
+      sellerNudge:'Made something worth sharing?',
+      sellerNudgeDescription:'Bring your local shop online.',
+      sellerNudgeButton:'Open your store',
+      madeForMakers:'Made for the people who make Tamil Nadu.',
+      serviceStatus:'SERVICE STATUS',
+      serviceNotConfigured:'Marketplace services are not configured yet. No demo products or orders are shown.',
+      serviceUnavailable:'Marketplace services are temporarily unavailable.',
+      footerNote:'Made with care in Tamil Nadu',
+      aboutStore:'About Product Store',
+      username:'Unique username',
+      usernamePlaceholder:'yourname',
+      usernameHint:'Your public @username. Use 3–30 letters, numbers, dots, or underscores.',
+      usernameInvalid:'Use 3–30 letters, numbers, dots, or underscores; start and end with a letter or number.',
+      usernameChecking:'Checking username…',
+      usernameCheckFailed:'Could not check availability now. We’ll check again when you save.',
+      usernameAvailable:'@{username} is available.',
+      usernameTaken:'That username is taken.',
+      usernameSuggestion:'Try',
+      marketplaceEmpty:'MARKETPLACE',
+      marketplaceEmptyHeading:'A new home for <em>local finds.</em>',
+      noResultsHeading:'No matching products yet.',
+      previewEmptyHeading:'No local finds just yet.',
+      catalogEmptyHeading:'The local marketplace is getting started.',
+      noResultsDescription:'Try a different search or category.',
+      previewEmptyDescription:'Try another search or category. The good stuff is still out there.',
+      catalogEmptyDescription:'Approved seller products will appear here as they are published. Be among the first to bring your shop online.',
+      clearFilters:'Clear filters',
+      everything:'Everything',
+      categories:{
+        food:'Food & pantry',textiles:'Wear & weave',home:'Home & living',fresh:'Fresh picks',
+        bike:'Bike & ride',beauty:'Beauty & care','wall-art':'Wall art','fan-art':'Fan art',
+      },
+      signIn:'Sign in',
+      createAccount:'Create account',
+      welcomeBack:'Welcome back',
+      signInHelp:'Sign in to continue. Use Google or your email and password.',
+      createAccountHelp:'Join Product Store to discover local shops or bring your own shop online.',
+      accountSecurity:'Keep your password and sign-in codes private. We will never ask you to share them.',
+      readPrivacy:'Read the privacy notice',
+      shopper:'Shopper',
+      seller:'Seller',
+      fullName:'Your name',
+      shopName:'Shop name',
+      email:'Email address',
+      password:'Password',
+      namePlaceholder:'Full name',
+      emailPlaceholder:'you@example.com',
+      passwordPlaceholder:'At least 12 characters',
+      passwordHint:'Use at least 12 characters. A memorable phrase is a good choice.',
+      signInButton:'Sign in',
+      createAccountButton:'Create account',
+      pilotNote:'This pilot has limited spaces. Existing members can still sign in.',
+      emailOrPassword:'Or sign in with your email and password.',
+      forgotPassword:'Forgot your password?',
+      emailCode:'Sign in with an email code',
+      googleOrMobile:'Use Google or your mobile number to sign in.',
+      googleSignup:'Create a shopper or seller account with Google or your mobile number.',
+      noEmailPassword:'Email and password sign-in is not available in this mode.',
+      mobileSignup:'Create account with mobile number',
+      mobileSignin:'Sign in with mobile number',
+    },
+    ta: {
+      languageLabel:'தமிழ்',
+      languageAction:'மொழியை ஆங்கிலத்திற்கு மாற்று',
+      darkModeAction:'இருண்ட தோற்றத்திற்கு மாற்று',
+      lightModeAction:'ஒளிரும் தோற்றத்திற்கு மாற்று',
+      heroKicker:'தமிழ்நாட்டில் உருவான உள்ளூர் பொருட்கள்',
+      heroTitle:'உள்ளூரில் உருவான<br><em>அருமையானவை.</em>',
+      heroDescription:'தமிழ்நாட்டின் உள்ளூர் கடைகளையும் தயாரிப்புகளையும் ஒரே இடத்தில் கண்டறியுங்கள்.',
+      explore:'கடைகளைப் பாருங்கள்',
+      heroTrust:'உள்ளூர் வணிகங்களுக்கான சந்தை.',
+      localEdit:'உள்ளூர் சிறப்புகள்',
+      sellerHere:'உங்கள் கடையும்<br>இங்கே இருக்கலாம்.',
+      sellerOpen:'விற்பனையாளர் பதிவு திறந்துள்ளது',
+      sellerSignup:'விற்பனையாளராக இணையுங்கள்',
+      categoryIntro:'வகை வாரியாகப் பாருங்கள்',
+      categoryHeading:'உங்களுக்குப் பிடித்ததைத் தேடுங்கள்.',
+      marketplace:'உள்ளூர் சிறப்புகள்',
+      marketplaceHeading:'தொடங்குவதற்கு <em>இதுவே சரியான இடம்.</em>',
+      viewAll:'அனைத்தையும் பாருங்கள்',
+      peopleToKnow:'அறிமுகமான உள்ளூர் கடைகள்',
+      madeBy:'உள்ளூர் படைப்பாளர்கள்',
+      discoverMakers:'தமிழ்நாட்டின் உள்ளூர் கைவினைஞர்களையும் வணிகங்களையும் கண்டறியுங்கள்.',
+      localStarts:'உள்ளூரிலிருந்து தொடங்குவோம்.',
+      promise:'PRODUCT STORE தரும் உறுதி',
+      promiseHeading:'நல்லவை தொடங்குவது<br><em>நம் அருகில்தான்.</em>',
+      promiseOne:'உள்ளூர் கடைகளைப்<br>பாருங்கள்',
+      promiseTwo:'தமிழ்நாட்டுப்<br>பொருட்களைத் தேடுங்கள்',
+      promiseThree:'கடைக்குப் பின்னால்<br>இருப்பவர்களை அறியுங்கள்',
+      madeIn:'இந்தியாவில் உருவானது · தமிழ்நாட்டின் பெருமை',
+      securityEyebrow:'இந்தியாவில் உருவானது · தமிழ்நாட்டின் பெருமை',
+      securityHeading:'உங்கள் கணக்கும் தகவல்களும்<br><em>எங்களுக்கு முக்கியம்.</em>',
+      securityMessage:'உங்கள் கணக்கு மற்றும் தகவல்களின் பாதுகாப்பை நாங்கள் மிகவும் கவனமாக எடுத்துக்கொள்கிறோம். பாதுகாக்கப்பட்ட அம்சங்களைப் பயன்படுத்த உங்களுக்கு அனுமதி உள்ளதா என்பதை Product Store சரிபார்க்கிறது. ஒவ்வொரு கணக்கும் செய்யக்கூடிய செயல்களுக்கும் வரம்புகள் உள்ளன. எந்த இணையச் சேவையும் முழுமையான பாதுகாப்பை உறுதி செய்ய முடியாது. மற்ற இடங்களில் பயன்படுத்தாத தனித்துவமான கடவுச்சொல்லைப் பயன்படுத்துங்கள்; சரிபார்ப்புக் குறியீடுகளை யாரிடமும் பகிர வேண்டாம். சந்தேகத்திற்கிடமான ஏதாவது தெரிந்தால் எங்களைத் தொடர்புகொள்ளுங்கள்.',
+      securityLink:'தனியுரிமை மற்றும் பாதுகாப்பு விவரங்களைப் பாருங்கள்',
+      sellerSection:'தமிழ்நாட்டு விற்பனையாளர்களுக்கு',
+      sellerPitch:'உங்கள் கடை இன்னும்<br><em>பலரைச் சென்றடையட்டும்.</em>',
+      sellerPlan:'இலவச விற்பனையாளர் திட்டத்தில் தொடங்குங்கள். பொருட்களைப் பொதி செய்து வாடிக்கையாளரிடம் சேர்ப்பதை விற்பனையாளர்களே கவனிப்பார்கள்.',
+      freePlan:'இலவச விற்பனையாளர் திட்டத்தைப் பாருங்கள்',
+      freeAtLaunch:'தொடக்கத்தில் இலவசம்',
+      shoppingIn:'கடை பார்க்கும் இடம்',
+      searchPlaceholder:'அருகிலுள்ள பொருட்களைத் தேடுங்கள்...',
+      sellerNudge:'உங்கள் தயாரிப்பைப் பலருடன் பகிர விரும்புகிறீர்களா?',
+      sellerNudgeDescription:'உங்கள் உள்ளூர் கடையை இணையத்தில் அறிமுகப்படுத்துங்கள்.',
+      sellerNudgeButton:'உங்கள் கடையைத் தொடங்குங்கள்',
+      madeForMakers:'தமிழ்நாட்டில் உருவாக்குபவர்களுக்காக.',
+      serviceStatus:'சேவை நிலை',
+      serviceNotConfigured:'சந்தைச் சேவைகள் இன்னும் அமைக்கப்படவில்லை. மாதிரிப் பொருட்களோ ஆர்டர்களோ காட்டப்படவில்லை.',
+      serviceUnavailable:'சந்தைச் சேவைகள் தற்காலிகமாகக் கிடைக்கவில்லை.',
+      footerNote:'தமிழ்நாட்டின் அன்புடன் உருவாக்கப்பட்டது',
+      aboutStore:'Product Store பற்றி',
+      username:'பயனர் பெயர்',
+      usernamePlaceholder:'உதா: arun_01',
+      usernameHint:'மற்றவர்கள் பார்க்கும் @பயனர் பெயர். 3–30 ஆங்கில எழுத்துகள், எண்கள், புள்ளி அல்லது அடிக்கோடு பயன்படுத்துங்கள்.',
+      usernameInvalid:'3–30 ஆங்கில எழுத்துகள், எண்கள், புள்ளி அல்லது அடிக்கோடுகளைப் பயன்படுத்துங்கள். முதல் மற்றும் கடைசி எழுத்து அல்லது எண் ஆக இருக்க வேண்டும்.',
+      usernameChecking:'பயனர் பெயரைச் சரிபார்க்கிறது…',
+      usernameCheckFailed:'இப்போது சரிபார்க்க முடியவில்லை. கணக்கை உருவாக்கும்போது மீண்டும் சரிபார்க்கப்படும்.',
+      usernameAvailable:'@{username} கிடைக்கிறது.',
+      usernameTaken:'இந்தப் பயனர் பெயர் ஏற்கெனவே பயன்பாட்டில் உள்ளது.',
+      usernameSuggestion:'இதைக் முயற்சிக்கவும்:',
+      marketplaceEmpty:'சந்தை',
+      marketplaceEmptyHeading:'உள்ளூர் பொருட்களுக்கு <em>புதிய இடம்.</em>',
+      noResultsHeading:'பொருட்கள் எதுவும் கிடைக்கவில்லை.',
+      previewEmptyHeading:'உள்ளூர் பொருட்கள் விரைவில் வரும்.',
+      catalogEmptyHeading:'உள்ளூர் சந்தை தொடங்குகிறது.',
+      noResultsDescription:'வேறு சொல் அல்லது வகையைத் தேடுங்கள்.',
+      previewEmptyDescription:'வேறு சொல் அல்லது வகையைத் தேடுங்கள். நல்ல பொருட்கள் விரைவில் வரும்.',
+      catalogEmptyDescription:'அங்கீகரிக்கப்பட்ட விற்பனையாளர்கள் வெளியிடும் பொருட்கள் இங்கே வரும். முதலில் உங்கள் கடையைச் சேருங்கள்.',
+      clearFilters:'வடிகட்டலை நீக்கு',
+      everything:'அனைத்தும்',
+      categories:{
+        food:'உணவு மற்றும் மளிகை',textiles:'ஆடை மற்றும் நெசவு',home:'வீடு மற்றும் அன்றாடம்',fresh:'புதிய பொருட்கள்',
+        bike:'இருசக்கர வாகனம்',beauty:'அழகு மற்றும் பராமரிப்பு','wall-art':'சுவர் அலங்காரம்','fan-art':'ரசிகர் கலை',
+      },
+      signIn:'உள்நுழைய',
+      createAccount:'கணக்கை உருவாக்கு',
+      welcomeBack:'மீண்டும் வரவேற்கிறோம்',
+      signInHelp:'தொடர உள்நுழையுங்கள். Google அல்லது மின்னஞ்சல் மற்றும் கடவுச்சொல்லைப் பயன்படுத்தலாம்.',
+      createAccountHelp:'உள்ளூர் கடைகளைப் பார்க்க அல்லது உங்கள் கடையை அறிமுகப்படுத்த Product Store-ல் இணையுங்கள்.',
+      accountSecurity:'உங்கள் கடவுச்சொல்லையும் உள்நுழைவுக் குறியீடுகளையும் ரகசியமாக வைத்திருங்கள். அவற்றை எங்களிடம் பகிரச் சொல்லமாட்டோம்.',
+      readPrivacy:'தனியுரிமை விவரங்களைப் பாருங்கள்',
+      shopper:'வாடிக்கையாளர்',
+      seller:'விற்பனையாளர்',
+      fullName:'உங்கள் பெயர்',
+      shopName:'கடைப் பெயர்',
+      email:'மின்னஞ்சல் முகவரி',
+      password:'கடவுச்சொல்',
+      namePlaceholder:'முழுப் பெயர்',
+      emailPlaceholder:'உதாரணம்@email.com',
+      passwordPlaceholder:'குறைந்தது 12 எழுத்துகள்',
+      passwordHint:'குறைந்தது 12 எழுத்துகள் பயன்படுத்துங்கள். நினைவில் வைக்க எளிதான சொற்றொடரைத் தேர்ந்தெடுக்கலாம்.',
+      signInButton:'உள்நுழைய',
+      createAccountButton:'கணக்கை உருவாக்கு',
+      pilotNote:'இந்தச் சோதனைப் பயன்பாட்டில் கணக்குகளுக்கு வரம்பு உள்ளது. ஏற்கெனவே கணக்கு உள்ளவர்கள் தொடர்ந்து உள்நுழையலாம்.',
+      emailOrPassword:'அல்லது மின்னஞ்சல் மற்றும் கடவுச்சொல் மூலம் உள்நுழையுங்கள்.',
+      forgotPassword:'கடவுச்சொல் மறந்துவிட்டதா?',
+      emailCode:'மின்னஞ்சல் குறியீட்டைப் பயன்படுத்தி உள்நுழைய',
+      googleOrMobile:'Google அல்லது கைபேசி எண்ணைப் பயன்படுத்தி உள்நுழையுங்கள்.',
+      googleSignup:'Google அல்லது கைபேசி எண்ணைப் பயன்படுத்தி வாடிக்கையாளர் அல்லது விற்பனையாளர் கணக்கைத் தொடங்குங்கள்.',
+      noEmailPassword:'இந்த முறையில் மின்னஞ்சல் மற்றும் கடவுச்சொல் உள்நுழைவு கிடையாது.',
+      mobileSignup:'கைபேசி எண்ணால் கணக்கைத் தொடங்கு',
+      mobileSignin:'கைபேசி எண்ணால் உள்நுழை',
+    },
+  };
+  let currentLanguage = localStorage.getItem(LANGUAGE_KEY) === 'ta' ? 'ta' : 'en';
+  const text = (key) => copy[currentLanguage][key] || copy.en[key] || key;
+  function updateUsernameStatus(status) {
+    const key=status?.dataset.messageKey;
+    if(!key)return;
+    if(key==='usernameTaken'){
+      const suggestion=status.dataset.suggestion;
+      status.innerHTML=`${text(key)}${suggestion?` ${text('usernameSuggestion')} <button type="button" class="text-button username-suggestion" data-username="${escapeHtml(suggestion)}">@${escapeHtml(suggestion)}</button>.`:''}`;
+      return;
+    }
+    status.textContent=text(key).replace('{username}',status.dataset.username||'');
+  }
+  const iconPaths = {
+    sparkle:'<path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z"/>',
+    star:'<path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9L12 2.8Z"/>',
+    arrowUpRight:'<path d="M7 17 17 7M8 7h9v9"/>',
+    arrowDownRight:'<path d="m7 7 10 10M7 17h10V7"/>',
+    mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    home:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',
+    people:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0m1-15a3 3 0 0 1 0 6m2 2a5 5 0 0 1 3 5"/>',
+    profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    heart:'<path d="M20.8 8.8c0 5-8.8 10.4-8.8 10.4S3.2 13.8 3.2 8.8A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8Z"/>',
+    search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+    location:'<path d="M20 10c0 5.5-8 11-8 11S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  };
+  const iconSvg = (name) => {
+    const path=iconPaths[name];
+    return path?`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${path}</svg>`:'';
+  };
+  function initializeVectorIcons() {
+    const glyphs={'✳':'sparkle','❋':'sparkle','✿':'sparkle','★':'star','↗':'arrowUpRight','↘':'arrowDownRight','✉':'mail','⌂':'home','◎':'people','◉':'profile','♡':'heart','⌕':'search','⌖':'location'};
+    const convert=(root)=>{
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      const nodes=[];
+      while(walker.nextNode()){
+        const text=walker.currentNode;
+        const glyph=text.nodeValue.trim();
+        if(glyphs[glyph]&&['SPAN','B','DIV'].includes(text.parentElement?.tagName))nodes.push([text,glyphs[glyph]]);
+      }
+      nodes.forEach(([text,name])=>text.replaceWith(document.createRange().createContextualFragment(iconSvg(name))));
+    };
+    convert(document.body);
+    const observer=new MutationObserver((records)=>records.forEach((record)=>record.addedNodes.forEach((node)=>{
+      if(node.nodeType===Node.TEXT_NODE&&node.parentElement)convert(node.parentElement);
+      else if(node.nodeType===Node.ELEMENT_NODE)convert(node);
+    })));
+    observer.observe(document.body,{childList:true,subtree:true});
+  }
   const API_BASE_URL = window.MLE_CONFIG?.API_BASE_URL || '';
   const GOOGLE_CLIENT_ID = window.MLE_CONFIG?.GOOGLE_CLIENT_ID || '';
   const PREVIEW_MODE = window.MLE_CONFIG?.APP_MODE === 'preview';
   const GOOGLE_ONLY_AUTH = window.MLE_CONFIG?.AUTH_MODE === 'google-only';
   const DISABLE_CHECKOUT = window.MLE_CONFIG?.DISABLE_CHECKOUT === true;
   const COMMUNITY_FEATURES_ENABLED = window.MLE_CONFIG?.COMMUNITY_FEATURES_ENABLED === true;
+  const SELLER_VIDEO_UPLOADS_ENABLED = window.MLE_CONFIG?.SELLER_VIDEO_UPLOADS_ENABLED === true;
   const THEME_KEY = 'mle-product-store-theme';
   let currentTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   let csrfToken = null;
   let chatIdentity = null;
   let googleScriptPromise = null;
   let categories = [];
-  const categoryIcons = { food:'◒', textiles:'▧', home:'⌂', fresh:'❋', bike:'↗', beauty:'✿', 'wall-art':'▤', 'fan-art':'★' };
+  const categoryIcons = { food:'◒', textiles:'▧', home:'⌂', fresh:'❋', bike:iconSvg('arrowUpRight'), beauty:'✿', 'wall-art':'▤', 'fan-art':iconSvg('star') };
   const categoryCodeByType = { Food:'food', Textiles:'textiles', Home:'home', Fresh:'fresh', Bike:'bike', Beauty:'beauty', 'Wall art':'wall-art', 'Fan art':'fan-art' };
   const previewCategories = [
     { code:'food', name:'Food & pantry' },
@@ -103,12 +357,15 @@ import {
   function applyTheme(theme) {
     currentTheme=theme==='dark'?'dark':'light';
     document.documentElement.dataset.theme=currentTheme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',currentTheme==='dark'?'#171a17':'#f8f8f5');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',currentTheme==='dark'?'#171a20':'#f8f8f5');
     const toggle=$('#themeToggle');
     if(toggle){
       const nextTheme=currentTheme==='dark'?'light':'dark';
-      toggle.setAttribute('aria-label',`Use ${nextTheme} appearance`);
-      toggle.title=`Use ${nextTheme} appearance`;
+      const action=currentLanguage==='ta'
+        ? text(nextTheme==='dark'?'darkModeAction':'lightModeAction')
+        : `Use ${nextTheme} appearance`;
+      toggle.setAttribute('aria-label',action);
+      toggle.title=action;
       toggle.setAttribute('aria-pressed',String(currentTheme==='dark'));
     }
   }
@@ -116,6 +373,136 @@ import {
     currentTheme=currentTheme==='dark'?'light':'dark';
     localStorage.setItem(THEME_KEY,currentTheme);
     applyTheme(currentTheme);
+    if($('#googleSignInButton'))renderGoogleButton();
+  }
+  function setButtonText(button, label) {
+    if(!button)return;
+    const icon=button.querySelector('.nav-icon');
+    button.replaceChildren(...(icon?[icon]:[]),document.createTextNode(label));
+  }
+  function applyLanguage(language=currentLanguage) {
+    const languageChanged=language!==currentLanguage;
+    currentLanguage=language==='ta'?'ta':'en';
+    localStorage.setItem(LANGUAGE_KEY,currentLanguage);
+    document.documentElement.lang=currentLanguage;
+    $$('.language-toggle').forEach((languageToggle)=>{
+      languageToggle.textContent=currentLanguage==='en'?'தமிழ்':'EN';
+      languageToggle.title=text('languageAction');
+      languageToggle.setAttribute('aria-label',text('languageAction'));
+    });
+    applyTheme(currentTheme);
+    const home=$('#view-home');
+    if(home){
+      const set=(selector,value,html=false)=>{
+        const element=home.querySelector(selector);
+        if(element){if(html)element.innerHTML=value;else element.textContent=value;}
+      };
+      set('.hero-copy .eyebrow',`<span></span> ${text('heroKicker')}`,true);
+      set('.hero-copy h1',text('heroTitle'),true);
+      set('.hero-copy>p',text('heroDescription'));
+      set('#exploreButton',`${text('explore')} <span>↘</span>`,true);
+      set('.hero-trust',`<b>✳</b> ${text('heroTrust')}`,true);
+      set('.hero-art-kicker',text('localEdit'));
+      set('.hero-empty-art>strong',text('sellerHere'),true);
+      set('.hero-art-caption',text('sellerOpen'));
+      set('.hero-seller-link',`${text('sellerSignup')} <b>↗</b>`,true);
+      set('.category-intro small',text('categoryIntro'));
+      set('.category-intro b',text('categoryHeading'));
+      const hasCatalog=PREVIEW_MODE||state.products.length>0;
+      set('.feed-section .section-heading .eyebrow',`<span class="heading-line"></span>${text(hasCatalog?'localEdit':'marketplaceEmpty')}`,true);
+      set('.feed-section .section-heading h2',text(hasCatalog?'marketplaceHeading':'marketplaceEmptyHeading'),true);
+      set('#viewAll',`${text('viewAll')} <span>↗</span>`,true);
+      set('.feed-aside .aside-head small',text('peopleToKnow'));
+      set('.feed-aside .aside-head h3',text('madeBy'),true);
+      set('.aside-note p',text('discoverMakers'));
+      set('.aside-note b',text('localStarts'));
+      set('.story-label',`${text('promise')} ✳`);
+      set('.story-banner h2',text('promiseHeading'),true);
+      $$('.promise-items>div span',home).forEach((element,index)=>{
+        const key=['promiseOne','promiseTwo','promiseThree'][index];
+        if(key)element.innerHTML=text(key);
+      });
+      set('.story-hand',`${text('madeIn')} ↗`);
+      set('.security-story .eyebrow',text('securityEyebrow'));
+      set('.security-story h2',text('securityHeading'),true);
+      set('.security-story p',text('securityMessage'));
+      set('.security-story a',`${text('securityLink')} ↗`);
+      set('.plans-preview .eyebrow',text('sellerSection'));
+      set('.plans-preview h2',text('sellerPitch'),true);
+      set('.plans-preview p',text('sellerPlan'));
+      set('.plans-preview [data-page="plans"]',`${text('freePlan')} <span>↗</span>`,true);
+      set('.mini-plan-row small',text('freeAtLaunch'));
+      const emptyState=home.querySelector('.product-empty');
+      if(emptyState){
+        const filtered=Boolean(state.search||state.selectedCategory!=='All');
+        const headingKey=filtered?'noResultsHeading':PREVIEW_MODE?'previewEmptyHeading':'catalogEmptyHeading';
+        const descriptionKey=filtered?'noResultsDescription':PREVIEW_MODE?'previewEmptyDescription':'catalogEmptyDescription';
+        const emptyHeading=emptyState.querySelector('h2');
+        const emptyDescription=emptyState.querySelector('p');
+        if(emptyHeading)emptyHeading.textContent=text(headingKey);
+        if(emptyDescription)emptyDescription.textContent=text(descriptionKey);
+        const clearButton=emptyState.querySelector('[data-action="clear-filters"]');
+        if(clearButton)clearButton.innerHTML=`${text('clearFilters')} <span>↗</span>`;
+        const sellerButton=emptyState.querySelector('[data-action="auth-seller"]');
+        if(sellerButton)sellerButton.innerHTML=`${text('sellerSignup')} <span>↗</span>`;
+      }
+      $$('.category',home).forEach((button)=>{
+        const code=button.dataset.category;
+        const label=button.querySelector('span:nth-child(2)');
+        if(label)label.textContent=code==='All'?text('everything'):copy[currentLanguage].categories[code]||label.textContent;
+      });
+    }
+    const search=$('#searchInput');
+    if(search)search.placeholder=text('searchPlaceholder');
+    const locationLabel=$('#locationSwitch small');
+    if(locationLabel)locationLabel.textContent=text('shoppingIn');
+    const nudge=$('.seller-nudge');
+    if(nudge){
+      nudge.querySelector('p').textContent=text('sellerNudge');
+      nudge.querySelector('span:not(.nudge-orbit)').textContent=text('sellerNudgeDescription');
+      $('#sellerCta').innerHTML=`${state.user?.role==='seller'?(currentLanguage==='ta'?'விற்பனையாளர் பக்கம்':'Seller dashboard'):text('sellerNudgeButton')} <b>↗</b>`;
+    }
+    const makerCaption=$('.sidebar-bottom>span:last-of-type');
+    if(makerCaption)makerCaption.innerHTML=text('madeForMakers');
+    const footer=$('.page-footer');
+    if(footer){
+      const careNote=footer.children[1];
+      const aboutLink=footer.querySelector('a');
+      if(careNote)careNote.innerHTML=`${text('footerNote')} <b>✳</b>`;
+      if(aboutLink)aboutLink.innerHTML=`${text('aboutStore')} ↗`;
+    }
+    const serviceBanner=$('#previewBanner');
+    if(serviceBanner?.dataset.serviceMessageKey){
+      serviceBanner.innerHTML=`<span>${text('serviceStatus')}</span><b>${text(serviceBanner.dataset.serviceMessageKey)}</b>`;
+    }
+    const navigation={
+      home:currentLanguage==='ta'?'கண்டறியுங்கள்':'Discover',
+      ideas:currentLanguage==='ta'?'யோசனைகள்':'Ideas',
+      following:currentLanguage==='ta'?'மக்களும் பலகைகளும்':'People & boards',
+      messages:currentLanguage==='ta'?'செய்திகள்':'Messages',
+      profile:currentLanguage==='ta'?'என் சுயவிவரம்':'My profile',
+    };
+    Object.entries(navigation).forEach(([page,label])=>{
+      $$('.main-nav .nav-link').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
+      $$('.mobile-nav button').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
+    });
+    const page=$$('.page-view').find((section)=>!section.classList.contains('hidden'))?.id.replace('view-','')||'home';
+    const pageTitles={
+      en:{home:'Discover',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'},
+      ta:{home:'கண்டறியுங்கள்',ideas:'யோசனைகள்',following:'மக்களும் பலகைகளும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'},
+    };
+    $('#crumbLabel').textContent=pageTitles[currentLanguage][page]||pageTitles[currentLanguage].home;
+    const authTitle=$('#modalTitle');
+    if(authTitle?.dataset.i18n)authTitle.textContent=text(authTitle.dataset.i18n);
+    $$('[data-i18n]').forEach((element)=>{
+      if(element.matches('.form-button')){
+        const icon=element.querySelector('span');
+        element.replaceChildren(document.createTextNode(text(element.dataset.i18n)),...(icon?[icon]:[]));
+      }else element.textContent=text(element.dataset.i18n);
+    });
+    $$('[data-i18n-placeholder]').forEach((element)=>{element.placeholder=text(element.dataset.i18nPlaceholder);});
+    updateUsernameStatus($('[data-username-status]'));
+    if(languageChanged&&$('#googleSignInButton'))renderGoogleButton();
   }
   function initializeMotion() {
     const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -206,6 +593,7 @@ import {
     }
     renderMakers();
     renderCategories();
+    applyLanguage();
   }
   function renderMakers() {
     const makers=makerList().slice(0,4);
@@ -295,10 +683,10 @@ import {
         const action=context==='messages'&&followed
           ?`<button class="follow-button" data-action="start-encrypted-chat" data-id="${escapeHtml(item.id)}">Message ↗</button>`
           :`<button class="follow-button ${followed?'following':''}" data-action="follow" data-id="${escapeHtml(item.id)}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button>`;
-        return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'S').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b>${escapeHtml(item.display_name)}</b><small>${escapeHtml(item.district||'Tamil Nadu')} · ${score} seller engagement points</small></span>${action}</article>`;
+        return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'S').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b>${escapeHtml(item.display_name)}</b><small>@${escapeHtml(item.owner_username)} · ${escapeHtml(item.district||'Tamil Nadu')} · ${score} seller engagement points</small></span>${action}</article>`;
       }
       const followed=Boolean(item.viewer_follows);
-      return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'P').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b>${escapeHtml(item.display_name)}</b><small>${escapeHtml(item.district||'Tamil Nadu')} · ${score} idea engagement points</small></span><button class="follow-button ${followed?'following':''}" data-action="follow-shopper" data-id="${escapeHtml(item.id)}" data-following="${followed}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button></article>`;
+      return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'P').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b>${escapeHtml(item.display_name)}</b><small>@${escapeHtml(item.username)} · ${escapeHtml(item.district||'Tamil Nadu')} · ${score} idea engagement points</small></span><button class="follow-button ${followed?'following':''}" data-action="follow-shopper" data-id="${escapeHtml(item.id)}" data-following="${followed}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button></article>`;
     }).join('')}</div>`;
   }
   function peopleScopesMarkup(scopes,context) {
@@ -380,8 +768,8 @@ import {
     const board=state.communityBoard==='innovators'?'innovators':'sellers';
     const rising=board==='innovators'?boards.rising_innovators:boards.rising_sellers;
     const leaders=boards[board]||[];
-    const leaderRows=(items,metric)=>items.length?items.slice(0,10).map((item,index)=>`<li><span class="leader-rank">${index+1}</span><span class="leader-name">${escapeHtml(item.display_name)}</span><small>${escapeHtml(item.district||'Tamil Nadu')}</small><b>${Number(item[metric]||0)}${board==='sellers'?`<small> · ${Number(item.lifetime_score||0)} total</small>`:''}</b></li>`).join(''):'<li class="leader-empty">Your community’s first entries belong here.</li>';
-    const posts=(feed.items||[]).map((post)=>`<article class="idea-card">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b>${escapeHtml(post.author_name)}</b><small>${escapeHtml(post.district||'Tamil Nadu')} · ${new Date(post.created_at).toLocaleDateString()}</small></div><span class="idea-kind">${escapeHtml(post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${post.attachment_media_url?`<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(post.author_name)}" loading="lazy">`:''}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View related product')} ↗</button>`:''}<footer><button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_liked}" aria-pressed="${post.viewer_liked}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_reposted}" aria-pressed="${post.viewer_reposted}">↻ <span>${Number(post.repost_count||0)}</span></button>${post.author_id!==state.user.id?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">Report</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">Block</button>`:''}</footer></article>`).join('');
+    const leaderRows=(items,metric)=>items.length?items.slice(0,10).map((item,index)=>`<li><span class="leader-rank">${index+1}</span><span class="leader-name">${escapeHtml(item.display_name)}</span><small>@${escapeHtml(board==='sellers'?item.owner_username:item.username)} · ${escapeHtml(item.district||'Tamil Nadu')}</small><b>${Number(item[metric]||0)}${board==='sellers'?`<small> · ${Number(item.lifetime_score||0)} total</small>`:''}</b></li>`).join(''):'<li class="leader-empty">Your community’s first entries belong here.</li>';
+    const posts=(feed.items||[]).map((post)=>`<article class="idea-card">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} (@${escapeHtml(post.reposted_by_username)}) shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b>${escapeHtml(post.author_name)}</b><small>@${escapeHtml(post.author_username)} · ${escapeHtml(post.district||'Tamil Nadu')} · ${new Date(post.created_at).toLocaleDateString()}</small></div><span class="idea-kind">${escapeHtml(post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${post.attachment_media_url?`<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(post.author_name)}" loading="lazy">`:''}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View related product')} ↗</button>`:''}<footer><button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_liked}" aria-pressed="${post.viewer_liked}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_reposted}" aria-pressed="${post.viewer_reposted}">↻ <span>${Number(post.repost_count||0)}</span></button>${post.author_id!==state.user.id?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">Report</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">Block</button>`:''}</footer></article>`).join('');
     const productOptions=state.products.map((product)=>`<option value="${escapeHtml(product.id)}">${escapeHtml(product.name)}</option>`).join('');
     const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${scope===district?'selected':''}>${escapeHtml(district)}</option>`).join('');
     section.innerHTML=`
@@ -451,15 +839,16 @@ import {
   }
   function renderPage(page) {
     const titles={home:'Discover',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
+    const tamilTitles={home:'கண்டறியுங்கள்',ideas:'யோசனைகள்',following:'மக்களும் பலகைகளும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'};
     $$('.page-view').forEach((section)=>section.classList.add('hidden'));
     const section=$(`#view-${page}`); if(section)section.classList.remove('hidden');
-    $('#crumbLabel').textContent=titles[page]||'Discover';
+    $('#crumbLabel').textContent=(currentLanguage==='ta'?tamilTitles[page]:titles[page])||(currentLanguage==='ta'?'கண்டறியுங்கள்':'Discover');
     $$('.nav-link').forEach((link)=>link.classList.toggle('active',link.dataset.page===page));
     $$('.mobile-nav button').forEach((link)=>link.classList.toggle('selected',link.dataset.page===page));
     if(page==='following')renderFollowing();
     if(page==='ideas')renderCommunity();
     if(page==='messages')renderMessages();
-    if(page==='profile'){section.innerHTML=profilePage();if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'){section.innerHTML=profilePage();const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
     if(page==='saved'){
       if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>♡</span><h2>Saved picks are not available yet.</h2><p>Saved products will appear here when that feature is connected.</p></div>';return;}
       const saved=state.products.filter((product)=>state.saved.includes(product.id));
@@ -468,20 +857,90 @@ import {
     if(page==='plans')section.innerHTML=`<div class="dash-hero"><div class="eyebrow">SELLER PLAN · FREE AT LAUNCH</div><h1>Bring your shop<br>to the neighbourhood.</h1><p>One free plan to start. Sellers manage their own packing and delivery. Paid plans and online payment are not enabled.</p></div>${plansMarkup()}`;
     if(page==='careers')section.innerHTML=PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">CAREERS · TAMIL NADU</div><h1>Bring local orders<br>closer to home.</h1><p>Join the team delivering orders from neighbourhood makers to their customers.</p></div><div class="career-cards"><article class="career-card"><span>↗</span><h3>Bike delivery partner</h3><p>Deliver local orders on flexible routes across your district.</p><button data-action="career-rider">Apply as a rider ↗</button></article><article class="career-card"><span>✳</span><h3>Packaging associate</h3><p>Prepare city orders for careful pickup and delivery.</p><button data-action="career-packing">Apply for packaging ↗</button></article></div>`:'<div class="empty-state"><span>↗</span><h2>Delivery opportunities are not open yet.</h2><p>We will publish roles here when applications can be received and reviewed.</p></div>';
   }
-  function showModal(content, className='') { $('#modalBody').innerHTML=`${PREVIEW_MODE?'<div class="preview-notice"><b>UI preview</b><span>Backend integration is in progress.</span></div>':''}${content}`; $('#modalBackdrop').classList.remove('hidden'); $('.modal').className=`modal ${className}`; }
+  function showModal(content, className='') {
+    $('#modalBody').innerHTML=`${PREVIEW_MODE?'<div class="preview-notice"><b>UI preview</b><span>Backend integration is in progress.</span></div>':''}${content}`;
+    const modal=$('.modal');
+    if(!modal.querySelector('.modal-language-toggle')){
+      const languageButton=document.createElement('button');
+      languageButton.type='button';
+      languageButton.className='language-toggle modal-language-toggle';
+      languageButton.addEventListener('click',()=>applyLanguage(currentLanguage==='en'?'ta':'en'));
+      modal.append(languageButton);
+    }
+    $('#modalBackdrop').classList.remove('hidden');
+    modal.className=`modal ${className}`;
+    applyLanguage();
+  }
   function closeModal() { $('#modalBackdrop').classList.add('hidden'); }
+  function attachUsernameField(form, initialValue='') {
+    if(!form)return;
+    const field=document.createElement('div');
+    field.className='field username-field';
+    field.innerHTML=`<label for="accountUsername" data-i18n="username">${text('username')}</label><input id="accountUsername" name="username" type="text" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9._]{1,28}[A-Za-z0-9]" autocomplete="username" autocapitalize="none" spellcheck="false" data-i18n-placeholder="usernamePlaceholder" placeholder="${text('usernamePlaceholder')}" required><small data-username-status data-message-key="usernameHint" aria-live="polite">${text('usernameHint')}</small>`;
+    const input=field.querySelector('input');
+    input.value=initialValue;
+    const nameInput=form.querySelector('[name="name"], [name="display_name"]');
+    const reference=nameInput?.closest('.field')?.nextElementSibling
+      || form.querySelector('[name="location"]')?.closest('.field')
+      || form.querySelector('button[type="submit"]');
+    if(reference)reference.before(field);else form.append(field);
+    const status=field.querySelector('[data-username-status]');
+    let timer;
+    let requestId=0;
+    const checkAvailability=async()=>{
+      const username=input.value.trim().replace(/^@/,'').toLowerCase();
+      if(!/^[a-z0-9](?:[a-z0-9._]{1,28}[a-z0-9])$/.test(username)){
+        status.dataset.messageKey='usernameInvalid';
+        status.dataset.username='';
+        status.dataset.suggestion='';
+        updateUsernameStatus(status);
+        return;
+      }
+      const currentRequest=++requestId;
+      status.dataset.messageKey='usernameChecking';
+      status.dataset.username='';
+      status.dataset.suggestion='';
+      updateUsernameStatus(status);
+      const result=await apiRequest(`/auth/username-availability?username=${encodeURIComponent(username)}`,{}, {silent:true});
+      if(currentRequest!==requestId)return;
+      if(!result){status.dataset.messageKey='usernameCheckFailed';}
+      else if(result.available){status.dataset.messageKey='usernameAvailable';status.dataset.username=result.username;}
+      else{status.dataset.messageKey='usernameTaken';status.dataset.suggestion=result.suggestion||'';}
+      updateUsernameStatus(status);
+    };
+    input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(checkAvailability,300);});
+    field.addEventListener('click',(event)=>{
+      const suggestion=event.target.closest('[data-username]');
+      if(!suggestion)return;
+      input.value=suggestion.dataset.username;
+      checkAvailability();
+    });
+    if(nameInput&&!initialValue){
+      nameInput.addEventListener('input',()=>{
+        if(input.dataset.edited==='true')return;
+        const candidate=nameInput.value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9._]/g,'').replace(/^[._]+|[._]+$/g,'').slice(0,30).replace(/[._]+$/g,'');
+        if(candidate.length>=3){input.value=candidate;clearTimeout(timer);timer=setTimeout(checkAvailability,300);}
+      });
+    }
+    input.addEventListener('input',()=>{input.dataset.edited='true';});
+    if(initialValue)checkAvailability();
+  }
   function authModal(mode='login', presetRole='buyer') {
     if(!API_BASE_URL&&!PREVIEW_MODE){showModal('<div class="modal-kicker">ACCOUNT SERVICES</div><h2 id="modalTitle">Sign-in is not available yet.</h2><p>This site is not connected to its account service. No account can be created or accessed right now.</p><button class="button-dark" data-action="close-modal">Close</button>');return;}
     const signup=mode==='signup';
-    const authSwitch=`<div class="auth-switch"><button class="${!signup?'selected':''}" data-action="auth-mode" data-mode="login">Sign in</button><button class="${signup?'selected':''}" data-action="auth-mode" data-mode="signup">Create account</button></div>`;
-    const signupCapNote=signup&&API_BASE_URL&&!PREVIEW_MODE?'<p class="faint">Research pilot: limited to 50 total accounts, including sellers and staff. Existing accounts can continue to sign in.</p>':'';
+    const authSwitch=`<div class="auth-switch"><button class="${!signup?'selected':''}" data-action="auth-mode" data-mode="login" data-i18n="signIn">${text('signIn')}</button><button class="${signup?'selected':''}" data-action="auth-mode" data-mode="signup" data-i18n="createAccount">${text('createAccount')}</button></div>`;
+    const authTitleKey=signup?'createAccount':'welcomeBack';
+    const signupCapNote=signup&&API_BASE_URL&&!PREVIEW_MODE?`<p class="pilot-cap-note" data-i18n="pilotNote">${text('pilotNote')}</p>`:'';
+    const securityNote=`<p class="security-note"><strong data-i18n="accountSecurity">${text('accountSecurity')}</strong> <a href="/privacy" target="_blank" rel="noopener" data-i18n="readPrivacy">${text('readPrivacy')}</a>.</p>`;
     if(GOOGLE_ONLY_AUTH){
-      showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}${signupCapNote}<p>${signup?'Create a shopper or seller account using Google or your mobile number.':'Use Google or a mobile number to sign in.'} Email and password signup are unavailable in this mode.</p><p class="security-note"><strong>Account security</strong><br>Your privacy and account safety matter to us. <a href="/privacy" target="_blank" rel="noopener">Read the privacy notice</a>.</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm"><div class="google-signin"><div id="googleSignInButton"></div></div></form>`:''}<button type="button" class="text-button mobile-auth-option hidden" data-action="${signup?'phone-otp-signup':'phone-otp-login'}">${signup?'Create account with mobile OTP':'Sign in with mobile OTP'}</button><div class="signup-help"><span>Need help?</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div>`);
+      showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'googleSignup':'googleOrMobile'}">${text(signup?'googleSignup':'googleOrMobile')}</p>${authSwitch}${signupCapNote}${securityNote}<p class="auth-mode-note" data-i18n="noEmailPassword">${text('noEmailPassword')}</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm"><div class="google-signin"><div id="googleSignInButton"></div></div></form>`:''}<button type="button" class="text-button mobile-auth-option hidden" data-action="${signup?'phone-otp-signup':'phone-otp-login'}" data-i18n="${signup?'mobileSignup':'mobileSignin'}">${text(signup?'mobileSignup':'mobileSignin')}</button><div class="signup-help"><span>${currentLanguage==='ta'?'உதவி வேண்டுமா?':'Need help?'}</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div>`);
       refreshPhoneAuthOption();
       if(GOOGLE_CLIENT_ID)renderGoogleButton();
       return;
     }
-    showModal(`<div class="modal-kicker">${signup?'CREATE ACCOUNT':'MAKELIFEEASY PRODUCT STORE'}</div><h2 id="modalTitle">${signup?'Create your account':'Sign in'}</h2>${authSwitch}${signupCapNote}<p class="security-note"><strong>Account security</strong><br>Your privacy and account safety matter to us. <a href="/privacy" target="_blank" rel="noopener">Read the privacy notice</a>.</p>${API_BASE_URL&&GOOGLE_CLIENT_ID?'<div class="google-signin"><div id="googleSignInButton"></div><p class="faint" style="text-align:center">or use your email and password</p></div>':''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer">Shopper</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller">Seller</button>${PREVIEW_MODE?'<button type="button" class="role-option" data-role="rider">Rider</button>':''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName">Your name</label><input id="authName" name="name" autocomplete="name" placeholder="Full name" required minlength="2"></div>${presetRole==='seller'?'<div class="field"><label for="storeName">Store name</label><input id="storeName" name="storeName" placeholder="Store name" required></div>':''}<div class="field"><label for="authLocation">${presetRole==='seller'?'Your city':'Your district'}</label><input id="authLocation" name="location" placeholder="Chennai"></div>`:''}<div class="field"><label for="authEmail">Email address · username</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?'At least 12 characters':'Password'}" required ${signup?'minlength="12"':''}></div><button class="button-dark form-button" type="submit">${signup?'Create account':'Sign in'} <span>↗</span></button>${signup?'<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup">Create account with mobile OTP</button>':'<button type="button" class="text-button" data-action="forgot-password">Forgot your password?</button><button type="button" class="text-button" data-action="email-otp-signin">Sign in with an email code</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login">Sign in with mobile OTP</button>'}</form>`);
+    const formTitle=signup?text('createAccountHelp'):text('signInHelp');
+    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'createAccountHelp':'signInHelp'}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}${API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><div id="googleSignInButton"></div><p class="auth-divider" data-i18n="emailOrPassword">${text('emailOrPassword')}</p></div>`:''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>${presetRole==='seller'?`<div class="field"><label for="storeName" data-i18n="shopName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" data-i18n-placeholder="shopName" required></div>`:''}`:''}<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div><div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'createAccountButton':'signInButton'}">${text(signup?'createAccountButton':'signInButton')} <span>↗</span></button>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>`);
+    if(signup)attachUsernameField($('#authForm'));
     refreshPhoneAuthOption();
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();
   }
@@ -497,6 +956,7 @@ import {
   }
   function phoneSignupModal() {
     showModal(`<div class="modal-kicker">CREATE ACCOUNT WITH MOBILE</div><h2 id="modalTitle">Start with your number.</h2><p>We’ll text a one-time code to verify your mobile number. No email address is needed.</p><form class="modal-form" id="phoneSignupRequestForm"><div class="role-picker"><button type="button" class="role-option selected" data-phone-role="buyer">Shopper</button><button type="button" class="role-option" data-phone-role="seller">Seller</button></div><input type="hidden" name="account_type" value="buyer"><div class="field"><label for="phoneSignupName">Your name</label><input id="phoneSignupName" name="display_name" autocomplete="name" minlength="2" maxlength="120" required></div><div class="field hidden" id="phoneSignupStoreField"><label for="phoneSignupStore">Shop name</label><input id="phoneSignupStore" name="store_name" minlength="2" maxlength="160" placeholder="Your shop name" disabled></div><div class="field"><label for="phoneSignupDistrict">District (optional)</label><select id="phoneSignupDistrict" name="location"><option value="">Choose your district</option>${districts.map((district)=>`<option value="${escapeHtml(district)}">${escapeHtml(district)}</option>`).join('')}</select></div><div class="field"><label for="phoneSignupNumber">Mobile number</label><div class="phone-input"><span>+91</span><input id="phoneSignupNumber" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210" required></div></div><button class="button-dark form-button" type="submit">Send verification code <span>↗</span></button></form>`);
+    attachUsernameField($('#phoneSignupRequestForm'));
     $$('#phoneSignupRequestForm [data-phone-role]').forEach((button)=>button.addEventListener('click',()=>{const seller=button.dataset.phoneRole==='seller';$('#phoneSignupRequestForm [name="account_type"]').value=seller?'seller':'buyer';$$('#phoneSignupRequestForm [data-phone-role]').forEach((item)=>item.classList.toggle('selected',item===button));$('#phoneSignupStoreField').classList.toggle('hidden',!seller);$('#phoneSignupStore').disabled=!seller;$('#phoneSignupStore').required=seller;}));
   }
   function phoneLoginModal() {
@@ -504,7 +964,7 @@ import {
   }
   function phoneCodeModal(phone, signup, details={}) {
     const target=signup?'phoneSignupVerifyForm':'phoneLoginVerifyForm';
-    const profile=signup?`<input type="hidden" name="display_name" value="${escapeHtml(details.display_name||'')}"><input type="hidden" name="account_type" value="${escapeHtml(details.account_type||'buyer')}"><input type="hidden" name="store_name" value="${escapeHtml(details.store_name||'')}"><input type="hidden" name="location" value="${escapeHtml(details.location||'')}">`:'';
+    const profile=signup?`<input type="hidden" name="display_name" value="${escapeHtml(details.display_name||'')}"><input type="hidden" name="username" value="${escapeHtml(details.username||'')}"><input type="hidden" name="account_type" value="${escapeHtml(details.account_type||'buyer')}"><input type="hidden" name="store_name" value="${escapeHtml(details.store_name||'')}"><input type="hidden" name="location" value="${escapeHtml(details.location||'')}">`:'';
     showModal(`<div class="modal-kicker">${signup?'VERIFY MOBILE NUMBER':'MOBILE SIGN IN'}</div><h2 id="modalTitle">Enter your SMS code.</h2><p>Enter the one-time code sent to <b>+91 ${escapeHtml(phone)}</b>.</p><form class="modal-form" id="${target}" data-phone="${escapeHtml(phone)}">${profile}<div class="field"><label for="phoneOtpCode">One-time code</label><input id="phoneOtpCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" maxlength="10" placeholder="123456" required></div><button class="button-dark form-button" type="submit">${signup?'Verify and create account':'Verify and sign in'} <span>↗</span></button></form>`);
   }
   async function renderGoogleButton() {
@@ -513,8 +973,10 @@ import {
       await googleScriptPromise;
       const container=$('#googleSignInButton');
       if(!container||!window.google?.accounts?.id)return;
-      window.google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleGoogleCredential});
-      window.google.accounts.id.renderButton(container,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',width:320});
+      window.google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleGoogleCredential,locale:currentLanguage==='ta'?'ta':'en'});
+      const buttonWidth=Math.max(200,Math.min(320,Math.floor(container.getBoundingClientRect().width)));
+      container.replaceChildren();
+      window.google.accounts.id.renderButton(container,{theme:currentTheme==='dark'?'filled_black':'outline',size:'large',text:'continue_with',shape:'rectangular',width:buttonWidth});
     } catch(error) {
       googleScriptPromise=null;
       toast(GOOGLE_ONLY_AUTH?'Google sign-in could not load. Please try again later.':'Google sign-in could not load. Please use email and password.');
@@ -525,15 +987,19 @@ import {
     const form=$('#authForm')||$('#googleAuthForm');
     if(!response.credential||!form)return;
     const values=Object.fromEntries(new FormData(form));
-    const result=await apiRequest('/auth/google',{method:'POST',body:JSON.stringify({credential:response.credential})});
+    const accountType=form.id==='authForm'&&form.dataset.mode==='signup'?values.role:undefined;
+    const result=await apiRequest('/auth/google',{method:'POST',body:JSON.stringify({credential:response.credential,account_type:accountType})});
     if(!result)return;
     csrfToken=result.csrf_token;state.user=adaptApiUser(result.user);await loadPreferences();await loadSellerApplication();persist();syncUser();
     if(result.is_new_account){googleProfileSetupModal(result.user);return;}
     closeModal();renderPage('profile');toast('Signed in with Google.');
   }
   function googleProfileSetupModal(user) {
-    showModal(`<div class="modal-kicker">FINISH SETTING UP</div><h2 id="modalTitle">Make your account yours.</h2><p>Google confirmed your email. Add a few details to get your MakeLifeEasy account ready.</p><form class="modal-form" id="googleProfileSetupForm"><div class="field"><label for="googleProfileName">Your name</label><input id="googleProfileName" name="display_name" autocomplete="name" value="${escapeHtml(user.display_name||'')}" minlength="2" maxlength="120" required></div><div class="field"><label for="googleProfileType">Account type</label><select id="googleProfileType" name="account_type" required><option value="buyer">Shopper</option><option value="seller">Seller</option></select></div><div class="field hidden" id="googleStoreNameField"><label for="googleStoreName">Shop name</label><input id="googleStoreName" name="store_name" maxlength="160" placeholder="Your shop name" disabled></div><div class="field"><label for="googleProfileDistrict">District (optional)</label><select id="googleProfileDistrict" name="location"><option value="">Choose your district</option>${districts.map((district)=>`<option value="${escapeHtml(district)}">${escapeHtml(district)}</option>`).join('')}</select></div><button class="button-dark form-button" type="submit">Continue <span>↗</span></button></form>`);
-    $('#googleProfileType').addEventListener('change',(event)=>{const isSeller=event.target.value==='seller';const field=$('#googleStoreNameField');const input=$('#googleStoreName');field.classList.toggle('hidden',!isSeller);input.disabled=!isSeller;input.required=isSeller;});
+    showModal(`<div class="modal-kicker">FINISH SETTING UP</div><h2 id="modalTitle">Make your account yours.</h2><p>Google confirmed your email. Add a few details to get your MakeLifeEasy account ready.</p><form class="modal-form" id="googleProfileSetupForm"><div class="field"><label for="googleProfileName">Your name</label><input id="googleProfileName" name="display_name" autocomplete="name" value="${escapeHtml(user.display_name||'')}" minlength="2" maxlength="120" required></div><div class="field"><label for="googleProfileType">Account type</label><select id="googleProfileType" name="account_type" required><option value="buyer" ${user.account_type==='buyer'?'selected':''}>Shopper</option><option value="seller" ${user.account_type==='seller'?'selected':''}>Seller</option></select></div><div class="field hidden" id="googleStoreNameField"><label for="googleStoreName">Shop name</label><input id="googleStoreName" name="store_name" maxlength="160" placeholder="Your shop name" disabled></div><div class="field"><label for="googleProfileDistrict">District (optional)</label><select id="googleProfileDistrict" name="location"><option value="">Choose your district</option>${districts.map((district)=>`<option value="${escapeHtml(district)}">${escapeHtml(district)}</option>`).join('')}</select></div><button class="button-dark form-button" type="submit">Continue <span>↗</span></button></form>`);
+    attachUsernameField($('#googleProfileSetupForm'), user.username||'');
+    const updateGoogleStoreField=(isSeller)=>{const field=$('#googleStoreNameField');const input=$('#googleStoreName');field.classList.toggle('hidden',!isSeller);input.disabled=!isSeller;input.required=isSeller;};
+    updateGoogleStoreField(user.account_type==='seller');
+    $('#googleProfileType').addEventListener('change',(event)=>updateGoogleStoreField(event.target.value==='seller'));
   }
   function forgotPasswordModal() {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Reset your password.</h2><p>We’ll send instructions if an account matches that email.</p><form class="modal-form" id="passwordResetRequestForm"><div class="field"><label for="resetEmail">Email address</label><input id="resetEmail" name="email" type="email" autocomplete="email" required></div><button class="button-dark form-button" type="submit">Send instructions <span>↗</span></button></form>`);
@@ -588,7 +1054,7 @@ import {
   }
   function adaptApiUser(user) {
     const membership=user?.seller_memberships?.[0];
-    return user?{id:user.id,name:user.display_name,email:user.email,phone:user.phone_number||null,role:user.is_superadmin?'superadmin':user.is_admin||user.account_type==='admin'?'admin':membership?'seller':user.account_type,emailVerified:user.email_verified===true,avatarUrl:user.has_avatar?`${API_BASE_URL}/users/me/avatar`:null,storeName:membership?.seller_name||'',sellerId:membership?.seller_id||null,sellerStatus:membership?.seller_status||null,storeAvatarUrl:membership?.seller_avatar_url||null,bio:membership?.bio||user.bio||'',location:membership?.location||user.shopping_district_name||'Chennai'}:null;
+    return user?{id:user.id,name:user.display_name,username:user.username,email:user.email,phone:user.phone_number||null,role:user.is_superadmin?'superadmin':user.is_admin||user.account_type==='admin'?'admin':membership?'seller':user.account_type,emailVerified:user.email_verified===true,avatarUrl:user.has_avatar?`${API_BASE_URL}/users/me/avatar`:null,storeName:membership?.seller_name||'',sellerId:membership?.seller_id||null,sellerStatus:membership?.seller_status||null,storeAvatarUrl:membership?.seller_avatar_url||null,bio:membership?.bio||user.bio||'',location:membership?.location||user.shopping_district_name||'Chennai'}:null;
   }
   function adaptApiProduct(item) {
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
@@ -633,7 +1099,9 @@ import {
   function showServiceNotice(message) {
     const banner=$('#previewBanner');
     if(!banner)return;
-    banner.innerHTML=`<span>SERVICE STATUS</span><b>${escapeHtml(message)}</b>`;
+    const messageKey=message.includes('not configured')?'serviceNotConfigured':'serviceUnavailable';
+    banner.dataset.serviceMessageKey=messageKey;
+    applyLanguage();
   }
   async function loadPreferences() {
     const preferences=await apiRequest('/users/me/preferences',{}, {silent:true});
@@ -725,7 +1193,13 @@ import {
   function addProductModal() {
     if(!state.user){authModal('signup','seller');return;}if(state.user.role!=='seller'){toast('Create a seller account to add products.');authModal('signup','seller');return;}
     if(API_BASE_URL&&state.user.sellerStatus!=='active'){showModal(`<div class="modal-kicker">SELLER REVIEW</div><h2 id="modalTitle">Publishing unlocks after approval.</h2><p>Your seller application is ${escapeHtml(state.user.sellerStatus||'pending')}. An administrator must approve your shop before products, photos, and videos can be published.</p><button class="text-button" data-action="close-modal">Close</button>`);return;}
-    showModal(`<div class="modal-kicker">A NEW LOCAL FIND</div><h2 id="modalTitle">Put your good thing out there.</h2><p>Share a product with the people who’ll love it. Upload a photo (JPEG, PNG, WebP up to 10 MB) or a video (MP4, WebM up to 40 MB).</p><form class="modal-form" id="productForm"><div class="field"><label>Product name</label><input name="name" required maxlength="120" placeholder="What do you make?"></div><div class="field-row"><div class="field"><label>Price (₹)</label><input name="price" type="number" min="1" required placeholder="850"></div><div class="field"><label>Opening stock</label><input name="quantity" type="number" min="0" max="10000000" value="1" required></div></div><div class="field"><label>Unit / size</label><input name="unit" placeholder="1 piece"></div><div class="field"><label>Category</label><select name="type"><option value="Food">Food & pantry</option><option value="Textiles">Wear & weave</option><option value="Home">Home & living</option><option value="Fresh">Fresh picks</option><option value="Bike">Bike parts & accessories</option><option value="Beauty">Beauty & essentials</option><option value="Wall art">Wall stickers</option><option value="Fan art">Tamil cinema fan art</option></select></div><div class="field-row"><div class="field"><label>Post format</label><select name="mediaType"><option value="image">Product photo</option><option value="video">Product video</option></select></div><div class="field"><label>Choose a photo or video</label><input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required></div></div><div id="productMediaPreview" class="hidden"></div><div class="field"><label>A little story (optional)</label><textarea name="description" maxlength="1200" placeholder="What makes this one special?"></textarea></div><button class="button-dark form-button">Share this product <span>↗</span></button></form>`);
+    const mediaFields=SELLER_VIDEO_UPLOADS_ENABLED
+      ?'<div class="field-row"><div class="field"><label>Post format</label><select name="mediaType"><option value="image">Product photo</option><option value="video">Product video</option></select></div><div class="field"><label>Choose a photo or video</label><input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required></div></div>'
+      :'<input name="mediaType" type="hidden" value="image"><div class="field"><label>Product photo (JPEG, PNG, or WebP · up to 10 MB)</label><input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp" required></div>';
+    const mediaHelp=SELLER_VIDEO_UPLOADS_ENABLED
+      ?'Upload a product photo (up to 10 MB) or video (up to 40 MB).'
+      :'Product videos are paused during this research pilot to keep storage use predictable.';
+    showModal(`<div class="modal-kicker">A NEW LOCAL FIND</div><h2 id="modalTitle">Put your good thing out there.</h2><p>Share a product with the people who’ll love it. ${mediaHelp}</p><form class="modal-form" id="productForm"><div class="field"><label>Product name</label><input name="name" required maxlength="120" placeholder="What do you make?"></div><div class="field-row"><div class="field"><label>Price (₹)</label><input name="price" type="number" min="1" required placeholder="850"></div><div class="field"><label>Opening stock</label><input name="quantity" type="number" min="0" max="10000000" value="1" required></div></div><div class="field"><label>Unit / size</label><input name="unit" placeholder="1 piece"></div><div class="field"><label>Category</label><select name="type"><option value="Food">Food & pantry</option><option value="Textiles">Wear & weave</option><option value="Home">Home & living</option><option value="Fresh">Fresh picks</option><option value="Bike">Bike parts & accessories</option><option value="Beauty">Beauty & essentials</option><option value="Wall art">Wall stickers</option><option value="Fan art">Tamil cinema fan art</option></select></div>${mediaFields}<div id="productMediaPreview" class="hidden"></div><div class="field"><label>A little story (optional)</label><textarea name="description" maxlength="1200" placeholder="What makes this one special?"></textarea></div><button class="button-dark form-button">Share this product <span>↗</span></button></form>`);
     const form=$('#productForm');
     const fileInput=form.elements.mediaFile;
     const mediaTypeInput=form.elements.mediaType;
@@ -771,6 +1245,7 @@ import {
   function editProfileModal() {
     if(!state.user)return;const user=state.user;
     showModal(`<div class="modal-kicker">YOUR PRODUCT STORE PROFILE</div><h2 id="modalTitle">Make it yours.</h2><p>Help shoppers get to know the person behind the products.</p><form class="modal-form" id="profileForm">${user.role==='seller'?`<div class="field"><label>Store name</label><input name="storeName" value="${escapeHtml(user.storeName||'')}" required></div>`:''}<div class="field"><label>City / district</label><input name="location" value="${escapeHtml(user.location||'Tamil Nadu')}"></div><div class="field"><label>About you</label><textarea name="bio" maxlength="240" placeholder="A little about what you make">${escapeHtml(user.bio||'')}</textarea></div><button class="button-dark form-button">Save profile <span>↗</span></button></form><section class="dashboard-section"><h3>Private account photo</h3><p class="faint">Only you can see this photo after signing in.</p><form class="modal-form" id="accountAvatarForm"><div class="field"><label>Choose JPEG, PNG, or WebP (up to 5 MB)</label><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></div><button class="button-dark form-button">Upload private photo <span>↗</span></button></form></section>${user.role==='seller'?`<section class="dashboard-section"><h3>Shop logo or avatar</h3><p class="faint">This appears publicly with your approved shop and products. JPEG, PNG, or WebP up to 5 MB.</p><form class="modal-form" id="storeAvatarForm"><div class="field"><label>Choose a shop photo</label><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></div><button class="button-dark form-button">Upload shop photo <span>↗</span></button></form></section>`:''}`);
+    attachUsernameField($('#profileForm'), user.username||'');
   }
   async function openOrders(sellerMode=false) {
     if(!state.user){authModal('login');return;}
@@ -980,7 +1455,7 @@ import {
       if(API_BASE_URL){toast('Messaging is a preview and is not connected to the API yet.');return;}const sellerId=form.dataset.id;const text=String(new FormData(form).get('text')||'').trim();if(!text)return;let chat=state.conversations.find((item)=>item.sellerId===sellerId);if(!chat){chat={sellerId,messages:[]};state.conversations.push(chat);}chat.messages.push({text,from:state.user.id,at:new Date().toISOString()});persist();openChat(sellerId);toast('Message sent.');
     } else if(form.id==='profileForm'){
       const values=Object.fromEntries(new FormData(form));
-      if(API_BASE_URL){const route=state.user.role==='seller'?'/seller/me':'/users/me';const result=await apiRequest(route,{method:'PATCH',body:JSON.stringify(values)});if(!result)return;if(state.user.role==='seller'){state.user={...state.user,storeName:result.display_name,bio:result.bio,location:values.location||state.user.location};}else{state.user=adaptApiUser(result.user||result);}}
+      if(API_BASE_URL){const route=state.user.role==='seller'?'/seller/me':'/users/me';const result=await apiRequest(route,{method:'PATCH',body:JSON.stringify(values)});if(!result)return;if(state.user.role==='seller'){state.user={...state.user,username:result.user?.username||state.user.username,storeName:result.display_name,bio:result.bio,location:values.location||state.user.location};}else{state.user=adaptApiUser(result.user||result);}}
       else state.user={...state.user,...values};
       persist();syncUser();closeModal();renderPage('profile');toast('Your profile is updated.');
     }
@@ -1007,6 +1482,14 @@ import {
     if(!COMMUNITY_FEATURES_ENABLED)$('#topMessages').classList.add('hidden');
     $('#cartButton').classList.add('hidden');
   }
+  const languageToggle=document.createElement('button');
+  languageToggle.type='button';
+  languageToggle.id='languageToggle';
+  languageToggle.className='language-toggle';
+  languageToggle.setAttribute('aria-label','Switch language to Tamil');
+  $('#themeToggle').before(languageToggle);
+  languageToggle.addEventListener('click',()=>applyLanguage(currentLanguage==='en'?'ta':'en'));
+  initializeVectorIcons();
   $('#searchInput').addEventListener('input',(event)=>{state.search=event.target.value;renderHomeGrid();});
   $('#sellerCta').addEventListener('click',()=>state.user?.role==='seller'?renderPage('profile'):authModal('signup','seller'));
   $('#helpButton')?.addEventListener('click',supportInfoModal);
@@ -1021,5 +1504,5 @@ import {
   applyTheme(currentTheme);
   initializeMotion();
   $('#themeToggle').addEventListener('click',toggleTheme);
-  $('#cartCount').textContent=state.cart.length;syncUser();syncLocation();renderHomeGrid();renderPage('home');bootstrapApi();processAccountLink();
+  $('#cartCount').textContent=state.cart.length;syncUser();syncLocation();renderHomeGrid();renderPage('home');applyLanguage();bootstrapApi();processAccountLink();
 })();

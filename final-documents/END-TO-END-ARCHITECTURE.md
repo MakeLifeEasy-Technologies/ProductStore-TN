@@ -1,0 +1,86 @@
+# Product Store end-to-end architecture
+
+## Production request and data flow
+
+```mermaid
+flowchart LR
+    Shopper[Shopper or seller browser]
+    Static[Cloudflare Pages static frontend]
+    Runtime[Generated public runtime config]
+    Functions[Cloudflare Pages Functions<br/>/api/v1/*]
+    D1[(Cloudflare D1<br/>accounts, catalog, orders,<br/>roles, community, chat metadata)]
+    R2[(Cloudflare R2<br/>managed media objects)]
+    Google[Google Identity Services]
+    Resend[Resend email API]
+    Twilio[Twilio Verify]
+    Delivery[Seller delivery<br/>cash or UPI at delivery]
+
+    Shopper --> Static
+    Static --> Runtime
+    Static -->|same-origin API calls| Functions
+    Shopper -->|OAuth credential| Google
+    Static -->|credential for server verification| Functions
+    Functions -->|validate identity| Google
+    Functions --> D1
+    Functions -->|upload/read/delete managed objects| R2
+    Functions -->|email verification and sign-in codes| Resend
+    Functions -->|phone verification codes| Twilio
+    Functions -->|order record and stock operations| D1
+    Shopper -->|pays seller at delivery| Delivery
+```
+
+## Components
+
+| Component | Responsibility |
+|---|---|
+| Browser frontend (`index.html`, `app.js`, CSS and static assets) | Product discovery, profiles, community, seller workflows, and checkout UI |
+| `build-pages.mjs` | Copies the frontend into `dist/` and generates `runtime-config.js` from build settings |
+| Cloudflare Pages | Serves static assets and routes same-origin `/api/v1/*` requests to Pages Functions |
+| Pages Functions (`functions/api/v1/[[path]].js`) | Authentication and authorization, validation, quotas, order/catalog logic, file handling, and API responses |
+| D1 | Persistent production relational data; schema changes are in `migrations/` |
+| R2 | Managed seller, community, profile, and shop image objects; the application stores object keys/metadata in D1 |
+| Google Identity Services | Browser sign-in credential; the API verifies the credential server-side |
+| Resend | Email verification, sign-in, and recovery messages |
+| Twilio Verify | Phone verification; live delivery was not successful in the prior check |
+| Seller delivery/payment | The current checkout records an order; cash or UPI is paid to the seller at delivery. The platform has no online payment processor configured. |
+
+The project also contains a FastAPI/PostgreSQL backend scaffold under `backend/`. It is not the deployed storefront API and does not currently implement the full production feature set.
+
+## Important flows
+
+### Signup and sign-in
+
+1. The browser submits a signup request to same-origin Pages Functions.
+2. The API validates input, checks existing identities and username uniqueness, and enforces configured account quotas.
+3. D1 conditional inserts enforce the total and account-type caps at write time.
+4. Email OTPs are delivered by Resend; phone codes are requested through Twilio Verify.
+5. Successful authentication creates a server-side D1 session and returns an `HttpOnly`, `Secure`, `SameSite=Lax` cookie with a CSRF token for mutations.
+6. Google sign-in credentials are verified by the API before a session is issued.
+
+### Seller catalog and media
+
+1. An approved seller submits product details to the API.
+2. The API checks seller membership/status, validates product details, and performs a conditional D1 insert subject to the per-shop product cap.
+3. Uploads are checked for declared type, size, and supported file signature.
+4. Managed objects are written to R2 and tracked in D1. If the conditional D1 registration fails, the API attempts to delete the newly written object.
+5. Media reads pass through API routes that check the associated record and access policy.
+
+### Checkout and order fulfillment
+
+1. The browser submits the shipping/contact and payment-at-delivery choice.
+2. The API records the order and order items in D1 and applies inventory checks.
+3. The seller fulfills the order and collects cash or UPI directly at delivery.
+4. The platform does not collect, tokenize, or process the buyer's payment. Online payment integration is not present.
+
+## Deployment environments
+
+- **Production:** Cloudflare Pages project with production D1 and R2 bindings; checkout is enabled and community features are enabled. Videos are disabled.
+- **Preview:** Separate preview D1/R2 bindings; checkout and community features are disabled by the current configuration. Videos are disabled.
+- Keep environment-specific values and secrets in Cloudflare settings; do not copy production credentials into preview.
+
+## Boundaries and operational notes
+
+- Quotas and role checks are API/D1 enforced; the frontend only reflects the public feature flags.
+- D1 metadata counts are not the same as a full R2 bucket inventory or billed usage.
+- The production database's single-superadmin unique index is provided by migration `0016_single_superadmin.sql`; it must be applied as part of a rehearsed release.
+- The system diagram describes the current implementation, not a claim of independent certification, guaranteed availability, or complete protection against compromise.

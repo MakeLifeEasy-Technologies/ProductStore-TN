@@ -23,7 +23,8 @@ const authMode = JSON.stringify(productionPagesBuild ? 'email' : process.env.AUT
 const checkoutSetting = process.env.DISABLE_CHECKOUT?.toLowerCase();
 const disableCheckout = checkoutSetting === 'true' || (checkoutSetting !== 'false' && !productionPagesBuild);
 const communityFeaturesEnabled = process.env.COMMUNITY_FEATURES_ENABLED?.toLowerCase() === 'true';
-const runtimeConfig = `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode}, DISABLE_CHECKOUT: ${disableCheckout}, COMMUNITY_FEATURES_ENABLED: ${communityFeaturesEnabled} };\n`;
+const sellerVideoUploadsEnabled = process.env.SELLER_VIDEO_UPLOADS_ENABLED?.toLowerCase() === 'true';
+const runtimeConfig = `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode}, DISABLE_CHECKOUT: ${disableCheckout}, COMMUNITY_FEATURES_ENABLED: ${communityFeaturesEnabled}, SELLER_VIDEO_UPLOADS_ENABLED: ${sellerVideoUploadsEnabled} };\n`;
 writeFileSync(join(output, 'runtime-config.js'), runtimeConfig);
 
 const contentHash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12);

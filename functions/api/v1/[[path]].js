@@ -4,6 +4,15 @@ const MAX_BODY_BYTES = 32_000;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024;
+const PILOT_LIMIT_DEFAULTS = Object.freeze({
+  totalUsers: 50,
+  shoppers: 40,
+  sellers: 10,
+  admins: 3,
+  productsPerSeller: 20,
+  sellerMediaPerSeller: 20,
+  communityMediaPerUser: 5,
+});
 const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
 const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$fKTodsLhG1DFmrTE14CJGK3eYqxM1kecmDevCR8Opn0';
 const CATEGORIES = new Map([
@@ -105,45 +114,173 @@ async function twilioVerifyRequest(env, path, values) {
   if (!twilioVerifyReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
   const form = new URLSearchParams(values);
   const auth = btoa(`${env.TWILIO_API_KEY_SID}:${env.TWILIO_API_KEY_SECRET}`);
-  const response = await fetch(`https://verify.twilio.com/v2/Services/${encodeURIComponent(env.TWILIO_VERIFY_SERVICE_SID)}/${path}`, {
-    method: 'POST',
-    headers: { authorization: `Basic ${auth}`, 'content-type': 'application/x-www-form-urlencoded' },
-    body: form,
-  });
-  if (!response.ok) throw new HttpError(503, 'We could not send or verify the mobile code. Please try again later.');
+  let response;
+  try {
+    response = await fetch(`https://verify.twilio.com/v2/Services/${encodeURIComponent(env.TWILIO_VERIFY_SERVICE_SID)}/${path}`, {
+      method: 'POST',
+      headers: { authorization: `Basic ${auth}`, 'content-type': 'application/x-www-form-urlencoded' },
+      body: form,
+    });
+  } catch (error) {
+    console.error('Twilio Verify network request failed', {
+      operation: path,
+      error_type: error instanceof Error ? error.name : 'UnknownError',
+    });
+    throw new HttpError(503, 'We could not send or verify the mobile code. Please try again later.');
+  }
+  if (!response.ok) {
+    let providerCode = null;
+    let providerResponseFormat = 'json';
+    try {
+      const providerError = await response.json();
+      providerCode = Number.isInteger(providerError?.code) ? providerError.code : null;
+    } catch {
+      providerResponseFormat = 'non-json';
+    }
+    console.error('Twilio Verify rejected a request', {
+      operation: path,
+      status: response.status,
+      provider_code: providerCode,
+      provider_response_format: providerResponseFormat,
+    });
+    throw new HttpError(503, 'We could not send or verify the mobile code. Please try again later.');
+  }
   return response.json();
 }
 
-function configuredSignupLimit(env) {
-  if (env.SIGNUP_USER_LIMIT == null) return null;
-  const limit = Number(env.SIGNUP_USER_LIMIT);
-  if (!Number.isSafeInteger(limit) || limit < 1) throw new HttpError(503, 'Account signup is temporarily unavailable.');
+function configuredLimit(env, variable, fallback) {
+  const limit = Number(env[variable] ?? fallback);
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new HttpError(503, 'This pilot operation is temporarily unavailable.');
   return limit;
 }
 
-async function assertSignupHasCapacity(db, env) {
-  const limit = configuredSignupLimit(env);
-  if (limit === null) return;
+function pilotLimits(env) {
+  return {
+    total_users: configuredLimit(env, 'SIGNUP_USER_LIMIT', PILOT_LIMIT_DEFAULTS.totalUsers),
+    shoppers: configuredLimit(env, 'SIGNUP_SHOPPER_LIMIT', PILOT_LIMIT_DEFAULTS.shoppers),
+    sellers: configuredLimit(env, 'SIGNUP_SELLER_LIMIT', PILOT_LIMIT_DEFAULTS.sellers),
+    admins: configuredLimit(env, 'ADMIN_ROLE_LIMIT', PILOT_LIMIT_DEFAULTS.admins),
+    superadmins: 1,
+    products_per_seller: configuredLimit(env, 'SELLER_PRODUCT_LIMIT', PILOT_LIMIT_DEFAULTS.productsPerSeller),
+    seller_media_per_seller: configuredLimit(env, 'SELLER_MEDIA_ASSET_LIMIT', PILOT_LIMIT_DEFAULTS.sellerMediaPerSeller),
+    community_media_per_user: configuredLimit(env, 'COMMUNITY_MEDIA_ASSET_LIMIT', PILOT_LIMIT_DEFAULTS.communityMediaPerUser),
+  };
+}
+
+async function assertSignupHasCapacity(db, env, accountType = null) {
+  const limits = pilotLimits(env);
   const result = await db.prepare('SELECT COUNT(*) AS account_count FROM users').first();
-  if (Number(result?.account_count || 0) >= limit) {
-    throw new HttpError(409, `This research pilot has reached its ${limit}-account limit. Please contact the team for access.`);
+  if (Number(result?.account_count || 0) >= limits.total_users) {
+    throw new HttpError(409, `This research pilot has reached its ${limits.total_users}-account limit. Please contact the team for access.`);
+  }
+  if (accountType === 'buyer' || accountType === 'seller') {
+    const roleLimit = accountType === 'buyer' ? limits.shoppers : limits.sellers;
+    const roleCount = await db.prepare('SELECT COUNT(*) AS account_count FROM users WHERE account_type = ?')
+      .bind(accountType).first();
+    const label = accountType === 'buyer' ? 'shopper' : 'seller';
+    if (Number(roleCount?.account_count || 0) >= roleLimit) {
+      throw new HttpError(409, `This research pilot has reached its ${roleLimit}-${label} account limit. Please contact the team for access.`);
+    }
   }
 }
 
+const USERNAME_PATTERN = /^[a-z0-9](?:[a-z0-9._]{1,28}[a-z0-9])$/;
+const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'help', 'makelifeeasy', 'official', 'root', 'support', 'team']);
+
+function validateUsername(value) {
+  const username = String(value || '').trim().replace(/^@/, '').toLocaleLowerCase('en');
+  if (!USERNAME_PATTERN.test(username) || RESERVED_USERNAMES.has(username)) {
+    throw new HttpError(422, 'Choose a username with 3–30 letters, numbers, dots, or underscores. It must start and end with a letter or number.');
+  }
+  return username;
+}
+
+async function usernameIsAvailable(db, username, exceptUserId = null) {
+  const statement = exceptUserId
+    ? db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE AND id <> ? LIMIT 1').bind(username, exceptUserId)
+    : db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE LIMIT 1').bind(username);
+  return !(await statement.first());
+}
+
+async function requireAvailableUsername(db, value, exceptUserId = null) {
+  const username = validateUsername(value);
+  if (!(await usernameIsAvailable(db, username, exceptUserId))) {
+    throw new HttpError(409, 'That username is already taken. Choose another.');
+  }
+  return username;
+}
+
+async function updateUserUsername(db, userId, username) {
+  try {
+    await db.prepare('UPDATE users SET username = ? WHERE id = ?').bind(username, userId).run();
+  } catch (error) {
+    if (/UNIQUE constraint failed: users\.username/i.test(String(error?.message || ''))) {
+      throw new HttpError(409, 'That username is already taken. Choose another.');
+    }
+    throw error;
+  }
+}
+
+async function suggestUsername(db, displayName) {
+  const base = String(displayName || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('en')
+    .replace(/[^a-z0-9._]/g, '')
+    .replace(/^[._]+|[._]+$/g, '')
+    .slice(0, 30)
+    .replace(/[._]+$/g, '') || 'maker';
+  const root = base.length < 3 ? `${base}maker`.slice(0, 30) : base;
+  for (let suffix = 0; suffix < 1000; suffix += 1) {
+    const ending = suffix === 0 ? '' : `_${suffix + 1}`;
+    const candidate = `${root.slice(0, 30 - ending.length)}${ending}`;
+    if (!RESERVED_USERNAMES.has(candidate) && await usernameIsAvailable(db, candidate)) return candidate;
+  }
+  throw new HttpError(503, 'We could not suggest a username right now. Please choose one manually.');
+}
+
 async function insertSignupUser(db, env, fields) {
-  const limit = configuredSignupLimit(env);
+  const limits = pilotLimits(env);
   const columns = Object.keys(fields);
   const values = Object.values(fields);
   const expressions = values.map((value) => value && typeof value === 'object' && 'sql' in value ? value.sql : '?');
   const bindings = values.filter((value) => !(value && typeof value === 'object' && 'sql' in value));
+  const roleLimit = fields.account_type === 'buyer'
+    ? limits.shoppers
+    : fields.account_type === 'seller'
+      ? limits.sellers
+      : null;
   const columnSql = columns.join(', ');
   const valuesSql = expressions.join(', ');
-  const query = limit === null
-    ? `INSERT INTO users (${columnSql}) VALUES (${valuesSql})`
-    : `INSERT INTO users (${columnSql}) SELECT ${valuesSql} WHERE (SELECT COUNT(*) FROM users) < ?`;
-  const result = await db.prepare(query).bind(...bindings, ...(limit === null ? [] : [limit])).run();
-  if (limit !== null && result.meta.changes === 0) {
-    throw new HttpError(409, `This research pilot has reached its ${limit}-account limit. Please contact the team for access.`);
+  const query = `INSERT INTO users (${columnSql})
+    SELECT ${valuesSql}
+    WHERE (SELECT COUNT(*) FROM users) < ?
+    ${roleLimit === null ? '' : 'AND (SELECT COUNT(*) FROM users WHERE account_type = ?) < ?'}`;
+  let result;
+  try {
+    result = await db.prepare(query).bind(
+      ...bindings,
+      limits.total_users,
+      ...(roleLimit === null ? [] : [fields.account_type, roleLimit]),
+    ).run();
+  } catch (error) {
+    if (/UNIQUE constraint failed: users\.username/i.test(String(error?.message || ''))) {
+      throw new HttpError(409, 'That username is already taken. Choose another.');
+    }
+    throw error;
+  }
+  if (result.meta.changes === 0) {
+    const accountType = fields.account_type;
+    if (accountType === 'buyer' || accountType === 'seller') {
+      const roleLimitForType = accountType === 'buyer' ? limits.shoppers : limits.sellers;
+      const roleCount = await db.prepare('SELECT COUNT(*) AS account_count FROM users WHERE account_type = ?')
+        .bind(accountType).first();
+      if (Number(roleCount?.account_count || 0) >= roleLimitForType) {
+        const label = accountType === 'buyer' ? 'shopper' : 'seller';
+        throw new HttpError(409, `This research pilot has reached its ${roleLimitForType}-${label} account limit. Please contact the team for access.`);
+      }
+    }
+    throw new HttpError(409, `This research pilot has reached its ${limits.total_users}-account limit. Please contact the team for access.`);
   }
 }
 
@@ -155,9 +292,10 @@ async function requestPhoneCode(request, env, signup) {
   const phone = normalizeIndianPhone(body.phone);
   await rateLimit(env.DB, request, signup ? 'phone-signup-otp-phone' : 'phone-login-otp-phone', 3, 600, phone);
   if (signup) {
-    await assertSignupHasCapacity(env.DB, env);
-    const name = String(body.display_name || body.name || '').trim();
     const accountType = body.account_type === 'seller' || body.role === 'seller' ? 'seller' : 'buyer';
+    await assertSignupHasCapacity(env.DB, env, accountType);
+    const name = String(body.display_name || body.name || '').trim();
+    await requireAvailableUsername(env.DB, body.username);
     const storeName = String(body.store_name || body.storeName || '').trim();
     const location = String(body.location || '').trim();
     if (name.length < 2 || name.length > 120) throw new HttpError(422, 'Enter your name.');
@@ -187,6 +325,7 @@ async function checkPhoneCode(request, env, signup) {
   if (verification.status !== 'approved') throw new HttpError(401, 'The mobile code is invalid or has expired.');
   if (signup) {
     const name = String(body.display_name || body.name || '').trim();
+    const username = await requireAvailableUsername(env.DB, body.username);
     const accountType = body.account_type === 'seller' ? 'seller' : body.account_type === 'buyer' ? 'buyer' : null;
     const storeName = String(body.store_name || '').trim();
     const location = String(body.location || '').trim();
@@ -201,14 +340,14 @@ async function checkPhoneCode(request, env, signup) {
     if (existing) throw new HttpError(409, 'An account already uses this mobile number. Sign in instead.');
     const id = uuid();
     const hiddenEmail = `phone+${await sha256(phone)}@phone.invalid`;
-    const user = { id, email: hiddenEmail, display_name: name, account_type: accountType };
+    const user = { id, email: hiddenEmail, display_name: name, username, account_type: accountType };
     await insertSignupUser(env.DB, env, {
-      id, email: hiddenEmail, display_name: name, google_subject: `phone:${uuid()}`,
+      id, email: hiddenEmail, username, display_name: name, google_subject: `phone:${uuid()}`,
       account_type: accountType, status: 'active', phone_number: phone,
       phone_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
     });
     if (accountType === 'seller') {
-      try { await createSeller(env.DB, user, storeName, location); }
+      try { await createSeller(env.DB, env, user, storeName, location); }
       catch (error) { await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id).run(); throw error; }
     } else if (district) {
       await env.DB.prepare('UPDATE users SET shopping_district_id = ? WHERE id = ?').bind(district.id, id).run();
@@ -238,6 +377,7 @@ async function createPasswordAccount(request, env) {
   const body = await readJson(request);
   const email = String(body.email || '').trim().toLowerCase();
   const name = String(body.name || '').trim();
+  const username = await requireAvailableUsername(env.DB, body.username);
   const password = String(body.password || '');
   const accountType = (body.account_type || body.role) === 'seller' ? 'seller' : 'buyer';
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(422, 'Enter a valid email address.');
@@ -246,17 +386,17 @@ async function createPasswordAccount(request, env) {
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
   const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').bind(email).first();
   if (existing) throw new HttpError(409, 'An account already exists for this email address. Sign in or use account recovery.');
-  await assertSignupHasCapacity(env.DB, env);
+  await assertSignupHasCapacity(env.DB, env, accountType);
   const passwordHash = await hashPassword(password);
-  const user = { id: uuid(), email, display_name: name, account_type: accountType };
+  const user = { id: uuid(), email, username, display_name: name, account_type: accountType };
   const subject = `password:${uuid()}`;
   await insertSignupUser(env.DB, env, {
-    id: user.id, email, display_name: name, google_subject: subject,
+    id: user.id, email, username, display_name: name, google_subject: subject,
     account_type: accountType, status: 'active', password_hash: passwordHash,
     email_verified_at: null,
   });
   if (accountType === 'seller') {
-    try { await createSeller(env.DB, user, body.store_name, body.location); }
+    try { await createSeller(env.DB, env, user, body.store_name, body.location); }
     catch (error) { await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run(); throw error; }
   }
   await createEmailOtpChallenge(env, user, 'email_verification', 'Verify your MakeLifeEasy account');
@@ -503,7 +643,7 @@ async function verifyGoogleCredential(credential, clientId) {
 async function userOutput(db, userId) {
   const user = await db
     .prepare(
-      `SELECT u.id, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
+      `SELECT u.id, u.username, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
               u.phone_number, u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
               u.avatar_media_id IS NOT NULL AS has_avatar,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
@@ -608,7 +748,8 @@ function slugify(value) {
     .slice(0, 90) || 'local-maker';
 }
 
-async function createSeller(db, user, storeName, location) {
+async function createSeller(db, env, user, storeName, location) {
+  const sellerLimit = configuredLimit(env, 'SIGNUP_SELLER_LIMIT', PILOT_LIMIT_DEFAULTS.sellers);
   const name = String(storeName || user.display_name).trim().slice(0, 160);
   if (name.length < 2) throw new HttpError(422, 'Store name must have at least 2 characters.');
   const district = location
@@ -621,21 +762,28 @@ async function createSeller(db, user, storeName, location) {
   const sellerId = uuid();
   const memberId = uuid();
   const slug = `${slugify(name)}-${crypto.randomUUID().slice(0, 8)}`;
-  await db.batch([
+  const result = await db.batch([
     db
       .prepare(
         `INSERT INTO sellers (id, slug, display_name, home_district_id, status)
-         VALUES (?, ?, ?, ?, 'pending')`,
+         SELECT ?, ?, ?, ?, 'pending'
+         WHERE (SELECT COUNT(*) FROM sellers) < ?`,
       )
-      .bind(sellerId, slug, name, district?.id ?? null),
+      .bind(sellerId, slug, name, district?.id ?? null, sellerLimit),
     db
       .prepare(
         `INSERT INTO seller_members (id, user_id, seller_id, role, status)
-         VALUES (?, ?, ?, 'owner', 'active')`,
+         SELECT ?, ?, ?, 'owner', 'active'
+         WHERE EXISTS (SELECT 1 FROM sellers WHERE id = ?)`,
       )
-      .bind(memberId, user.id, sellerId),
-    db.prepare("UPDATE users SET account_type = 'seller' WHERE id = ?").bind(user.id),
+      .bind(memberId, user.id, sellerId, sellerId),
+    db.prepare(`UPDATE users SET account_type = 'seller' WHERE id = ?
+      AND EXISTS (SELECT 1 FROM seller_members WHERE seller_id = ? AND user_id = ?)`)
+      .bind(user.id, sellerId, user.id),
   ]);
+  if (!result[0]?.meta?.changes) {
+    throw new HttpError(409, `This research pilot has reached its ${sellerLimit}-seller account limit. Please contact the team for access.`);
+  }
 }
 
 async function sellerApplication(db, userId) {
@@ -718,7 +866,7 @@ async function searchAdminUsers(db, query) {
   return result.results;
 }
 
-async function grantAdminRole(db, actor, userId) {
+async function grantAdminRole(db, env, actor, userId) {
   const target = await db.prepare(
     'SELECT id, status, email_verified_at FROM users WHERE id = ?',
   ).bind(userId).first();
@@ -732,15 +880,28 @@ async function grantAdminRole(db, actor, userId) {
     throw new HttpError(409, 'This account already has superadmin access.');
   }
   if (currentRoles.results.some((role) => role.role_code === 'admin')) return { id: userId, is_admin: true };
-  await db.batch([
+  const adminLimit = configuredLimit(env, 'ADMIN_ROLE_LIMIT', PILOT_LIMIT_DEFAULTS.admins);
+  const result = await db.batch([
     db.prepare(
       `INSERT INTO user_roles (id, user_id, role_code, granted_by_user_id)
-       VALUES (?, ?, 'admin', ?)`,
-    ).bind(uuid(), userId, actor.id),
+       SELECT ?, ?, 'admin', ?
+       WHERE (
+        SELECT COUNT(*) FROM (
+          SELECT id FROM users WHERE account_type = 'admin'
+          UNION
+          SELECT user_id AS id FROM user_roles WHERE role_code = 'admin' AND revoked_at IS NULL
+        )
+       ) < ?`,
+    ).bind(uuid(), userId, actor.id, adminLimit),
     db.prepare(
-      "INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action) VALUES (?, ?, ?, 'admin_granted')",
-    ).bind(uuid(), actor.id, userId),
+      `INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action)
+       SELECT ?, ?, ?, 'admin_granted'
+       WHERE EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND role_code = 'admin' AND revoked_at IS NULL)`,
+    ).bind(uuid(), actor.id, userId, userId),
   ]);
+  if (!result[0]?.meta?.changes) {
+    throw new HttpError(409, `This research pilot has reached its ${adminLimit}-administrator limit.`);
+  }
   return { id: userId, is_admin: true };
 }
 
@@ -781,6 +942,7 @@ async function loginGoogle(request, env) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   await rateLimit(env.DB, request, 'google-login', 20, 60);
   const body = await readJson(request);
+  const requestedAccountType = body.account_type === 'seller' ? 'seller' : 'buyer';
   const claims = await verifyGoogleCredential(body.credential, env.GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID);
   const email = claims.email.trim().toLocaleLowerCase('en');
   let user = await env.DB
@@ -802,17 +964,19 @@ async function loginGoogle(request, env) {
   }
   let isNewAccount = false;
   if (!user) {
-    await assertSignupHasCapacity(env.DB, env);
+    await assertSignupHasCapacity(env.DB, env, requestedAccountType);
+    const displayName = claims.name.trim().slice(0, 120) || email.split('@')[0];
     user = {
       id: uuid(),
       email,
-      display_name: claims.name.trim().slice(0, 120) || email.split('@')[0],
-      account_type: 'buyer',
+      username: await suggestUsername(env.DB, displayName),
+      display_name: displayName,
+      account_type: requestedAccountType,
       status: 'active',
     };
     await insertSignupUser(env.DB, env, {
-      id: user.id, email, display_name: user.display_name, google_subject: claims.sub,
-      account_type: 'buyer', status: 'active',
+      id: user.id, email, username: user.username, display_name: user.display_name, google_subject: claims.sub,
+      account_type: requestedAccountType, status: 'active',
       email_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
     });
     isNewAccount = true;
@@ -826,6 +990,7 @@ async function completeGoogleProfile(request, env) {
   const active = await requireMutation(request, env.DB);
   const body = await readJson(request);
   const name = String(body.display_name || '').trim();
+  const username = await requireAvailableUsername(env.DB, body.username, active.user.id);
   const accountType = body.account_type === 'seller' ? 'seller' : body.account_type === 'buyer' ? 'buyer' : null;
   const storeName = String(body.store_name || '').trim();
   const location = String(body.location || '').trim();
@@ -841,10 +1006,11 @@ async function completeGoogleProfile(request, env) {
     if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
     districtId = district.id;
   }
+  await updateUserUsername(env.DB, active.user.id, username);
   await env.DB.prepare('UPDATE users SET display_name = ?, shopping_district_id = ? WHERE id = ?')
     .bind(name, districtId, active.user.id).run();
   if (accountType === 'seller' && !(await sellerForUser(env.DB, active.user.id))) {
-    await createSeller(env.DB, { ...active.user, display_name: name }, storeName, location);
+    await createSeller(env.DB, env, { ...active.user, display_name: name }, storeName, location);
   }
   const user = await userOutput(env.DB, active.user.id);
   return json({ user, csrf_token: active.session.csrf_token });
@@ -918,7 +1084,8 @@ async function listProducts(db, url, includeLikeCount = false) {
   return json({ items: rows.results.map(mapProduct), next_cursor: null });
 }
 
-async function createProduct(request, db, auth) {
+async function createProduct(request, env, auth) {
+  const { DB: db } = env;
   if (!auth.user.email_verified) throw new HttpError(403, 'Sign in with a verified Google account to publish products.');
   const seller = await sellerForUser(db, auth.user.id);
   if (!seller || seller.status !== 'active') {
@@ -950,6 +1117,9 @@ async function createProduct(request, db, auth) {
   if (!unit || unit.length > 80 || !['image', 'video'].includes(mediaType)) {
     throw new HttpError(422, 'Product unit or media type is invalid.');
   }
+  if (mediaType === 'video' && env.SELLER_VIDEO_UPLOADS_ENABLED !== 'true') {
+    throw new HttpError(409, 'Product videos are not enabled during this research pilot.');
+  }
   if (media) {
     const managedMedia = media.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
     if (managedMedia) {
@@ -976,21 +1146,26 @@ async function createProduct(request, db, auth) {
   if (!category) throw new HttpError(422, 'The selected product category is unavailable.');
   const productId = uuid();
   const variantId = uuid();
-  await db.batch([
+  const productLimit = configuredLimit(env, 'SELLER_PRODUCT_LIMIT', PILOT_LIMIT_DEFAULTS.productsPerSeller);
+  const result = await db.batch([
     db
       .prepare(
         `INSERT INTO products (id, seller_id, category_id, name, description, media_url, media_type, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'active')`,
+         SELECT ?, ?, ?, ?, ?, ?, ?, 'active'
+         WHERE (SELECT COUNT(*) FROM products WHERE seller_id = ?) < ?`,
       )
-      .bind(productId, seller.id, category.id, name, description, media, mediaType),
+      .bind(productId, seller.id, category.id, name, description, media, mediaType, seller.id, productLimit),
     db
       .prepare(
         `INSERT INTO product_variants
          (id, product_id, price_paise, compare_at_price_paise, unit_label, available_quantity)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+         SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM products WHERE id = ?)`,
       )
-      .bind(variantId, productId, price, compare, unit, quantity),
+      .bind(variantId, productId, price, compare, unit, quantity, productId),
   ]);
+  if (!result[0]?.meta?.changes) {
+    throw new HttpError(409, `This shop has reached its ${productLimit}-product pilot limit.`);
+  }
   const row = await db
     .prepare(`${PRODUCT_SELECT} AND p.id = ?`)
     .bind(productId)
@@ -1029,6 +1204,20 @@ async function uploadSellerMedia(request, env, auth) {
   const seller = await sellerForUser(env.DB, auth.user.id);
   if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
   if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Product media storage is not configured yet.');
+  if (env.SELLER_VIDEO_UPLOADS_ENABLED !== 'true') {
+    const products = await env.DB.prepare('SELECT COUNT(*) AS asset_count FROM products WHERE seller_id = ?')
+      .bind(seller.id).first();
+    const productLimit = configuredLimit(env, 'SELLER_PRODUCT_LIMIT', PILOT_LIMIT_DEFAULTS.productsPerSeller);
+    if (Number(products?.asset_count || 0) >= productLimit) {
+      throw new HttpError(409, `This shop has reached its ${productLimit}-product pilot limit.`);
+    }
+  }
+  const mediaLimit = configuredLimit(env, 'SELLER_MEDIA_ASSET_LIMIT', PILOT_LIMIT_DEFAULTS.sellerMediaPerSeller);
+  const mediaCount = await env.DB.prepare('SELECT COUNT(*) AS asset_count FROM seller_media_assets WHERE seller_id = ?')
+    .bind(seller.id).first();
+  if (Number(mediaCount?.asset_count || 0) >= mediaLimit) {
+    throw new HttpError(409, `This shop has reached its ${mediaLimit}-media-file pilot limit.`);
+  }
   const contentLength = Number(request.headers.get('Content-Length') || 0);
   if (contentLength > MAX_VIDEO_BYTES + 1_000_000) throw new HttpError(413, 'Videos must be 40 MB or smaller.');
 
@@ -1043,6 +1232,9 @@ async function uploadSellerMedia(request, env, auth) {
     throw new HttpError(422, 'Choose a photo or video file to upload.');
   }
   const mediaType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : null;
+  if (mediaType === 'video' && env.SELLER_VIDEO_UPLOADS_ENABLED !== 'true') {
+    throw new HttpError(409, 'Product videos are not enabled during this research pilot.');
+  }
   const maxBytes = mediaType === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
   if (!mediaType || file.size > maxBytes) {
     throw new HttpError(422, mediaType === 'image' ? 'Photos must be 10 MB or smaller.' : 'Choose a supported video up to 40 MB.');
@@ -1057,11 +1249,22 @@ async function uploadSellerMedia(request, env, auth) {
     httpMetadata: { contentType: file.type, cacheControl: 'public, max-age=31536000, immutable' },
   });
   try {
-    await env.DB.prepare(
-      'INSERT INTO seller_media_assets (id, seller_id, storage_key, content_type, byte_size) VALUES (?, ?, ?, ?, ?)',
-    ).bind(mediaId, seller.id, storageKey, file.type, file.size).run();
+    const result = await env.DB.prepare(
+      `INSERT INTO seller_media_assets (id, seller_id, storage_key, content_type, byte_size)
+       SELECT ?, ?, ?, ?, ?
+       WHERE (SELECT COUNT(*) FROM seller_media_assets WHERE seller_id = ?) < ?
+         AND (SELECT COUNT(*) FROM products WHERE seller_id = ?) < ?`,
+    ).bind(mediaId, seller.id, storageKey, file.type, file.size, seller.id, mediaLimit, seller.id,
+      configuredLimit(env, 'SELLER_PRODUCT_LIMIT', PILOT_LIMIT_DEFAULTS.productsPerSeller)).run();
+    if (!result.meta.changes) {
+      throw new HttpError(409, `This shop has reached its media or product limit for the research pilot.`);
+    }
   } catch (error) {
-    await env.PRODUCT_MEDIA.delete(storageKey);
+    try {
+      await env.PRODUCT_MEDIA.delete(storageKey);
+    } catch (cleanupError) {
+      console.error('Could not remove a rejected seller media upload from R2', cleanupError);
+    }
     throw error;
   }
   return json({ id: mediaId, media_url: `/api/v1/media/${mediaId}`, media_type: mediaType }, 201);
@@ -1070,6 +1273,12 @@ async function uploadSellerMedia(request, env, auth) {
 async function uploadCommunityMedia(request, env, auth) {
   if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Community photo storage is not configured.');
   await rateLimit(env.DB, request, 'community-image-upload', 10, 3600, auth.user.id);
+  const mediaLimit = configuredLimit(env, 'COMMUNITY_MEDIA_ASSET_LIMIT', PILOT_LIMIT_DEFAULTS.communityMediaPerUser);
+  const mediaCount = await env.DB.prepare('SELECT COUNT(*) AS asset_count FROM community_media_assets WHERE owner_user_id = ?')
+    .bind(auth.user.id).first();
+  if (Number(mediaCount?.asset_count || 0) >= mediaLimit) {
+    throw new HttpError(409, `You have reached the ${mediaLimit}-photo community pilot limit.`);
+  }
   if (Number(request.headers.get('Content-Length') || 0) > MAX_IMAGE_BYTES + 1_000_000) {
     throw new HttpError(413, 'Community photos must be 10 MB or smaller.');
   }
@@ -1087,10 +1296,17 @@ async function uploadCommunityMedia(request, env, auth) {
   const storageKey = `community/${auth.user.id}/${mediaId}.${extension}`;
   await env.PRODUCT_MEDIA.put(storageKey, bytes, { httpMetadata: { contentType: file.type, cacheControl: 'private, no-store' } });
   try {
-    await env.DB.prepare(`INSERT INTO community_media_assets (id, owner_user_id, storage_key, content_type, byte_size)
-      VALUES (?, ?, ?, ?, ?)`).bind(mediaId, auth.user.id, storageKey, file.type, file.size).run();
+    const result = await env.DB.prepare(`INSERT INTO community_media_assets (id, owner_user_id, storage_key, content_type, byte_size)
+      SELECT ?, ?, ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM community_media_assets WHERE owner_user_id = ?) < ?`)
+      .bind(mediaId, auth.user.id, storageKey, file.type, file.size, auth.user.id, mediaLimit).run();
+    if (!result.meta.changes) throw new HttpError(409, `You have reached the ${mediaLimit}-photo community pilot limit.`);
   } catch (error) {
-    await env.PRODUCT_MEDIA.delete(storageKey);
+    try {
+      await env.PRODUCT_MEDIA.delete(storageKey);
+    } catch (cleanupError) {
+      console.error('Could not remove a rejected community media upload from R2', cleanupError);
+    }
     throw error;
   }
   return json({ id: mediaId }, 201);
@@ -1492,8 +1708,8 @@ async function communityFeed(db, auth, url) {
   const limitValue = Number(url.searchParams.get('limit') || 30);
   const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 50)) : 30;
   const results = await db.prepare(`SELECT p.id, p.post_type, p.body, p.product_id, p.created_at,
-      u.id AS author_id, u.display_name AS author_name, p.attachment_media_id,
-      reposter.display_name AS reposted_by,
+      u.id AS author_id, u.username AS author_username, u.display_name AS author_name, p.attachment_media_id,
+      reposter.username AS reposted_by_username, reposter.display_name AS reposted_by,
       d.name_en AS district, COALESCE(r.created_at, p.created_at) AS feed_created_at,
       product.name AS product_name, product.media_url AS product_media_url,
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
@@ -1640,7 +1856,7 @@ async function communityLeaderboards(db, url, auth) {
     if (!exists) throw new HttpError(422, 'Choose a valid district.');
   }
   const sellers = await db.prepare(`SELECT s.id, s.display_name, d.name_en AS district,
-      owner.id AS owner_user_id, owner.display_name AS owner_name,
+      owner.id AS owner_user_id, owner.username AS owner_username, owner.display_name AS owner_name,
       EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
       3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') +
         (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
@@ -1658,7 +1874,7 @@ async function communityLeaderboards(db, url, auth) {
     WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
     ORDER BY monthly_score DESC, lifetime_score DESC, s.created_at ASC LIMIT 100`)
     .bind(auth.user.id, districtName, districtName).all();
-  const innovators = await db.prepare(`SELECT u.id, u.display_name, d.name_en AS district,
+  const innovators = await db.prepare(`  SELECT u.id, u.username, u.display_name, d.name_en AS district,
       u.account_type,
       COUNT(DISTINCT p.id) AS recent_posts,
       COUNT(DISTINCT l.post_id || ':' || l.user_id) + 2 * COUNT(DISTINCT r.post_id || ':' || r.user_id) AS monthly_score,
@@ -1766,6 +1982,17 @@ async function handleRequest(request, env) {
   if (!path.startsWith('/api/v1/')) return fail(404, 'Route not found.');
   if (method === 'GET' && path === '/api/v1/health/live') return json({ status: 'ok' });
   if (method === 'GET' && path === '/api/v1/auth/methods') return json({ phone_auth_enabled: twilioVerifyReady(env) });
+  if (method === 'GET' && path === '/api/v1/auth/username-availability') {
+    await rateLimit(env.DB, request, 'username-availability', 30, 60);
+    const username = validateUsername(url.searchParams.get('username'));
+    const active = await currentSession(request, env.DB);
+    const available = await usernameIsAvailable(env.DB, username, active?.user.id || null);
+    return json({
+      username,
+      available,
+      suggestion: available ? null : await suggestUsername(env.DB, username),
+    });
+  }
   if (method === 'GET' && path === '/api/v1/health/ready') {
     await env.DB.prepare('SELECT 1').first();
     return json({ status: 'ready', database: 'ok' });
@@ -1960,7 +2187,7 @@ async function handleRequest(request, env) {
   }
   if (method === 'POST' && path === '/api/v1/seller/products') {
     const active = await requireMutation(request, env.DB);
-    return createProduct(request, env.DB, active);
+    return createProduct(request, env, active);
   }
   if (method === 'POST' && path === '/api/v1/seller/media') {
     const active = await requireMutation(request, env.DB);
@@ -2005,6 +2232,9 @@ async function handleRequest(request, env) {
     const active = await requireMutation(request, env.DB);
     const body = await readJson(request);
     const name = body.display_name == null ? active.user.display_name : String(body.display_name).trim();
+    const username = body.username == null
+      ? active.user.username
+      : await requireAvailableUsername(env.DB, body.username, active.user.id);
     const bio = body.bio == null ? active.user.bio : String(body.bio).trim();
     if (name.length < 2 || name.length > 120 || bio.length > 2000) {
       throw new HttpError(422, 'Profile name or bio is invalid.');
@@ -2021,6 +2251,7 @@ async function handleRequest(request, env) {
         districtId = district.id;
       }
     }
+    await updateUserUsername(env.DB, active.user.id, username);
     await env.DB.prepare('UPDATE users SET display_name = ?, bio = ?, shopping_district_id = ? WHERE id = ?')
       .bind(name, bio, districtId, active.user.id)
       .run();
@@ -2034,6 +2265,9 @@ async function handleRequest(request, env) {
     const body = await readJson(request);
     const name = String(body.display_name ?? body.storeName ?? seller.display_name).trim();
     const bio = String(body.bio ?? seller.bio).trim();
+    const username = body.username == null
+      ? active.user.username
+      : await requireAvailableUsername(env.DB, body.username, active.user.id);
     if (name.length < 2 || name.length > 160 || bio.length > 2000) {
       throw new HttpError(422, 'Seller name or bio is invalid.');
     }
@@ -2049,10 +2283,11 @@ async function handleRequest(request, env) {
         districtId = district.id;
       }
     }
+    await updateUserUsername(env.DB, active.user.id, username);
     await env.DB.prepare('UPDATE sellers SET display_name = ?, bio = ?, home_district_id = ? WHERE id = ?')
       .bind(name, bio, districtId, seller.id)
       .run();
-    return json({ id: seller.id, display_name: name, slug: seller.slug, status: seller.status, bio, home_district_id: districtId });
+    return json({ id: seller.id, display_name: name, slug: seller.slug, status: seller.status, bio, home_district_id: districtId, user: await userOutput(env.DB, active.user.id) });
   }
   if (method === 'GET' && path === '/api/v1/admin/sellers') {
     if (!auth || !(await isAdministrator(env.DB, auth.user))) throw new HttpError(403, 'Administrator access is required.');
@@ -2078,12 +2313,37 @@ async function handleRequest(request, env) {
     if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
     return json(await searchAdminUsers(env.DB, url.searchParams.get('q') || ''));
   }
+  if (method === 'GET' && path === '/api/v1/admin/pilot-usage') {
+    if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+    const usage = await env.DB.prepare(`
+      SELECT
+        (SELECT COUNT(*) FROM users) AS total_users,
+        (SELECT COUNT(*) FROM users WHERE account_type = 'buyer') AS shoppers,
+        (SELECT COUNT(*) FROM users WHERE account_type = 'seller') AS seller_accounts,
+        (SELECT COUNT(*) FROM sellers) AS stores,
+        (SELECT COUNT(*) FROM user_roles WHERE role_code = 'admin' AND revoked_at IS NULL) AS active_admin_roles,
+        (SELECT COUNT(*) FROM user_roles WHERE role_code = 'superadmin' AND revoked_at IS NULL) AS active_superadmins,
+        (SELECT COUNT(*) FROM products) AS products,
+        (SELECT COUNT(*) FROM seller_media_assets) AS seller_media_assets,
+        (SELECT COUNT(*) FROM community_media_assets) AS community_media_assets,
+        (SELECT COUNT(*) FROM profile_media_assets) AS profile_media_assets,
+        (SELECT COALESCE(SUM(byte_size), 0) FROM seller_media_assets)
+          + (SELECT COALESCE(SUM(byte_size), 0) FROM community_media_assets)
+          + (SELECT COALESCE(SUM(byte_size), 0) FROM profile_media_assets) AS tracked_media_bytes
+    `).first();
+    return json({
+      limits: pilotLimits(env),
+      seller_video_uploads_enabled: env.SELLER_VIDEO_UPLOADS_ENABLED === 'true',
+      product_images_per_product: 1,
+      usage,
+    });
+  }
   const adminUserRole = path.match(/^\/api\/v1\/admin\/users\/([0-9a-f-]{36})\/admin$/i);
   if (adminUserRole && ['POST', 'DELETE'].includes(method)) {
     const active = await requireMutation(request, env.DB);
     if (!active.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
     const result = method === 'POST'
-      ? await grantAdminRole(env.DB, active.user, adminUserRole[1])
+      ? await grantAdminRole(env.DB, env, active.user, adminUserRole[1])
       : await revokeAdminRole(env.DB, active.user, adminUserRole[1]);
     return json(result);
   }

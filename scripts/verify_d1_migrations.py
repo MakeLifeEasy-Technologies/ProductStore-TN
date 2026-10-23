@@ -39,6 +39,11 @@ def main() -> None:
     db = sqlite3.connect(":memory:")
     try:
         for migration in MIGRATIONS:
+            if migration.name == "0015_unique_usernames.sql":
+                db.execute(
+                    "INSERT INTO users (id, email, display_name, google_subject, account_type) VALUES (?, ?, ?, ?, ?)",
+                    ("00000000-0000-4000-8000-000000000001", "legacy@example.com", "Legacy Member", "legacy-subject", "buyer"),
+                )
             db.executescript(migration.read_text(encoding="utf-8"))
             print(f"PASS {migration.name}")
 
@@ -58,12 +63,54 @@ def main() -> None:
         if not {"phone_number", "phone_verified_at"}.issubset(user_columns):
             raise SystemExit("Missing verified phone account columns")
         print("PASS phone account columns present")
+        if "username" not in user_columns:
+            raise SystemExit("Missing unique username column")
+        username_index = db.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'ux_users_username'"
+        ).fetchone()
+        if not username_index or "UNIQUE" not in username_index[0].upper():
+            raise SystemExit("Missing unique username index")
+        print("PASS unique username column and index present")
+        legacy_username = db.execute(
+            "SELECT username FROM users WHERE id = ?",
+            ("00000000-0000-4000-8000-000000000001",),
+        ).fetchone()[0]
+        if legacy_username != "member_00000000000040008000000":
+            raise SystemExit(f"Unexpected generated legacy username: {legacy_username}")
+        try:
+            db.execute(
+                "INSERT INTO users (id, email, display_name, google_subject, account_type, username) VALUES (?, ?, ?, ?, ?, ?)",
+                ("00000000-0000-4000-8000-000000000002", "duplicate@example.com", "Duplicate", "duplicate-subject", "buyer", legacy_username.upper()),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            raise SystemExit("Duplicate case-insensitive usernames were accepted")
+        print("PASS legacy username backfill and case-insensitive uniqueness")
+        db.execute(
+            "INSERT INTO users (id, email, display_name, google_subject, account_type, username) VALUES (?, ?, ?, ?, ?, ?)",
+            ("00000000-0000-4000-8000-000000000003", "second@example.com", "Second Member", "second-subject", "buyer", "second.member"),
+        )
         role_sql = db.execute(
             "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'user_roles'"
         ).fetchone()[0]
         if "'admin'" not in role_sql or "'superadmin'" not in role_sql:
             raise SystemExit("Admin and superadmin roles are not supported")
         print("PASS admin and superadmin role assignments supported")
+        db.execute(
+            "INSERT INTO user_roles (id, user_id, role_code) VALUES (?, ?, ?)",
+            ("role-owner", "00000000-0000-4000-8000-000000000001", "superadmin"),
+        )
+        try:
+            db.execute(
+                "INSERT INTO user_roles (id, user_id, role_code) VALUES (?, ?, ?)",
+                ("role-second-owner", "00000000-0000-4000-8000-000000000003", "superadmin"),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            raise SystemExit("Multiple active superadmin roles were accepted")
+        print("PASS only one active superadmin is allowed")
         db.execute("PRAGMA foreign_keys = OFF")
         db.execute(
             "INSERT INTO community_posts (id, author_user_id, post_type, body) VALUES (?, ?, ?, ?)",

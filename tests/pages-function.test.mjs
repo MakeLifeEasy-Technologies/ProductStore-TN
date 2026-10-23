@@ -27,17 +27,46 @@ const productRow = {
   available_quantity: 2,
 };
 
-function mockEnv({ accountCount = 0, signupInsertChanges = 1, communityFeaturesEnabled = false, calls = [] } = {}) {
+function mockEnv({
+  accountCount = 0,
+  accountCountsByType = {},
+  productCount = 0,
+  sellerMediaCount = 0,
+  communityMediaCount = 0,
+  signupInsertChanges = 1,
+  productInsertChanges = 1,
+  sellerMediaInsertChanges = 1,
+  communityMediaInsertChanges = 1,
+  sellerInsertChanges = 1,
+  adminGrantChanges = 1,
+  communityFeaturesEnabled = false,
+  calls = [],
+  usernamesInUse = [],
+} = {}) {
   const db = {
     prepare(sql) {
       calls.push(sql);
+      let values = [];
       return {
-        bind() {
+        sql,
+        bind(...boundValues) {
+          values = boundValues;
           return this;
         },
         async first() {
           if (sql.includes('RETURNING request_count')) return { request_count: 1 };
+          if (sql.includes('SELECT COUNT(*) AS account_count FROM users WHERE account_type = ?')) {
+            return { account_count: accountCountsByType[values[0]] || 0 };
+          }
           if (sql.includes('SELECT COUNT(*) AS account_count FROM users')) return { account_count: accountCount };
+          if (sql.includes('SELECT COUNT(*) AS asset_count FROM products')) return { asset_count: productCount };
+          if (sql.includes('SELECT COUNT(*) AS asset_count FROM seller_media_assets')) return { asset_count: sellerMediaCount };
+          if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_media_assets')) return { asset_count: communityMediaCount };
+          if (sql.includes('SELECT id FROM users WHERE username = ?')) {
+            return usernamesInUse.some((username) => username.toLowerCase() === String(values[0]).toLowerCase())
+              ? { id: 'existing-user' }
+              : null;
+          }
           if (sql.includes('SELECT storage_key, content_type FROM seller_media_assets')) {
             return { storage_key: 'seller-id/media-id.png', content_type: 'image/png' };
           }
@@ -47,12 +76,23 @@ function mockEnv({ accountCount = 0, signupInsertChanges = 1, communityFeaturesE
           return sql.includes('FROM products') ? { results: [productRow] } : { results: [] };
         },
         async run() {
-          return { meta: { changes: sql.includes('INSERT INTO users') ? signupInsertChanges : 1 } };
+          const changes = sql.includes('INSERT INTO users') ? signupInsertChanges
+            : sql.includes('INSERT INTO seller_media_assets') ? sellerMediaInsertChanges
+              : sql.includes('INSERT INTO community_media_assets') ? communityMediaInsertChanges
+                : sql.includes('INSERT INTO products') ? productInsertChanges : 1;
+          return { meta: { changes } };
         },
       };
     },
     async batch(statements) {
-      return statements.map(() => ({ meta: { changes: 1 } }));
+      return statements.map((statement, index) => ({
+        meta: {
+          changes: index === 0 && statement.sql?.includes('INSERT INTO sellers') ? sellerInsertChanges
+            : index === 0 && statement.sql?.includes('INSERT INTO user_roles') ? adminGrantChanges
+              : index === 0 && statement.sql?.includes('INSERT INTO products') ? productInsertChanges
+                : 1,
+        },
+      }));
     },
   };
   return {
@@ -68,7 +108,19 @@ async function sessionCookie(rawToken) {
   return { hash, cookie: `mle_session=${rawToken}` };
 }
 
-function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', memberRole = 'owner', superadmin = false, chatKeyReady = false, followsSeller = false } = {}) {
+function authenticatedEnv({
+  accountType = 'seller',
+  sellerStatus = 'active',
+  memberRole = 'owner',
+  superadmin = false,
+  chatKeyReady = false,
+  followsSeller = false,
+  productCount = 0,
+  sellerMediaCount = 0,
+  communityMediaCount = 0,
+  productInsertChanges = 1,
+  adminGrantChanges = 1,
+} = {}) {
   const userId = '00000000-0000-4000-8000-000000000001';
   const sellerId = 'seller-id';
   const csrfToken = 'csrf-token';
@@ -78,6 +130,7 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
       const call = { sql, values: [] };
       calls.push(call);
       return {
+        sql,
         bind(...values) {
           call.values = values;
           return this;
@@ -85,6 +138,10 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
         async first() {
           if (sql.includes('RETURNING request_count')) return { request_count: 1 };
           if (sql.includes('FROM auth_sessions')) return { id: 'session-id', user_id: userId, csrf_token: csrfToken };
+          if (sql.includes('SELECT COUNT(*) AS asset_count FROM products')) return { asset_count: productCount };
+          if (sql.includes('SELECT COUNT(*) AS asset_count FROM seller_media_assets')) return { asset_count: sellerMediaCount };
+          if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_media_assets')) return { asset_count: communityMediaCount };
+          if (sql.includes('SELECT id FROM categories WHERE code =')) return { id: 'category-id' };
           if (sql.includes('SELECT 1 FROM user_chat_keys')) return chatKeyReady ? { value: 1 } : null;
           if (sql.includes('SELECT public_key_jwk FROM user_chat_keys')) return { public_key_jwk: '{"kty":"EC","crv":"P-256","x":"x","y":"y"}' };
           if (sql.includes('FROM sellers s JOIN seller_members sm')) return { id: sellerId, display_name: 'Test Shop', owner_id: 'seller-owner-id' };
@@ -99,7 +156,7 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
           if (sql.includes('FROM districts WHERE is_active = 1 AND name_en =')) return { id: 3 };
           if (sql.includes('FROM users u')) {
             return {
-              id: userId, display_name: 'Test User', email: 'test@example.com', bio: '',
+              id: userId, username: 'test.user', display_name: 'Test User', email: 'test@example.com', bio: '',
               account_type: accountType, status: 'active', email_verified_at: '2026-10-22T00:00:00Z', shopping_district_id: null,
             };
           }
@@ -113,7 +170,13 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
           return { meta: { changes: sql.includes('INSERT INTO users') ? signupInsertChanges : 1 } };
         },
         async batch(statements) {
-          return statements.map(() => ({ meta: { changes: 1 } }));
+          return statements.map((statement, index) => ({
+            meta: {
+              changes: index === 0 && statement.sql?.includes('INSERT INTO products') ? productInsertChanges
+                : index === 0 && statement.sql?.includes('INSERT INTO user_roles') ? adminGrantChanges
+                  : 1,
+            },
+          }));
         },
         async all() {
           if (sql.includes('FROM user_roles')) return { results: superadmin && call.values[0] === userId ? [{ role_code: 'superadmin' }] : [] };
@@ -124,7 +187,13 @@ function authenticatedEnv({ accountType = 'seller', sellerStatus = 'active', mem
       };
     },
     async batch(statements) {
-      return statements.map(() => ({ meta: { changes: 1 } }));
+      return statements.map((statement, index) => ({
+        meta: {
+          changes: index === 0 && statement.sql?.includes('INSERT INTO products') ? productInsertChanges
+            : index === 0 && statement.sql?.includes('INSERT INTO user_roles') ? adminGrantChanges
+              : 1,
+        },
+      }));
     },
   };
   return { env: { DB: db }, calls, csrfToken, userId, sellerId };
@@ -135,9 +204,188 @@ test('readiness route checks D1 and returns ready', async () => {
     request: new Request('https://store.example/api/v1/health/ready'),
     env: mockEnv(),
   });
-
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: 'ready', database: 'ok' });
+});
+
+test('username availability canonicalizes handles and returns available suggestions', async () => {
+  const available = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/username-availability?username=%40Local.Maker'),
+    env: mockEnv({ usernamesInUse: ['local.maker'] }),
+  });
+  const result = await available.json();
+  assert.equal(available.status, 200);
+  assert.deepEqual(result, { username: 'local.maker', available: false, suggestion: 'local.maker_2' });
+
+  const invalid = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/username-availability?username=ab'),
+    env: mockEnv(),
+  });
+  assert.equal(invalid.status, 422);
+});
+
+test('signup enforces shopper and seller pilot caps before account creation', async () => {
+  for (const [accountType, currentCount, totalCount, limitName] of [
+    ['buyer', 40, 0, /40-shopper account limit/],
+    ['seller', 10, 0, /10-seller account limit/],
+    ['buyer', 0, 50, /50-account limit/],
+  ]) {
+    const calls = [];
+    const env = mockEnv({ accountCount: totalCount, accountCountsByType: { [accountType]: currentCount }, calls });
+    env.RESEND_API_KEY = 'test-key';
+    env.AUTH_EMAIL_FROM = 'Store <hello@example.com>';
+    const response = await onRequest({
+      request: new Request('https://store.example/api/v1/auth/signup', {
+        method: 'POST',
+        headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: `${accountType}@example.com`,
+          name: 'Pilot Test',
+          username: `${accountType}.test`,
+          password: 'a-secure-password-123',
+          account_type: accountType,
+          store_name: accountType === 'seller' ? 'Pilot Shop' : undefined,
+        }),
+      }),
+      env,
+    });
+    const result = await response.json();
+    assert.equal(response.status, 409);
+    assert.match(result.error.message, limitName);
+    assert.equal(calls.some((sql) => sql.startsWith('INSERT INTO users')), false);
+  }
+});
+
+test('signup rejects a username that is already taken, regardless of case', async () => {
+  const calls = [];
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/signup', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'new@example.com',
+        name: 'New User',
+        username: 'Taken.Name',
+        password: 'a-secure-password-123',
+      }),
+    }),
+    env: mockEnv({ calls, usernamesInUse: ['taken.name'] }),
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 409);
+  assert.match(result.error.message, /already taken/);
+  assert.equal(calls.some((sql) => sql.startsWith('INSERT INTO users')), false);
+});
+
+test('profile updates reserve a unique username while allowing the existing username', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  const session = await sessionCookie('test-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me', {
+      method: 'PATCH',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ username: 'new.handle' }),
+    }),
+    env: auth.env,
+  });
+  assert.equal(response.status, 200);
+  assert.ok(auth.calls.some((call) => call.sql === 'UPDATE users SET username = ? WHERE id = ?' && call.values[0] === 'new.handle'));
+});
+
+test('seller product creation returns a conflict when the per-shop limit is reached', async () => {
+  const auth = authenticatedEnv({ accountType: 'seller', productInsertChanges: 0 });
+  const session = await sessionCookie('product-limit-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/products', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: 'Local product',
+        category_code: 'food',
+        price_paise: 25000,
+        available_quantity: 2,
+        media_type: 'image',
+      }),
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+  assert.equal(response.status, 409);
+  assert.match(result.error.message, /20-product pilot limit/);
+});
+
+test('seller media upload returns a conflict at the shop asset limit', async () => {
+  const auth = authenticatedEnv({ accountType: 'seller', sellerMediaCount: 20 });
+  auth.env.PRODUCT_MEDIA = { async put() { assert.fail('Storage should not be written at the limit.'); } };
+  const session = await sessionCookie('seller-media-limit-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/media', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+      },
+      body: new FormData(),
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+  assert.equal(response.status, 409);
+  assert.match(result.error.message, /20-media-file pilot limit/);
+});
+
+test('community photo upload returns a conflict at the account asset limit', async () => {
+  const auth = authenticatedEnv({ communityMediaCount: 5 });
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  auth.env.PRODUCT_MEDIA = { async put() { assert.fail('Storage should not be written at the limit.'); } };
+  const session = await sessionCookie('community-media-limit-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/media', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+      },
+      body: new FormData(),
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+  assert.equal(response.status, 409);
+  assert.match(result.error.message, /5-photo community pilot limit/);
+});
+
+test('admin grants fail when the configured administrator cap is reached', async () => {
+  const auth = authenticatedEnv({ superadmin: true, adminGrantChanges: 0 });
+  auth.env.ADMIN_ROLE_LIMIT = '1';
+  const session = await sessionCookie('admin-role-limit-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/users/00000000-0000-4000-8000-000000000002/admin', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+      },
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+  assert.equal(response.status, 409);
+  assert.match(result.error.message, /1-administrator limit/);
 });
 
 test('product listing maps D1 rows into the public API shape', async () => {
@@ -548,7 +796,7 @@ test('production signup refuses the 51st account atomically', async () => {
     request: new Request('https://store.example/api/v1/auth/signup', {
       method: 'POST',
       headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'new@example.com', name: 'New User', password: 'a-secure-password-123' }),
+      body: JSON.stringify({ email: 'new@example.com', name: 'New User', username: 'new.user', password: 'a-secure-password-123' }),
     }),
     env,
   });
@@ -568,7 +816,7 @@ test('phone signup does not send verification after the pilot reaches 50 account
     request: new Request('https://store.example/api/v1/auth/phone/signup/request', {
       method: 'POST',
       headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '9876543210', name: 'New User', account_type: 'buyer' }),
+      body: JSON.stringify({ phone: '9876543210', name: 'New User', username: 'new.user', account_type: 'buyer' }),
     }),
     env,
   });
@@ -655,7 +903,7 @@ test('superadmins can grant admin access to verified employee accounts', async (
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { id: employeeId, is_admin: true });
-  assert.ok(auth.calls.some((call) => call.sql.includes("VALUES (?, ?, 'admin', ?)")));
+  assert.ok(auth.calls.some((call) => call.sql.includes("SELECT ?, ?, 'admin', ?")));
   assert.ok(auth.calls.some((call) => call.sql.includes("'admin_granted'")));
 });
 
@@ -709,7 +957,7 @@ test('password signup stays unavailable until account email delivery is configur
     request: new Request('https://store.example/api/v1/auth/signup', {
       method: 'POST',
       headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Test Shopper', email: 'shopper@example.com', password: 'a-long-test-password', role: 'buyer' }),
+      body: JSON.stringify({ name: 'Test Shopper', username: 'test.shopper', email: 'shopper@example.com', password: 'a-long-test-password', role: 'buyer' }),
     }),
     env: mockEnv(),
   });
@@ -784,6 +1032,52 @@ test('phone signup fails closed when the SMS provider is not configured', async 
   });
   assert.equal(response.status, 503);
   assert.match((await response.json()).error.message, /mobile verification is not available/i);
+});
+
+test('malformed Twilio errors return a safe failure and log only sanitized diagnostics', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalError = console.error;
+  const logEntries = [];
+  globalThis.fetch = async () => new Response('provider unavailable', {
+    status: 503,
+    headers: { 'content-type': 'text/plain' },
+  });
+  console.error = (...values) => logEntries.push(values);
+  const env = mockEnv();
+  env.TWILIO_API_KEY_SID = 'test-key-sid';
+  env.TWILIO_API_KEY_SECRET = 'test-key-secret';
+  env.TWILIO_VERIFY_SERVICE_SID = 'test-verify-service';
+  try {
+    const response = await onRequest({
+      request: new Request('https://store.example/api/v1/auth/phone/signup/request', {
+        method: 'POST',
+        headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: '9876543210',
+          name: 'Pilot Shopper',
+          username: 'pilot.shopper',
+          account_type: 'buyer',
+        }),
+      }),
+      env,
+    });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error.message, /could not send or verify/i);
+    assert.equal(logEntries.length, 1);
+    assert.deepEqual(logEntries[0], [
+      'Twilio Verify rejected a request',
+      {
+        operation: 'Verifications',
+        status: 503,
+        provider_code: null,
+        provider_response_format: 'non-json',
+      },
+    ]);
+    assert.equal(JSON.stringify(logEntries).includes('9876543210'), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalError;
+  }
 });
 
 test('phone auth methods stay hidden until the SMS provider is configured', async () => {
