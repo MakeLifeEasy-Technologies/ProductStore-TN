@@ -33,6 +33,7 @@ function mockEnv({
   productCount = 0,
   sellerMediaCount = 0,
   communityMediaCount = 0,
+  communityVideoMediaCount = 0,
   signupInsertChanges = 1,
   productInsertChanges = 1,
   sellerMediaInsertChanges = 1,
@@ -62,17 +63,20 @@ function mockEnv({
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM products')) return { asset_count: productCount };
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM seller_media_assets')) return { asset_count: sellerMediaCount };
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_media_assets')) return { asset_count: communityMediaCount };
+          if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_video_assets')) return { asset_count: communityVideoMediaCount };
+          if (sql.includes('SELECT id FROM community_video_assets WHERE id =')) return { id: call.values[0] };
           if (sql.includes('SELECT id FROM users WHERE username = ?')) {
             return usernamesInUse.some((username) => username.toLowerCase() === String(values[0]).toLowerCase())
               ? { id: 'existing-user' }
               : null;
           }
-          if (sql.includes('SELECT storage_key, content_type FROM seller_media_assets')) {
-            return { storage_key: 'seller-id/media-id.png', content_type: 'image/png' };
+          if (sql.includes('FROM seller_media_assets WHERE id =')) {
+            return { storage_key: 'seller-id/media-id.png', content_type: 'image/png', byte_size: 3 };
           }
           return sql.includes('SELECT 1') ? { value: 1 } : null;
         },
         async all() {
+          if (sql.includes('FROM sellers s')) return { results: [] };
           return sql.includes('FROM products') ? { results: [productRow] } : { results: [] };
         },
         async run() {
@@ -120,6 +124,7 @@ function authenticatedEnv({
   productCount = 0,
   sellerMediaCount = 0,
   communityMediaCount = 0,
+  communityVideoMediaCount = 0,
   productInsertChanges = 1,
   adminGrantChanges = 1,
   legacyPhoneUsers = [],
@@ -147,6 +152,8 @@ function authenticatedEnv({
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM products')) return { asset_count: productCount };
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM seller_media_assets')) return { asset_count: sellerMediaCount };
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_media_assets')) return { asset_count: communityMediaCount };
+          if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_video_assets')) return { asset_count: communityVideoMediaCount };
+          if (sql.includes('SELECT id FROM community_video_assets WHERE id =')) return { id: call.values[0] };
           if (sql.includes('SELECT id FROM categories WHERE code =')) return { id: 'category-id' };
           if (sql.includes('SELECT 1 FROM user_chat_keys')) return chatKeyReady ? { value: 1 } : null;
           if (sql.includes('SELECT public_key_jwk FROM user_chat_keys')) return { public_key_jwk: '{"kty":"EC","crv":"P-256","x":"x","y":"y"}' };
@@ -386,6 +393,8 @@ test('community photo upload returns a conflict at the account asset limit', asy
   auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
   auth.env.PRODUCT_MEDIA = { async put() { assert.fail('Storage should not be written at the limit.'); } };
   const session = await sessionCookie('community-media-limit-session');
+  const upload = new FormData();
+  upload.append('file', new Blob([Uint8Array.of(0xff, 0xd8, 0xff)], { type: 'image/jpeg' }), 'photo.jpg');
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/community/media', {
       method: 'POST',
@@ -394,13 +403,65 @@ test('community photo upload returns a conflict at the account asset limit', asy
         Cookie: session.cookie,
         'X-CSRF-Token': auth.csrfToken,
       },
-      body: new FormData(),
+      body: upload,
     }),
     env: auth.env,
   });
   const result = await response.json();
   assert.equal(response.status, 409);
-  assert.match(result.error.message, /5-photo community pilot limit/);
+  assert.match(result.error.message, /5-file community pilot limit for photos/);
+});
+
+test('community video uploads validate WebM signatures and persist video metadata', async () => {
+  const auth = authenticatedEnv();
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const stored = [];
+  auth.env.PRODUCT_MEDIA = { async put(key, bytes, options) { stored.push({ key, bytes, options }); } };
+  const session = await sessionCookie('community-video-upload-session');
+  const form = new FormData();
+  form.append('file', new Blob([Uint8Array.of(0x1a, 0x45, 0xdf, 0xa3)], { type: 'video/webm' }), 'clip.webm');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/media', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+      },
+      body: form,
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+  assert.equal(response.status, 201);
+  assert.equal(result.media_type, 'video');
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].options.httpMetadata.contentType, 'video/webm');
+  assert.equal(auth.calls.some((call) => call.sql.includes('INSERT INTO community_video_assets')), true);
+});
+
+test('verified users can publish a community post with an owned video attachment', async () => {
+  const auth = authenticatedEnv();
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const session = await sessionCookie('community-video-post-session');
+  const videoId = '00000000-0000-4000-8000-000000000008';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/posts', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ post_type: 'update', body: '', attachment_video_id: videoId }),
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+  assert.equal(response.status, 201);
+  assert.equal(result.attachment_video_id, videoId);
+  assert.equal(auth.calls.some((call) => call.sql.includes('attachment_video_id')), true);
 });
 
 test('admin grants fail when the configured administrator cap is reached', async () => {
@@ -440,6 +501,31 @@ test('product listing maps D1 rows into the public API shape', async () => {
   assert.equal(calls.some((sql) => sql.includes('product_likes')), false);
   assert.doesNotMatch(calls.find((sql) => sql.includes('FROM products p')), /available_quantity,\s*FROM/);
   assert.equal(result.next_cursor, null);
+});
+
+test('seller videos support bounded HTTP byte-range playback', async () => {
+  const env = mockEnv();
+  const bytes = Uint8Array.of(0, 1, 2);
+  const reads = [];
+  env.PRODUCT_MEDIA = {
+    async get(key, options) {
+      reads.push({ key, options });
+      const offset = options?.range.offset ?? 0;
+      const length = options?.range.length ?? bytes.length;
+      return { body: new Response(bytes.slice(offset, offset + length)).body };
+    },
+  };
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/media/00000000-0000-4000-8000-000000000001', {
+      headers: { Range: 'bytes=1-2' },
+    }),
+    env,
+  });
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get('content-range'), 'bytes 1-2/3');
+  assert.equal(response.headers.get('content-length'), '2');
+  assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [1, 2]);
+  assert.deepEqual(reads[0].options, { range: { offset: 1, length: 2 } });
 });
 
 test('product listing includes engagement counts only when community is enabled', async () => {
@@ -633,14 +719,24 @@ test('shopper follows are unavailable until community features are enabled', asy
   assert.match((await response.json()).error.message, /not available yet/i);
 });
 
-test('community feed requires a signed-in account when enabled', async () => {
+test('community feed is public when enabled', async () => {
   const env = mockEnv();
   env.COMMUNITY_FEATURES_ENABLED = 'true';
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/community/feed'),
     env,
   });
-  assert.equal(response.status, 401);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { items: [] });
+});
+
+test('featured sellers are publicly discoverable with district validation', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/discovery/featured-sellers?district=all'),
+    env: mockEnv(),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).items, []);
 });
 
 test('shopper follow toggles require a signed-in account and persist a community follow', async () => {

@@ -951,7 +951,7 @@ async function publicCommunityProfile(db, viewer, userId) {
     .bind(viewerId, userId, userId, viewerId).first() : null;
   if (blocked) throw new HttpError(404, 'Profile was not found.');
   const posts = await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at,
-      p.attachment_media_id, product.id AS product_id, product.name AS product_name,
+      p.attachment_media_id, p.attachment_video_id, product.id AS product_id, product.name AS product_name,
       product.media_url AS product_media_url,
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count
@@ -971,6 +971,7 @@ async function publicCommunityProfile(db, viewer, userId) {
     posts: posts.results.map((post) => ({
       ...post,
       attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
+      attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
     })),
   });
 }
@@ -1537,36 +1538,43 @@ async function uploadSellerMedia(request, env, auth) {
 }
 
 async function uploadCommunityMedia(request, env, auth) {
-  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Community photo storage is not configured.');
-  await rateLimit(env.DB, request, 'community-image-upload', 10, 3600, auth.user.id);
-  const mediaLimit = configuredLimit(env, 'COMMUNITY_MEDIA_ASSET_LIMIT', PILOT_LIMIT_DEFAULTS.communityMediaPerUser);
-  const mediaCount = await env.DB.prepare('SELECT COUNT(*) AS asset_count FROM community_media_assets WHERE owner_user_id = ?')
-    .bind(auth.user.id).first();
-  if (Number(mediaCount?.asset_count || 0) >= mediaLimit) {
-    throw new HttpError(409, `You have reached the ${mediaLimit}-photo community pilot limit.`);
-  }
-  if (Number(request.headers.get('Content-Length') || 0) > MAX_IMAGE_BYTES + 1_000_000) {
-    throw new HttpError(413, 'Community photos must be 10 MB or smaller.');
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Community media storage is not configured.');
+  if (Number(request.headers.get('Content-Length') || 0) > MAX_VIDEO_BYTES + 1_000_000) {
+    throw new HttpError(413, 'Community videos must be 40 MB or smaller.');
   }
   let form;
-  try { form = await request.formData(); } catch { throw new HttpError(400, 'Choose a valid photo.'); }
+  try { form = await request.formData(); } catch { throw new HttpError(400, 'Choose a valid image or video.'); }
   const file = form.get('file');
-  if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1 || file.size > MAX_IMAGE_BYTES ||
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    throw new HttpError(422, 'Choose a JPEG, PNG, or WebP photo up to 10 MB.');
+  if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1) {
+    throw new HttpError(422, 'Choose an image or video to share.');
+  }
+  const isVideo = ['video/mp4', 'video/webm'].includes(file.type);
+  const mediaLimit = configuredLimit(env, 'COMMUNITY_MEDIA_ASSET_LIMIT', PILOT_LIMIT_DEFAULTS.communityMediaPerUser);
+  const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+  if (file.size > maxBytes || (!isVideo && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+    throw new HttpError(422, isVideo
+      ? 'Choose an MP4 or WebM video up to 40 MB.'
+      : 'Choose a JPEG, PNG, or WebP photo up to 10 MB.');
+  }
+  await rateLimit(env.DB, request, 'community-media-upload', 10, 3600, auth.user.id);
+  const table = isVideo ? 'community_video_assets' : 'community_media_assets';
+  const mediaCount = await env.DB.prepare(`SELECT COUNT(*) AS asset_count FROM ${table} WHERE owner_user_id = ?`)
+    .bind(auth.user.id).first();
+  if (Number(mediaCount?.asset_count || 0) >= mediaLimit) {
+    throw new HttpError(409, `You have reached the ${mediaLimit}-file community pilot limit for ${isVideo ? 'videos' : 'photos'}.`);
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const extension = mediaFileType(bytes, file.type);
-  if (!extension) throw new HttpError(422, 'The file contents do not match a supported photo format.');
+  if (!extension) throw new HttpError(422, 'The file contents do not match a supported image or video format.');
   const mediaId = uuid();
   const storageKey = `community/${auth.user.id}/${mediaId}.${extension}`;
   await putMediaObject(env.PRODUCT_MEDIA, storageKey, bytes, file.type, 'private, no-store');
   try {
-    const result = await env.DB.prepare(`INSERT INTO community_media_assets (id, owner_user_id, storage_key, content_type, byte_size)
+    const result = await env.DB.prepare(`INSERT INTO ${table} (id, owner_user_id, storage_key, content_type, byte_size)
       SELECT ?, ?, ?, ?, ?
-      WHERE (SELECT COUNT(*) FROM community_media_assets WHERE owner_user_id = ?) < ?`)
+      WHERE (SELECT COUNT(*) FROM ${table} WHERE owner_user_id = ?) < ?`)
       .bind(mediaId, auth.user.id, storageKey, file.type, file.size, auth.user.id, mediaLimit).run();
-    if (!result.meta.changes) throw new HttpError(409, `You have reached the ${mediaLimit}-photo community pilot limit.`);
+    if (!result.meta.changes) throw new HttpError(409, `You have reached the ${mediaLimit}-file community pilot limit.`);
   } catch (error) {
     try {
       await env.PRODUCT_MEDIA.delete(storageKey);
@@ -1575,9 +1583,9 @@ async function uploadCommunityMedia(request, env, auth) {
     }
     if (error instanceof HttpError) throw error;
     console.error('Could not save community media metadata to D1', error);
-    throw new HttpError(503, 'The community photo could not be registered in the marketplace database. The upload was not saved. Please try later or email info@makelifeeasy.co.in.');
+    throw new HttpError(503, 'The community media could not be registered in the marketplace database. The upload was not saved. Please try later or email info@makelifeeasy.co.in.');
   }
-  return json({ id: mediaId }, 201);
+  return json({ id: mediaId, media_type: isVideo ? 'video' : 'image' }, 201);
 }
 
 async function serveCommunityMedia(request, env, auth, mediaId) {
@@ -1588,46 +1596,84 @@ async function serveCommunityMedia(request, env, auth, mediaId) {
     ) AND NOT EXISTS (
       SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = p.author_user_id AND b.blocked_user_id = ?
     )` : '';
-  const statement = env.DB.prepare(`SELECT a.storage_key, a.content_type FROM community_media_assets a
-    JOIN community_posts p ON p.attachment_media_id = a.id AND p.status = 'published'
+  const statement = env.DB.prepare(`SELECT a.storage_key, a.content_type, a.byte_size FROM (
+      SELECT id, storage_key, content_type, byte_size FROM community_media_assets
+      UNION ALL
+      SELECT id, storage_key, content_type, byte_size FROM community_video_assets
+    ) a JOIN community_posts p ON (p.attachment_media_id = a.id OR p.attachment_video_id = a.id)
+      AND p.status = 'published'
     WHERE a.id = ? ${accessFilter}`);
   const asset = viewerId ? await statement.bind(mediaId, viewerId, viewerId).first() : await statement.bind(mediaId).first();
-  if (!asset) throw new HttpError(404, 'Community photo was not found.');
-  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
-  if (!object) throw new HttpError(404, 'Community photo was not found.');
-  return new Response(object.body, { headers: {
-    'cache-control': 'public, max-age=60',
-    'content-type': asset.content_type,
-    'x-content-type-options': 'nosniff',
-  } });
+  if (!asset) throw new HttpError(404, 'Community media was not found.');
+  return serveRangedMedia(request, env, asset, 'public, max-age=60');
 }
 
 async function deleteUnusedCommunityMedia(env, auth, mediaId) {
-  const asset = await env.DB.prepare(`SELECT storage_key FROM community_media_assets a
-    WHERE a.id = ? AND a.owner_user_id = ?
-      AND NOT EXISTS (SELECT 1 FROM community_posts p WHERE p.attachment_media_id = a.id)`)
-    .bind(mediaId, auth.user.id).first();
-  if (!asset) return;
-  await env.DB.prepare('DELETE FROM community_media_assets WHERE id = ? AND owner_user_id = ?')
-    .bind(mediaId, auth.user.id).run();
-  await env.PRODUCT_MEDIA?.delete(asset.storage_key);
+  for (const [table, attachmentColumn] of [
+    ['community_media_assets', 'attachment_media_id'],
+    ['community_video_assets', 'attachment_video_id'],
+  ]) {
+    const asset = await env.DB.prepare(`SELECT storage_key FROM ${table} a
+      WHERE a.id = ? AND a.owner_user_id = ?
+        AND NOT EXISTS (SELECT 1 FROM community_posts p WHERE p.${attachmentColumn} = a.id)`)
+      .bind(mediaId, auth.user.id).first();
+    if (!asset) continue;
+    await env.DB.prepare(`DELETE FROM ${table} WHERE id = ? AND owner_user_id = ?`)
+      .bind(mediaId, auth.user.id).run();
+    await env.PRODUCT_MEDIA?.delete(asset.storage_key);
+    return;
+  }
 }
 
-async function serveSellerMedia(env, mediaId) {
+async function serveRangedMedia(request, env, asset, cacheControl) {
+  const size = Number(asset.byte_size);
+  let offset = 0;
+  let length = size;
+  let partial = false;
+  const rangeHeader = request.headers.get('Range');
+  if (rangeHeader) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+    if (!match || (!match[1] && !match[2])) {
+      return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}`, 'accept-ranges': 'bytes' } });
+    }
+    if (match[1]) {
+      offset = Number(match[1]);
+      const end = match[2] ? Number(match[2]) : size - 1;
+      if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(end) || offset >= size || end < offset) {
+        return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}`, 'accept-ranges': 'bytes' } });
+      }
+      length = Math.min(end, size - 1) - offset + 1;
+    } else {
+      const suffixLength = Number(match[2]);
+      if (!Number.isSafeInteger(suffixLength) || suffixLength < 1) {
+        return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}`, 'accept-ranges': 'bytes' } });
+      }
+      length = Math.min(suffixLength, size);
+      offset = size - length;
+    }
+    partial = true;
+  }
+  const object = await env.PRODUCT_MEDIA.get(asset.storage_key, partial ? { range: { offset, length } } : undefined);
+  if (!object) throw new HttpError(404, 'Media file was not found.');
+  const headers = new Headers({
+    'accept-ranges': 'bytes',
+    'cache-control': cacheControl,
+    'content-length': String(length),
+    'content-type': asset.content_type,
+    'content-security-policy': "default-src 'none'; sandbox",
+    'x-content-type-options': 'nosniff',
+  });
+  if (partial) headers.set('content-range', `bytes ${offset}-${offset + length - 1}/${size}`);
+  return new Response(object.body, { status: partial ? 206 : 200, headers });
+}
+
+async function serveSellerMedia(request, env, mediaId) {
   if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Product media storage is not configured yet.');
   const asset = await env.DB.prepare(
-    'SELECT storage_key, content_type FROM seller_media_assets WHERE id = ?',
+    'SELECT storage_key, content_type, byte_size FROM seller_media_assets WHERE id = ?',
   ).bind(mediaId).first();
   if (!asset) throw new HttpError(404, 'Product media was not found.');
-  const object = await env.PRODUCT_MEDIA.get(asset.storage_key);
-  if (!object) throw new HttpError(404, 'Product media was not found.');
-  return new Response(object.body, {
-    headers: {
-      'cache-control': 'public, max-age=31536000, immutable',
-      'content-type': asset.content_type,
-      'x-content-type-options': 'nosniff',
-    },
-  });
+  return serveRangedMedia(request, env, asset, 'public, max-age=31536000, immutable');
 }
 
 async function uploadProfileImage(request, env, auth, purpose) {
@@ -1968,6 +2014,8 @@ async function sendConversationMessage(request, db, auth, conversationId) {
 }
 
 async function communityFeed(db, auth, url) {
+  const viewerId = auth?.user?.id || '';
+  const sort = url.searchParams.get('sort') === 'featured' ? 'featured' : 'latest';
   const district = url.searchParams.get('district');
   let districtName = null;
   if (district && district !== 'all') {
@@ -1977,6 +2025,7 @@ async function communityFeed(db, auth, url) {
   }
   const limitValue = Number(url.searchParams.get('limit') || 30);
   const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 50)) : 30;
+  const queryLimit = sort === 'featured' ? Math.min(50, limit * 5) : limit;
   const results = await db.prepare(`SELECT p.id, p.post_type, p.body, p.product_id, p.created_at,
       u.id AS author_id, u.username AS author_username, u.display_name AS author_name,
       u.innovate_score AS author_innovate_score, u.account_type AS author_account_type,
@@ -1984,17 +2033,26 @@ async function communityFeed(db, auth, url) {
       CASE WHEN EXISTS (SELECT 1 FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
         WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active' AND s.status = 'active')
         THEN 'seller' ELSE 'shopper' END AS author_role,
-      p.attachment_media_id,
+      p.attachment_media_id, p.attachment_video_id,
       reposter.username AS reposted_by_username, reposter.display_name AS reposted_by,
       d.name_en AS district, COALESCE(r.created_at, p.created_at) AS feed_created_at,
       product.name AS product_name, product.media_url AS product_media_url,
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count,
       EXISTS (SELECT 1 FROM community_post_likes l WHERE l.post_id = p.id AND l.user_id = ?) AS viewer_liked,
-      EXISTS (SELECT 1 FROM community_post_reposts r WHERE r.post_id = p.id AND r.user_id = ?) AS viewer_reposted
+      EXISTS (SELECT 1 FROM community_post_reposts r WHERE r.post_id = p.id AND r.user_id = ?) AS viewer_reposted,
+      ((2 * (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id
+          AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))) +
+        (3 * (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id
+          AND r.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))) + 1) /
+        (1 + MAX(0, julianday('now') - julianday(p.created_at))) AS featured_score
     FROM community_posts p
     JOIN users u ON u.id = p.author_user_id AND u.status = 'active'
-    LEFT JOIN community_post_reposts r ON r.post_id = p.id
+    LEFT JOIN (
+      SELECT post_id, user_id, created_at,
+        ROW_NUMBER() OVER (PARTITION BY post_id ORDER BY created_at DESC, user_id) AS repost_rank
+      FROM community_post_reposts
+    ) r ON r.post_id = p.id AND r.repost_rank = 1
     LEFT JOIN users reposter ON reposter.id = r.user_id AND reposter.status = 'active'
     LEFT JOIN districts d ON d.id = p.district_id
     LEFT JOIN products product ON product.id = p.product_id
@@ -2006,11 +2064,23 @@ async function communityFeed(db, auth, url) {
         NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = r.user_id)
         AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = r.user_id AND b.blocked_user_id = ?)
       ))
-    ORDER BY feed_created_at DESC, p.id DESC LIMIT ?`)
-    .bind(auth.user.id, auth.user.id, districtName, districtName, auth.user.id, auth.user.id, auth.user.id, auth.user.id, limit).all();
-  return json({ items: results.results.map((post) => ({
+    ORDER BY CASE WHEN ? = 'featured' THEN featured_score END DESC,
+      feed_created_at DESC, p.id DESC LIMIT ?`)
+    .bind(viewerId, viewerId, districtName, districtName, viewerId, viewerId, viewerId, viewerId, sort, queryLimit).all();
+  let items = results.results;
+  if (sort === 'featured') {
+    const authorCounts = new Map();
+    items = items.filter((post) => {
+      const count = authorCounts.get(post.author_id) || 0;
+      if (count >= 2) return false;
+      authorCounts.set(post.author_id, count + 1);
+      return true;
+    }).slice(0, limit);
+  }
+  return json({ items: items.map((post) => ({
     ...post,
     attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
+    attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
     viewer_liked: Boolean(post.viewer_liked),
     viewer_reposted: Boolean(post.viewer_reposted),
   })) });
@@ -2031,6 +2101,7 @@ async function createCommunityPost(request, db, auth) {
     productId = product.id;
   }
   let attachmentMediaId = null;
+  let attachmentVideoId = null;
   if (body.attachment_media_id != null && body.attachment_media_id !== '') {
     if (typeof body.attachment_media_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.attachment_media_id)) throw new HttpError(422, 'The photo attachment is invalid.');
     const asset = await db.prepare(`SELECT id FROM community_media_assets WHERE id = ? AND owner_user_id = ?
@@ -2039,13 +2110,24 @@ async function createCommunityPost(request, db, auth) {
     if (!asset) throw new HttpError(422, 'That photo is unavailable or already attached to a post.');
     attachmentMediaId = asset.id;
   }
-  if (!text && !attachmentMediaId) throw new HttpError(422, 'Add a message or a photo before sharing.');
+  if (body.attachment_video_id != null && body.attachment_video_id !== '') {
+    if (attachmentMediaId) throw new HttpError(422, 'Attach either a photo or a video, not both.');
+    if (typeof body.attachment_video_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.attachment_video_id)) throw new HttpError(422, 'The video attachment is invalid.');
+    const asset = await db.prepare(`SELECT id FROM community_video_assets WHERE id = ? AND owner_user_id = ?
+      AND NOT EXISTS (SELECT 1 FROM community_posts WHERE attachment_video_id = ?)`)
+      .bind(body.attachment_video_id, auth.user.id, body.attachment_video_id).first();
+    if (!asset) throw new HttpError(422, 'That video is unavailable or already attached to a post.');
+    attachmentVideoId = asset.id;
+  }
+  if (!text && !attachmentMediaId && !attachmentVideoId) throw new HttpError(422, 'Add a message, photo, or video before sharing.');
   await rateLimit(db, request, 'community-post-create', 5, 3600, auth.user.id);
   const id = uuid();
-  await db.prepare(`INSERT INTO community_posts (id, author_user_id, district_id, post_type, body, product_id, attachment_media_id)
-      SELECT ?, u.id, u.shopping_district_id, ?, ?, ?, ? FROM users u WHERE u.id = ? AND u.status = 'active'`)
-    .bind(id, postType, text, productId, attachmentMediaId, auth.user.id).run();
-  return json({ id, post_type: postType, body: text, product_id: productId, attachment_media_id: attachmentMediaId }, 201);
+  await db.prepare(`INSERT INTO community_posts
+      (id, author_user_id, district_id, post_type, body, product_id, attachment_media_id, attachment_video_id)
+      SELECT ?, u.id, u.shopping_district_id, ?, ?, ?, ?, ? FROM users u WHERE u.id = ? AND u.status = 'active'`)
+    .bind(id, postType, text, productId, attachmentMediaId, attachmentVideoId, auth.user.id).run();
+  return json({ id, post_type: postType, body: text, product_id: productId,
+    attachment_media_id: attachmentMediaId, attachment_video_id: attachmentVideoId }, 201);
 }
 
 async function setCommunityInteraction(db, auth, postId, table, active) {
@@ -2124,6 +2206,7 @@ async function listBlockedUsers(db, auth) {
 }
 
 async function communityLeaderboards(db, url, auth) {
+  const viewerId = auth?.user?.id || '';
   const district = url.searchParams.get('district');
   let districtName = null;
   if (district && district !== 'all') {
@@ -2150,8 +2233,10 @@ async function communityLeaderboards(db, url, auth) {
     JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
     LEFT JOIN districts d ON d.id = s.home_district_id
     WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = owner.id)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = owner.id AND b.blocked_user_id = ?)
     ORDER BY monthly_score DESC, lifetime_score DESC, s.created_at ASC LIMIT 100`)
-    .bind(auth.user.id, districtName, districtName).all();
+    .bind(viewerId, districtName, districtName, viewerId, viewerId).all();
   const innovators = await db.prepare(`  SELECT u.id, u.username, u.display_name, d.name_en AS district,
       u.account_type, u.innovate_score,
       (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
@@ -2176,8 +2261,10 @@ async function communityLeaderboards(db, url, auth) {
     WHERE p.status = 'published' AND u.status = 'active'
       AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')
       AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = u.id AND b.blocked_user_id = ?)
     GROUP BY u.id ORDER BY monthly_score DESC, recent_posts DESC LIMIT 100`)
-    .bind(auth.user.id, districtName, districtName).all();
+    .bind(viewerId, districtName, districtName, viewerId, viewerId).all();
   const risingSellers = sellers.results.filter((seller) => seller.monthly_score > 0 &&
     seller.created_at >= new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()).slice(0, 10);
   const risingInnovators = innovators.results.filter((innovator) => innovator.recent_posts > 0 &&
@@ -2206,6 +2293,52 @@ async function communityLeaderboards(db, url, auth) {
       })),
     rising_sellers: risingSellers,
     rising_innovators: risingInnovators,
+    period_days: 30,
+    district: districtName,
+  });
+}
+
+async function featuredSellers(db, url, auth) {
+  const viewerId = auth?.user?.id || '';
+  const district = url.searchParams.get('district');
+  let districtName = null;
+  if (district && district !== 'all') {
+    districtName = district.trim().slice(0, 80);
+    const exists = await db.prepare('SELECT 1 FROM districts WHERE name_en = ? COLLATE NOCASE AND is_active = 1')
+      .bind(districtName).first();
+    if (!exists) throw new HttpError(422, 'Choose a valid district.');
+  }
+  const limitValue = Number(url.searchParams.get('limit') || 6);
+  const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 12)) : 6;
+  const result = await db.prepare(`SELECT s.id, s.slug, s.display_name, s.avatar_media_id,
+      d.name_en AS district,
+      (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
+      (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') AS product_count,
+      3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+        AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
+      (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
+        WHERE p.seller_id = s.id AND p.status = 'active'
+          AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) AS engagement_score,
+      s.created_at
+    FROM sellers s
+    JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
+    LEFT JOIN districts d ON d.id = s.home_district_id
+    WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+      AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active')
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = owner.id)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = owner.id AND b.blocked_user_id = ?)
+    ORDER BY engagement_score DESC, follower_count DESC, product_count DESC, s.created_at DESC
+    LIMIT ?`)
+    .bind(districtName, districtName, viewerId, viewerId, limit).all();
+  return json({
+    items: result.results.map((seller) => ({
+      ...seller,
+      avatar_url: seller.avatar_media_id ? `/api/v1/store-media/${seller.avatar_media_id}` : null,
+      follower_count: Number(seller.follower_count || 0),
+      product_count: Number(seller.product_count || 0),
+      engagement_score: Number(seller.engagement_score || 0),
+    })),
     period_days: 30,
     district: districtName,
   });
@@ -2311,7 +2444,7 @@ async function handleRequest(request, env) {
   const publicSeller = path.match(/^\/api\/v1\/sellers\/([a-z0-9-]{1,100})$/i);
   if (method === 'GET' && publicSeller) return publicSellerProfile(env.DB, publicSeller[1]);
   const publicMedia = path.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);
-  if (method === 'GET' && publicMedia) return serveSellerMedia(env, publicMedia[1]);
+  if (method === 'GET' && publicMedia) return serveSellerMedia(request, env, publicMedia[1]);
   const storeAvatar = path.match(/^\/api\/v1\/store-media\/([0-9a-f-]{36})$/i);
   if (method === 'GET' && storeAvatar) return serveStoreAvatar(env, storeAvatar[1]);
   if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
@@ -2331,6 +2464,7 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/auth/verify-email/resend') return requestAccountEmail(request, env, 'email_verification');
 
   const auth = await currentSession(request, env.DB);
+  if (method === 'GET' && path === '/api/v1/discovery/featured-sellers') return featuredSellers(env.DB, url, auth);
   const productLikeRoute = /^\/api\/v1\/products\/[0-9a-f-]{36}\/like$/i.test(path);
   const communityBlockRoute = /^\/api\/v1\/users\/[0-9a-f-]{36}\/block$/i.test(path);
   if ((path.startsWith('/api/v1/community/') || path.startsWith('/api/v1/admin/community/') ||
@@ -2345,7 +2479,7 @@ async function handleRequest(request, env) {
   }
   if (method === 'POST' && path === '/api/v1/community/media') {
     const active = await requireMutation(request, env.DB);
-    if (!active.user.email_verified) throw new HttpError(403, 'Verify your account before sharing a photo.');
+    if (!active.user.email_verified) throw new HttpError(403, 'Verify your account before sharing media.');
     return uploadCommunityMedia(request, env, active);
   }
   const communityMediaDelete = path.match(/^\/api\/v1\/community\/media\/([0-9a-f-]{36})$/i);
@@ -2396,7 +2530,6 @@ async function handleRequest(request, env) {
     return json({ user: auth.user, csrf_token: auth.session.csrf_token });
   }
   if (path === '/api/v1/community/feed' && method === 'GET') {
-    if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return communityFeed(env.DB, auth, url);
   }
   if (path === '/api/v1/community/posts' && method === 'POST') {
@@ -2405,7 +2538,6 @@ async function handleRequest(request, env) {
     return createCommunityPost(request, env.DB, active);
   }
   if (path === '/api/v1/community/leaderboards' && method === 'GET') {
-    if (!auth) throw new HttpError(401, 'Sign in to continue.');
     return communityLeaderboards(env.DB, url, auth);
   }
   const communityProfile = path.match(/^\/api\/v1\/community\/users\/([0-9a-f-]{36})$/i);

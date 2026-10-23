@@ -22,6 +22,7 @@ EXPECTED_TABLES = {
     "seller_media_assets",
     "admin_role_audit",
     "community_media_assets",
+    "community_video_assets",
     "community_posts",
     "community_post_likes",
     "community_post_reposts",
@@ -57,6 +58,9 @@ def main() -> None:
         code_columns = {row[1] for row in db.execute("PRAGMA table_info('email_sign_in_codes')")}
         if "purpose" not in code_columns:
             raise SystemExit("Missing email OTP purpose column")
+        community_video_columns = {row[1] for row in db.execute("PRAGMA table_info('community_posts')")}
+        if "attachment_video_id" not in community_video_columns:
+            raise SystemExit("Missing community video attachment column")
         print(f"PASS expected tables present ({len(EXPECTED_TABLES)})")
         print("PASS email OTP purpose column present")
         user_columns = {row[1] for row in db.execute("PRAGMA table_info('users')")}
@@ -181,7 +185,29 @@ def main() -> None:
             "INSERT INTO community_posts (id, author_user_id, post_type, body) VALUES (?, ?, ?, ?)",
             ("photo-only-post", "test-author", "idea", ""),
         )
-        print("PASS photo-only community posts are allowed by the schema")
+        db.execute(
+            "INSERT INTO community_video_assets (id, owner_user_id, storage_key, content_type, byte_size) VALUES (?, ?, ?, ?, ?)",
+            ("video-asset", "test-author", "community/test-author/video.webm", "video/webm", 41943040),
+        )
+        db.execute(
+            "INSERT INTO community_posts (id, author_user_id, post_type, body, attachment_video_id) VALUES (?, ?, ?, ?, ?)",
+            ("video-post", "test-author", "update", "", "video-asset"),
+        )
+        if db.execute(
+            "SELECT attachment_video_id FROM community_posts WHERE id = ?",
+            ("video-post",),
+        ).fetchone()[0] != "video-asset":
+            raise SystemExit("Community video attachment could not be saved")
+        try:
+            db.execute(
+                "INSERT INTO community_video_assets (id, owner_user_id, storage_key, content_type, byte_size) VALUES (?, ?, ?, ?, ?)",
+                ("oversized-video", "test-author", "community/test-author/oversized.webm", "video/webm", 41943041),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            raise SystemExit("Community video schema accepted a file above 40 MB")
+        print("PASS community image-only and video posts, 40 MB video constraint")
     finally:
         db.close()
 

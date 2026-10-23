@@ -133,7 +133,7 @@ import {
       setUpEncryptedMessages:'Set up encrypted messages',
       saveContactPreference:'Save contact setting',
       productPhotoVideoCaps:'Pilot limits: 20 products and up to 20 media files per shop. Photos up to 10 MB; videos up to 40 MB. Uploads are saved only after cloud storage and database checks succeed.',
-      communityMediaLimit:'You can upload up to 5 community photos per account (10 MB each). Uploads are saved only after cloud and database checks succeed.',
+      communityMediaLimit:'Per account: up to 5 photos (10 MB each) and 5 MP4/WebM videos (40 MB each). Uploads are saved only after cloud and database checks succeed.',
       emailOrPassword:'Or sign in with your email and password.',
       forgotPassword:'Forgot your password?',
       emailCode:'Sign in with an email code',
@@ -301,7 +301,7 @@ import {
       setUpEncryptedMessages:'குறியாக்கப்பட்ட செய்தியை அமைக்கவும்',
       saveContactPreference:'தொடர்பு அமைப்பைச் சேமிக்கவும்',
       productPhotoVideoCaps:'முன்னோட்ட வரம்புகள்: ஒரு கடைக்கு 20 பொருட்கள், அதிகபட்சம் 20 படங்கள்/வீடியோ கோப்புகள். படம் 10 MB வரை; வீடியோ 40 MB வரை. கிளவுட் சேமிப்பகமும் தரவுத்தளமும் ஏற்றுக்கொண்ட பிறகே பதிவேற்றம் சேமிக்கப்படும்.',
-      communityMediaLimit:'ஒரு கணக்கிற்கு அதிகபட்சம் 5 சமூகப் படங்கள் (ஒவ்வொன்றும் 10 MB வரை). கிளவுட் சேமிப்பகமும் தரவுத்தளமும் ஏற்றுக்கொண்ட பிறகே பதிவேற்றம் சேமிக்கப்படும்.',
+      communityMediaLimit:'ஒரு கணக்கிற்கு 5 படங்கள் (ஒவ்வொன்றும் 10 MB வரை), 5 MP4/WebM வீடியோக்கள் (ஒவ்வொன்றும் 40 MB வரை). கிளவுட் சேமிப்பகமும் தரவுத்தளமும் ஏற்றுக்கொண்ட பிறகே பதிவேற்றம் சேமிக்கப்படும்.',
       emailOrPassword:'அல்லது மின்னஞ்சல் மற்றும் கடவுச்சொல் மூலம் உள்நுழையுங்கள்.',
       forgotPassword:'கடவுச்சொல் மறந்துவிட்டதா?',
       emailCode:'மின்னஞ்சல் குறியீட்டைப் பயன்படுத்தி உள்நுழைய',
@@ -904,6 +904,25 @@ import {
     return (!query||searchable.includes(query))
       &&(state.exploreCategory==='All'||product.categoryCode===state.exploreCategory);
   }
+  async function loadFeaturedSellers(target,district='all') {
+    if(!target)return;
+    if(target.dataset.district===district&&(target.dataset.loading==='true'||target.dataset.loaded==='true'))return;
+    const requestId=Number(target.dataset.requestId||0)+1;
+    target.dataset.requestId=String(requestId);
+    target.dataset.district=district;
+    target.dataset.loading='true';
+    target.dataset.loaded='false';
+    if(!API_BASE_URL){target.classList.add('hidden');return;}
+    target.innerHTML=`<div class="section-heading"><div><div class="eyebrow plain">${currentLanguage==='ta'?'சமீபத்திய ஈடுபாட்டின் அடிப்படையில்':'RANKED BY RECENT ACTIVITY'}</div><h2>${currentLanguage==='ta'?'பிரபலமான உள்ளூர் கடைகள்':'Featured local sellers'}</h2></div></div><p class="faint">${currentLanguage==='ta'?'கடந்த 30 நாட்களின் புதிய பொருட்கள் மற்றும் விருப்பங்கள்; கட்டண விளம்பரம் அல்ல.':'Based on recent product publishing and likes from the last 30 days; no paid placement.'}</p><div class="featured-seller-grid"><p class="faint">${currentLanguage==='ta'?'கடைகள் ஏற்றப்படுகின்றன…':'Loading sellers…'}</p></div>`;
+    target.classList.remove('hidden');
+    const response=await apiRequest(`/discovery/featured-sellers?district=${encodeURIComponent(district)}&limit=6`,{}, {silent:true});
+    if(Number(target.dataset.requestId)!==requestId)return;
+    target.dataset.loading='false';
+    target.dataset.loaded=String(Boolean(response));
+    const items=response?.items||[];
+    if(!items.length){target.classList.add('hidden');return;}
+    target.innerHTML=`<div class="section-heading"><div><div class="eyebrow plain">${currentLanguage==='ta'?'கடந்த 30 நாள் ஈடுபாட்டின் அடிப்படையில்':'RANKED BY RECENT ACTIVITY'}</div><h2>${currentLanguage==='ta'?'பிரபலமான உள்ளூர் கடைகள்':'Featured local sellers'}</h2></div></div><p class="faint">${currentLanguage==='ta'?'புதிய பொருட்கள் மற்றும் விருப்பங்களின் அடிப்படையில்; கட்டண விளம்பரம் அல்ல.':'Ranked by recent product publishing and likes, not paid placement.'}</p><div class="featured-seller-grid">${items.map((seller)=>`<article class="featured-seller-card"><button class="featured-seller-link" data-action="seller-profile" data-id="${escapeHtml(seller.slug)}">${avatar(seller.display_name,'sage',seller.avatar_url)}<span><b>${escapeHtml(seller.display_name)}</b><small>${escapeHtml(districtLabel(seller.district||'Tamil Nadu'))} · ${Number(seller.product_count)} ${currentLanguage==='ta'?'பொருட்கள்':'products'}</small></span><span class="featured-seller-arrow" aria-hidden="true">↗</span></button><small class="featured-seller-score">${Number(seller.engagement_score)} ${currentLanguage==='ta'?'சமீபத்திய ஈடுபாடு':'recent activity points'}</small></article>`).join('')}</div>`;
+  }
   function renderExploreResults() {
     const results=$('#exploreResults');
     const extendedResults=$('#extendedDeliveryResults');
@@ -918,6 +937,7 @@ import {
       :`<div class="empty-state"><span>⌕</span><h2>${text('exploreNoResults')}</h2></div>`;
     $('#extendedDeliverySection')?.classList.toggle('hidden',!extended.length);
     extendedResults.innerHTML=extended.sort(sortByReach).map(productCard).join('');
+    void loadFeaturedSellers($('#featuredSellersExplore'),state.exploreDistrict||'all');
   }
   function renderExplore() {
     const section=$('#view-explore');
@@ -927,7 +947,7 @@ import {
       return `<option value="${escapeHtml(category.code)}" ${state.exploreCategory===category.code?'selected':''}>${escapeHtml(label)}</option>`;
     }).join('');
     const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${state.exploreDistrict===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
-    section.innerHTML=`<div class="explore-head"><div class="eyebrow plain">PRODUCT STORE · TAMIL NADU</div><h1>${text('exploreTitle')}</h1><p>${text('exploreDescription')}</p></div><div class="explore-controls"><label class="explore-search"><span aria-hidden="true">⌕</span><input id="exploreSearch" type="search" value="${escapeHtml(state.exploreQuery)}" placeholder="${text('exploreSearchPlaceholder')}" autocomplete="off"></label><label><span>${text('exploreDistrict')}</span><select id="exploreDistrict"><option value="all" ${state.exploreDistrict==='all'?'selected':''}>${text('exploreAllDistricts')}</option>${districtOptions}</select></label><label><span>${text('everything')}</span><select id="exploreCategory">${categoryOptions}</select></label></div><section class="extended-delivery-section" id="extendedDeliverySection"><div class="section-heading"><div><div class="eyebrow plain">${text('extendedDeliveryTitle')}</div><p>${text('extendedDeliveryNote')}</p></div></div><div class="product-grid" id="extendedDeliveryResults"></div></section><section class="explore-results-section"><div class="section-heading"><div><div class="eyebrow plain">${text('exploreAllDistricts')}</div><h2>${state.exploreDistrict==='all'?text('exploreTitle'):escapeHtml(districtLabel(state.exploreDistrict))}</h2></div></div><div class="product-grid" id="exploreResults"></div></section>`;
+    section.innerHTML=`<div class="explore-head"><div class="eyebrow plain">PRODUCT STORE · TAMIL NADU</div><h1>${text('exploreTitle')}</h1><p>${text('exploreDescription')}</p></div><div class="explore-controls"><label class="explore-search"><span aria-hidden="true">⌕</span><input id="exploreSearch" type="search" value="${escapeHtml(state.exploreQuery)}" placeholder="${text('exploreSearchPlaceholder')}" autocomplete="off"></label><label><span>${text('exploreDistrict')}</span><select id="exploreDistrict"><option value="all" ${state.exploreDistrict==='all'?'selected':''}>${text('exploreAllDistricts')}</option>${districtOptions}</select></label><label><span>${text('everything')}</span><select id="exploreCategory">${categoryOptions}</select></label></div><section class="featured-sellers-section hidden" id="featuredSellersExplore"></section><section class="extended-delivery-section" id="extendedDeliverySection"><div class="section-heading"><div><div class="eyebrow plain">${text('extendedDeliveryTitle')}</div><p>${text('extendedDeliveryNote')}</p></div></div><div class="product-grid" id="extendedDeliveryResults"></div></section><section class="explore-results-section"><div class="section-heading"><div><div class="eyebrow plain">${text('exploreAllDistricts')}</div><h2>${state.exploreDistrict==='all'?text('exploreTitle'):escapeHtml(districtLabel(state.exploreDistrict))}</h2></div></div><div class="product-grid" id="exploreResults"></div></section>`;
     const toolbarSearch=$('#searchInput');
     if(toolbarSearch)toolbarSearch.value=state.exploreQuery;
     renderExploreResults();
@@ -976,6 +996,7 @@ import {
     }
     renderMakers();
     renderCategories();
+    void loadFeaturedSellers($('#featuredSellersHome'),'all');
     applyLanguage();
   }
   function renderMakers() {
@@ -1182,61 +1203,86 @@ import {
     const conversation=await apiRequest('/conversations',{method:'POST',body:JSON.stringify({seller_id:sellerId})});
     if(conversation)await openEncryptedConversation(conversation);
   }
+  function communityPostMediaMarkup(post, name) {
+    if(post.attachment_video_url)return `<video class="idea-photo" src="${escapeHtml(post.attachment_video_url)}" controls playsinline preload="metadata" aria-label="Video shared by ${escapeHtml(name)}"></video>`;
+    if(post.attachment_media_url)return `<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(name)}" loading="lazy">`;
+    return '';
+  }
+  function creatorPostMarkup(post, authorName=state.user?.name||'You') {
+    return `<article class="creator-post-card"><div class="creator-post-media">${communityPostMediaMarkup(post,authorName)||'<span>✳</span>'}</div><div class="creator-post-copy">${post.body?`<p>${escapeHtml(post.body)}</p>`:''}<small>${new Date(post.created_at).toLocaleDateString()} · ♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</small></div></article>`;
+  }
+  function communityPostMarkup(post) {
+    const canEngage=Boolean(state.user?.emailVerified);
+    const canManage=Boolean(state.user);
+    const isOwn=state.user?.id===post.author_id;
+    return `<article class="idea-card">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} (@${escapeHtml(post.reposted_by_username)}) shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b><button class="text-link" data-action="community-profile" data-id="${escapeHtml(post.author_id)}">${escapeHtml(post.author_name)}</button> <span class="profile-role-tag">${post.author_role==='seller'?text('profileRoleSeller'):text('profileRoleShopper')}</span></b><small>@${escapeHtml(post.author_username)} · ${escapeHtml(districtLabel(post.district||'Tamil Nadu'))} · ${Number(post.author_follower_count||0)} ${text(Number(post.author_follower_count||0)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(post.author_innovate_score||0)}</small></div><span class="idea-kind">${escapeHtml(post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${communityPostMediaMarkup(post,post.author_name)}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View related product')} ↗</button>`:''}<footer>${canEngage?`<button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${Boolean(post.viewer_liked)}" aria-pressed="${Boolean(post.viewer_liked)}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${Boolean(post.viewer_reposted)}" aria-pressed="${Boolean(post.viewer_reposted)}">↻ <span>${Number(post.repost_count||0)}</span></button>`:`<span>♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</span><button data-action="${canManage?'resend-verification':'auth-login'}">${currentLanguage==='ta'?(canManage?'ஈடுபட மின்னஞ்சலைச் சரிபார்க்கவும்':'உள்நுழைந்து பங்கேற்கவும்'):(canManage?'Verify to engage':'Sign in to engage')}</button>`}${canManage&&!isOwn?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">${currentLanguage==='ta'?'புகாரளி':'Report'}</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">${currentLanguage==='ta'?'தடு':'Block'}</button>`:''}</footer></article>`;
+  }
   async function renderCommunity() {
     const section=$('#view-ideas');
     if(!COMMUNITY_FEATURES_ENABLED){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Ideas are getting ready.</h2><p>The community space will open after its pilot setup is complete.</p></div>';return;}
     if(!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Ideas from Tamil Nadu</h2><p>Community posts will appear when the marketplace is connected.</p></div>';return;}
-    if(!state.user){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Ideas grow together.</h2><p>Sign in to share a product idea, discover local makers, and join the Tamil Nadu community.</p><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button></div>';return;}
     const scope=state.communityDistrict||'all';
-    const [feed,boards]=await Promise.all([
-      apiRequest(`/community/feed?district=${encodeURIComponent(scope)}`,{}, {silent:true}),
+    const [featured,regional,boards]=await Promise.all([
+      apiRequest('/community/feed?district=all&sort=featured&limit=6',{}, {silent:true}),
+      apiRequest(`/community/feed?district=${encodeURIComponent(scope)}&sort=latest&limit=30`,{}, {silent:true}),
       apiRequest(`/community/leaderboards?district=${encodeURIComponent(scope)}`,{}, {silent:true}),
     ]);
-    if(!feed||!boards){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Community is getting ready.</h2><p>Please try again in a moment.</p><button class="button-dark" data-action="refresh-community">Try again</button></div>';return;}
+    if(!featured||!regional||!boards){section.innerHTML='<div class="empty-state"><span>✳</span><h2>Community is getting ready.</h2><p>Please try again in a moment.</p><button class="button-dark" data-action="refresh-community">Try again</button></div>';return;}
     const board=state.communityBoard==='innovators'?'innovators':'sellers';
     const rising=board==='innovators'?boards.rising_innovators:boards.rising_sellers;
     const leaders=boards[board]||[];
-    const leaderRows=(items,metric)=>items.length?items.slice(0,10).map((item,index)=>`<li><span class="leader-rank">${index+1}</span><button class="leader-name text-link" data-action="community-profile" data-id="${escapeHtml(board==='sellers'?item.owner_user_id:item.id)}">${escapeHtml(item.display_name)}</button><small>@${escapeHtml(board==='sellers'?item.owner_username:item.username)} · ${escapeHtml(districtLabel(item.district||'Tamil Nadu'))} · ${Number(item.follower_count||0)} ${text(Number(item.follower_count||0)===1?'follower':'followers')}</small><b>${Number(item[metric]||0)}${board==='sellers'?`<small> · ${Number(item.lifetime_score||0)} total</small>`:''}</b></li>`).join(''):'<li class="leader-empty">Your community’s first entries belong here.</li>';
-    const posts=(feed.items||[]).map((post)=>`<article class="idea-card">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} (@${escapeHtml(post.reposted_by_username)}) shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b><button class="text-link" data-action="community-profile" data-id="${escapeHtml(post.author_id)}">${escapeHtml(post.author_name)}</button> <span class="profile-role-tag">${post.author_role==='seller'?text('profileRoleSeller'):text('profileRoleShopper')}</span></b><small>@${escapeHtml(post.author_username)} · ${escapeHtml(districtLabel(post.district||'Tamil Nadu'))} · ${Number(post.author_follower_count||0)} ${text(Number(post.author_follower_count||0)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(post.author_innovate_score||0)}</small></div><span class="idea-kind">${escapeHtml(post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${post.attachment_media_url?`<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(post.author_name)}" loading="lazy">`:''}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View related product')} ↗</button>`:''}<footer><button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_liked}" aria-pressed="${post.viewer_liked}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_reposted}" aria-pressed="${post.viewer_reposted}">↻ <span>${Number(post.repost_count||0)}</span></button>${post.author_id!==state.user.id?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">Report</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">Block</button>`:''}</footer></article>`).join('');
+    const leaderRows=(items)=>items.length?items.slice(0,10).map((item,index)=>`<li><span class="leader-rank">${index+1}</span><button class="leader-name text-link" data-action="community-profile" data-id="${escapeHtml(board==='sellers'?item.owner_user_id:item.id)}">${escapeHtml(item.display_name)}</button><small>@${escapeHtml(board==='sellers'?item.owner_username:item.username)} · ${escapeHtml(districtLabel(item.district||'Tamil Nadu'))} · ${Number(item.follower_count||0)} ${text(Number(item.follower_count||0)===1?'follower':'followers')}</small><b>${Number(item.monthly_score||0)}${board==='sellers'?`<small> · ${Number(item.lifetime_score||0)} total</small>`:''}</b></li>`).join(''):'<li class="leader-empty">Your community’s first entries belong here.</li>';
+    const featuredIds=new Set((featured.items||[]).map((post)=>post.id));
+    const regionalPosts=(regional.items||[]).filter((post)=>!featuredIds.has(post.id));
     const productOptions=state.products.map((product)=>`<option value="${escapeHtml(product.id)}">${escapeHtml(product.name)}</option>`).join('');
     const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${scope===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
+    const composer=state.user?`<form class="idea-composer" id="communityPostForm">
+      <label class="visually-hidden" for="communityPostText">Share an idea or product suggestion</label>
+      <textarea id="communityPostText" name="body" maxlength="1200" placeholder="${currentLanguage==='ta'?'நீங்கள் என்ன உருவாக்க விரும்புகிறீர்கள்?':'What would you love to see made?'}"></textarea>
+      <small class="media-cap-note">${currentLanguage==='ta'?'உங்கள் பதிவு மற்றும் இணைக்கப்படும் ஊடகங்கள் உள்நுழையாதவர்களுக்கும் பொதுவாகத் தெரியும். தனிப்பட்ட தகவல்களைப் பகிர வேண்டாம்.':'Your post and attached media are public and visible without signing in. Do not share private information.'}</small>
+      <div class="idea-compose-tools">
+        <label><span class="visually-hidden">Post type</span><select name="post_type"><option value="idea">Idea</option><option value="product_suggestion">Product suggestion</option><option value="update">Maker update</option></select></label>
+        <label><span class="visually-hidden">Related product</span><select name="product_id"><option value="">No linked product</option>${productOptions}</select></label>
+        <label class="idea-photo-picker"><span>${currentLanguage==='ta'?'படம் / வீடியோ':'Photo / video'}</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-label="Attach a photo or video"></label>
+        <small class="media-cap-note">${text('communityMediaLimit')}</small>
+        <button class="button-dark" type="submit">Share <span>↗</span></button>
+      </div>
+    </form>`:`<div class="community-signin"><p>${currentLanguage==='ta'?'பொது பதிவுகளைப் பார்க்க உள்நுழைவு தேவையில்லை. பகிரவும் பங்கேற்கவும் உள்நுழையுங்கள்.':'Public posts are open to everyone. Sign in to share, like, or join the conversation.'}</p><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button></div>`;
     section.innerHTML=`
       <div class="community-head">
-        <div><span class="community-kicker">TAMIL NADU · TOGETHER</span><h1>Innovate in motion.</h1><p>Share what you’re making, improving, or hoping to find.</p></div>
+        <div><span class="community-kicker">TAMIL NADU · TOGETHER</span><h1>${currentLanguage==='ta'?'தமிழ்நாட்டின் புதுமைத் தளம்':'Innovate in motion.'}</h1><p>${currentLanguage==='ta'?'தமிழ்நாடு முழுவதும் வாடிக்கையாளர்கள் மற்றும் விற்பனையாளர்களின் பொதுக் கருத்துகள், படங்கள், வீடியோக்கள்.':'Public ideas, photos, videos, and maker updates from shoppers and sellers across Tamil Nadu.'}</p></div>
         <span class="community-mark" aria-hidden="true">✳</span>
       </div>
       <div class="community-layout">
         <div class="community-main">
-          <form class="idea-composer" id="communityPostForm">
-            <label class="visually-hidden" for="communityPostText">Share an idea or product suggestion</label>
-            <textarea id="communityPostText" name="body" maxlength="1200" placeholder="What would you love to see made?"></textarea>
-            <div class="idea-compose-tools">
-              <label><span class="visually-hidden">Post type</span><select name="post_type"><option value="idea">Idea</option><option value="product_suggestion">Product suggestion</option><option value="update">Maker update</option></select></label>
-              <label><span class="visually-hidden">Related product</span><select name="product_id"><option value="">No linked product</option>${productOptions}</select></label>
-              <label class="idea-photo-picker"><span>Photo</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Attach a photo"></label>
-              <small class="media-cap-note">${text('communityMediaLimit')}</small>
-              <button class="button-dark" type="submit">Share <span>↗</span></button>
-            </div>
-          </form>
+          ${composer}
+          <section class="community-feed-section"><div class="community-section-heading"><div><span class="community-kicker">${currentLanguage==='ta'?'கடந்த 30 நாட்கள் · பிரபலமானவை':'TRENDING · LAST 30 DAYS'}</span><h2>${currentLanguage==='ta'?'சிறப்புப் பதிவுகள்':'Featured voices'}</h2></div><small>${currentLanguage==='ta'?'சமீபத்திய விருப்பங்கள் மற்றும் மறுபகிர்வுகள்; இது தரம் அல்லது நம்பகத்தன்மைக்கான மதிப்பெண் அல்ல.':'Recent likes and reposts, weighted for freshness. Activity is not a quality or trust score.'}</small></div><div class="idea-feed">${(featured.items||[]).map(communityPostMarkup).join('')||`<p class="faint">${currentLanguage==='ta'?'சமூகம் வளரும்போது சிறப்புப் பதிவுகள் இங்கே தோன்றும்.':'The first featured voices will appear as the community grows.'}</p>`}</div></section>
           <div class="community-filters">
-            <label for="communityDistrict">Show ideas</label>
+            <label for="communityDistrict">${currentLanguage==='ta'?'மாவட்டம்':'Regional / latest'}</label>
             <select id="communityDistrict"><option value="all" ${scope==='all'?'selected':''}>Across Tamil Nadu</option>${districtOptions}</select>
             <button class="text-link" data-page="following">People & leaderboards ↗</button>
-            <button class="text-button" data-action="manage-blocks">Blocked accounts</button>
+            ${state.user?'<button class="text-button" data-action="manage-blocks">Blocked accounts</button>':''}
           </div>
-          <div class="idea-feed">${posts||'<div class="empty-state"><span>✳</span><h2>Start the conversation.</h2><p>Share the first idea with your local community.</p></div>'}</div>
+          <section class="community-feed-section"><div class="community-section-heading"><div><span class="community-kicker">${escapeHtml(districtLabel(scope==='all'?'Tamil Nadu':scope))} · ${currentLanguage==='ta'?'புதியவை':'NEWEST'}</span><h2>${currentLanguage==='ta'?'மாவட்டப் பதிவுகள்':'Regional posts'}</h2></div></div><div class="idea-feed">${regionalPosts.map(communityPostMarkup).join('')||`<div class="empty-state"><span>✳</span><h2>${currentLanguage==='ta'?'புதிய பதிவுகள் இல்லை.':'No regional posts yet.'}</h2><p>${currentLanguage==='ta'?'உங்கள் சமூகத்தில் முதலில் பகிருங்கள்.':'Be the first to share something with your community.'}</p></div>`}</div></section>
         </div>
         <aside class="community-side">
           <div class="leaderboard-card">
             <div class="leaderboard-title"><span>✳</span><h2>Community board</h2></div>
             <div class="leaderboard-tabs"><button data-action="community-board" data-board="sellers" aria-pressed="${board==='sellers'}">Makers</button><button data-action="community-board" data-board="innovators" aria-pressed="${board==='innovators'}">${text('innovate')}</button></div>
             <p class="leaderboard-period">${escapeHtml(districtLabel(scope==='all'?'Tamil Nadu':scope))} · ${text('last30Days')}</p>
-            <ol>${leaderRows(leaders,'monthly_score')}</ol><h3>Rising</h3><ol>${leaderRows(rising,'monthly_score')}</ol>
+            <ol>${leaderRows(leaders)}</ol><h3>Rising</h3><ol>${leaderRows(rising)}</ol>
             <small>${text('scoreRules')}</small>
             <small>Engagement reflects activity, not product quality or seller reliability.</small>
           </div>
         </aside>
       </div>`;
+  }
+  async function renderOwnCommunityPosts() {
+    const target=$('#myCommunityPosts .creator-post-grid');
+    if(!target||!state.user||!COMMUNITY_FEATURES_ENABLED)return;
+    const result=await apiRequest(`/community/users/${encodeURIComponent(state.user.id)}`,{}, {silent:true});
+    if(!result){target.innerHTML='<p class="faint">Your public posts could not be loaded. Please try again.</p>';return;}
+    target.innerHTML=(result.posts||[]).map(creatorPostMarkup).join('')||`<p class="faint">${currentLanguage==='ta'?'உங்கள் பொதுப் பதிவுகள் இங்கே தோன்றும்.':'Your public posts will appear here.'}</p>`;
   }
   async function renderAdminSellers() {
     const target=$('#adminSellerList');
@@ -1297,6 +1343,17 @@ import {
     if(page==='ideas')renderCommunity();
     if(page==='messages')renderMessages();
     if(page==='profile'){section.innerHTML=profilePage();const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'&&state.user&&!PREVIEW_MODE&&COMMUNITY_FEATURES_ENABLED&&!['admin','superadmin','rider'].includes(state.user.role)){
+      const profileHeader=section.querySelector('.profile-header');
+      if(profileHeader){
+        const postsSection=document.createElement('section');
+        postsSection.className='dashboard-section';
+        postsSection.id='myCommunityPosts';
+        postsSection.innerHTML=`<div class="dashboard-section-head"><h3>${currentLanguage==='ta'?'எனது பொது பதிவுகள்':'My public posts'}</h3><button class="text-link" data-page="ideas">${text('innovate')} ↗</button></div><div class="creator-post-grid"><p class="faint">${currentLanguage==='ta'?'பதிவுகள் ஏற்றப்படுகின்றன…':'Loading your posts…'}</p></div>`;
+        profileHeader.insertAdjacentElement('afterend',postsSection);
+        void renderOwnCommunityPosts();
+      }
+    }
     if(page==='profile'&&state.user&&!PREVIEW_MODE){
       const profileHeader=section.querySelector('.profile-header');
       if(profileHeader)profileHeader.insertAdjacentHTML('beforeend',`<div class="profile-score">${Number(state.user.followerCount||0)} ${text(Number(state.user.followerCount||0)===1?'follower':'followers')} · ${text('innovatorScore')} <b>${Number(state.user.innovateScore||0)}</b></div>`);
@@ -1560,8 +1617,8 @@ import {
     const user=result.user;
     const role=user.role==='seller'?text('profileRoleSeller'):text('profileRoleShopper');
     const followButton=state.user&&state.user.id!==user.id?`<button class="follow-button ${user.viewer_follows?'following':''}" data-action="follow-shopper" data-id="${escapeHtml(user.id)}" data-following="${Boolean(user.viewer_follows)}">${user.viewer_follows?'Following':'Follow +'}</button>`:'';
-    const posts=(result.posts||[]).map((post)=>`<article class="idea-card"><small>${escapeHtml(post.post_type.replaceAll('_',' '))} · ${new Date(post.created_at).toLocaleDateString()}</small>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${post.attachment_media_url?`<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Post by ${escapeHtml(user.display_name)}">`:''}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View product')} ↗</button>`:''}<small>♡ ${Number(post.like_count)} · ↻ ${Number(post.repost_count)}</small></article>`).join('');
-    showModal(`<div class="modal-kicker">${escapeHtml(districtLabel(user.district||'TAMIL NADU'))} · ${role}</div><h2 id="modalTitle">${escapeHtml(user.display_name)}</h2><p>@${escapeHtml(user.username)} · ${Number(user.follower_count)} ${text(Number(user.follower_count)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(user.innovate_score)}</p><p>${escapeHtml(user.bio||'')}</p><div class="profile-actions">${user.seller_slug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.seller_slug)}">${text('shopProfile')} ↗</button>`:''}${followButton}</div><h3>${text('innovate')}</h3><p class="faint">${text('scoreRules')}</p>${posts||`<p class="faint">${currentLanguage==='ta'?'பகிரப்பட்ட பதிவுகள் இன்னும் இல்லை.':'No public posts yet.'}</p>`}`);
+    const posts=(result.posts||[]).map((post)=>creatorPostMarkup(post,user.display_name)).join('');
+    showModal(`<div class="modal-kicker">${escapeHtml(districtLabel(user.district||'TAMIL NADU'))} · ${role}</div><h2 id="modalTitle">${escapeHtml(user.display_name)}</h2><p>@${escapeHtml(user.username)} · ${Number(user.follower_count)} ${text(Number(user.follower_count)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(user.innovate_score)}</p><p>${escapeHtml(user.bio||'')}</p><div class="profile-actions">${user.seller_slug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.seller_slug)}">${text('shopProfile')} ↗</button>`:''}${followButton}</div><h3>${text('innovate')}</h3><p class="faint">${text('scoreRules')}</p><div class="creator-post-grid">${posts||`<p class="faint">${currentLanguage==='ta'?'பகிரப்பட்ட பதிவுகள் இன்னும் இல்லை.':'No public posts yet.'}</p>`}</div>`);
   }
   async function processAccountLink() {
     if(!API_BASE_URL)return;
@@ -1952,23 +2009,29 @@ import {
     else if(form.id==='communityPostForm'){
       if(!state.user?.emailVerified){toast('Verify your account before posting.');return;}
       const formData=new FormData(form);
-      const photo=formData.get('file');
+      const media=formData.get('file');
       let attachment_media_id='';
-      if(photo instanceof File&&photo.size){
-        if(photo.size>10*1024*1024){toast('Community photos must be 10 MB or smaller.');return;}
-        const photoForm=new FormData();photoForm.append('file',photo);
-        const uploaded=await apiRequest('/community/media',{method:'POST',body:photoForm});
+      let attachment_video_id='';
+      if(media instanceof File&&media.size){
+        const isVideo=media.type==='video/mp4'||media.type==='video/webm';
+        if(isVideo&&media.size>40*1024*1024){toast('Community videos must be 40 MB or smaller.');return;}
+        if(!isVideo&&media.size>10*1024*1024){toast('Community photos must be 10 MB or smaller.');return;}
+        const mediaForm=new FormData();mediaForm.append('file',media);
+        const uploaded=await apiRequest('/community/media',{method:'POST',body:mediaForm});
         if(!uploaded)return;
-        attachment_media_id=uploaded.id;
+        if(uploaded.media_type==='video')attachment_video_id=uploaded.id;
+        else attachment_media_id=uploaded.id;
       }
       const result=await apiRequest('/community/posts',{method:'POST',body:JSON.stringify({
         body:String(formData.get('body')||''),
         post_type:formData.get('post_type'),
         product_id:formData.get('product_id'),
         attachment_media_id,
+        attachment_video_id,
       })});
-      if(result){toast('Your idea is live.');renderCommunity();}
-      else if(attachment_media_id)await apiRequest(`/community/media/${encodeURIComponent(attachment_media_id)}`,{method:'DELETE',body:'{}'},{silent:true});
+      const attachmentId=attachment_video_id||attachment_media_id;
+      if(result){toast('Your idea is live.');renderCommunity();if($('#myCommunityPosts'))void renderOwnCommunityPosts();}
+      else if(attachmentId)await apiRequest(`/community/media/${encodeURIComponent(attachmentId)}`,{method:'DELETE',body:'{}'},{silent:true});
     }
     else if(form.id==='emailOtpRequestForm'){
       const values=Object.fromEntries(new FormData(form));
