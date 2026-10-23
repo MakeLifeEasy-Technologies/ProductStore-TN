@@ -60,9 +60,15 @@ def main() -> None:
         print(f"PASS expected tables present ({len(EXPECTED_TABLES)})")
         print("PASS email OTP purpose column present")
         user_columns = {row[1] for row in db.execute("PRAGMA table_info('users')")}
-        if not {"phone_number", "phone_verified_at"}.issubset(user_columns):
+        if not {"phone_number", "phone_number_hash", "phone_verified_at"}.issubset(user_columns):
             raise SystemExit("Missing verified phone account columns")
-        print("PASS phone account columns present")
+        print("PASS protected phone account columns present")
+        phone_hash_index = db.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'ux_users_phone_number_hash'"
+        ).fetchone()
+        if not phone_hash_index or "UNIQUE" not in phone_hash_index[0].upper():
+            raise SystemExit("Missing unique keyed phone lookup index")
+        print("PASS unique keyed phone lookup index")
         if "username" not in user_columns:
             raise SystemExit("Missing unique username column")
         username_index = db.execute(

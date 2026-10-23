@@ -42,6 +42,7 @@ flowchart LR
 | Google Identity Services | Browser sign-in credential; the API verifies the credential server-side |
 | Resend | Email verification, sign-in, and recovery messages |
 | Twilio Verify | Phone verification by SMS; WhatsApp is an optional user-selected channel and stays disabled until its sender and Messaging Service are configured. Live SMS delivery was not successful in the last check. |
+| Phone data protection | A dedicated Cloudflare secret derives separate AES-GCM encryption and HMAC lookup keys. Phone identities and seller application contact numbers are encrypted before D1 writes; account lookups use a unique keyed HMAC index. |
 | Seller delivery/payment | The current checkout records an order; cash or UPI is paid to the seller at delivery. The platform has no online payment processor configured. |
 
 The project also contains a FastAPI/PostgreSQL backend scaffold under `backend/`. It is not the deployed storefront API and does not currently implement the full production feature set.
@@ -56,6 +57,8 @@ The project also contains a FastAPI/PostgreSQL backend scaffold under `backend/`
 4. Email OTPs are delivered by Resend; phone codes are requested through Twilio Verify over the selected, enabled channel (SMS or configured WhatsApp).
 5. Successful authentication creates a server-side D1 session and returns an `HttpOnly`, `Secure`, `SameSite=Lax` cookie with a CSRF token for mutations.
 6. Google sign-in credentials are verified by the API before a session is issued.
+
+Phone numbers are never used as plaintext D1 account identifiers after migration `0017_phone_data_protection.sql`. Existing plaintext rows require the idempotent superadmin backfill after the key is configured. Keep that key stable and backed up; key loss prevents account lookup and recovery of encrypted seller contact numbers.
 
 ### Seller catalog and media
 

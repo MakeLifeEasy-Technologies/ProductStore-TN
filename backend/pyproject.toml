@@ -21,7 +21,7 @@ product-store-email-worker = "app.workers.email_worker:main"
 [dependency-groups]
 dev = [
   "httpx>=0.27,<1",
-  "pytest>=8,<9",
+  "pytest>=9.0.3,<10",
   "ruff>=0.8,<1",
 ]
 

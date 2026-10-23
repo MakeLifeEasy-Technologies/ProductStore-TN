@@ -98,6 +98,7 @@ function mockEnv({
   return {
     DB: db,
     GOOGLE_CLIENT_ID: 'test-client',
+    PHONE_DATA_KEY: '01'.repeat(32),
     COMMUNITY_FEATURES_ENABLED: communityFeaturesEnabled ? 'true' : 'false',
   };
 }
@@ -120,11 +121,14 @@ function authenticatedEnv({
   communityMediaCount = 0,
   productInsertChanges = 1,
   adminGrantChanges = 1,
+  legacyPhoneUsers = [],
+  legacySellerContacts = [],
 } = {}) {
   const userId = '00000000-0000-4000-8000-000000000001';
   const sellerId = 'seller-id';
   const csrfToken = 'csrf-token';
   const calls = [];
+  const batchStatements = [];
   const db = {
     prepare(sql) {
       const call = { sql, values: [] };
@@ -133,6 +137,7 @@ function authenticatedEnv({
         sql,
         bind(...values) {
           call.values = values;
+          this.values = values;
           return this;
         },
         async first() {
@@ -179,6 +184,8 @@ function authenticatedEnv({
           }));
         },
         async all() {
+          if (sql.includes('SELECT id, phone_number FROM users')) return { results: legacyPhoneUsers };
+          if (sql.includes('SELECT id, contact_phone FROM seller_applications')) return { results: legacySellerContacts };
           if (sql.includes('FROM user_roles')) return { results: superadmin && call.values[0] === userId ? [{ role_code: 'superadmin' }] : [] };
           if (sql.includes('FROM seller_members sm JOIN sellers s')) return { results: [] };
           if (sql.includes('FROM orders o')) return { results: [] };
@@ -187,6 +194,7 @@ function authenticatedEnv({
       };
     },
     async batch(statements) {
+      batchStatements.push(statements);
       return statements.map((statement, index) => ({
         meta: {
           changes: index === 0 && statement.sql?.includes('INSERT INTO products') ? productInsertChanges
@@ -196,7 +204,14 @@ function authenticatedEnv({
       }));
     },
   };
-  return { env: { DB: db }, calls, csrfToken, userId, sellerId };
+  return {
+    env: { DB: db, PHONE_DATA_KEY: '01'.repeat(32) },
+    calls,
+    batchStatements,
+    csrfToken,
+    userId,
+    sellerId,
+  };
 }
 
 test('readiness route checks D1 and returns ready', async () => {
@@ -874,6 +889,44 @@ test('pending sellers can submit a business application for review', async () =>
   assert.ok(auth.calls.some((call) => call.sql.includes('INSERT INTO seller_applications')));
 });
 
+test('superadmin phone-data backfill encrypts legacy numbers and returns counts only', async () => {
+  const auth = authenticatedEnv({
+    superadmin: true,
+    legacyPhoneUsers: [{ id: 'phone-user-id', phone_number: '+919876543210' }],
+    legacySellerContacts: [{ id: 'seller-application-id', contact_phone: '+919123456789' }],
+  });
+  const session = await sessionCookie('phone-data-migration-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/privacy/phone-data-migration', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    }),
+    env: auth.env,
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result, {
+    users_encrypted: 1,
+    seller_contacts_encrypted: 1,
+    has_more: false,
+  });
+  assert.equal(JSON.stringify(result).includes('9876543210'), false);
+  const updates = auth.batchStatements.flat();
+  const userUpdate = updates.find((statement) => statement.sql.includes('SET phone_number = ?, phone_number_hash = ?, email = ?'));
+  const sellerUpdate = updates.find((statement) => statement.sql.includes('UPDATE seller_applications SET contact_phone = ?'));
+  assert.match(userUpdate.values[0], /^enc:v1:/);
+  assert.match(userUpdate.values[1], /^[A-Za-z0-9_-]{43}$/);
+  assert.match(sellerUpdate.values[0], /^enc:v1:/);
+  assert.equal(userUpdate.values.slice(0, 3).includes('+919876543210'), false);
+  assert.equal(sellerUpdate.values[0].includes('+919123456789'), false);
+});
+
 test('admin user search is superadmin-only', async () => {
   const auth = authenticatedEnv({ accountType: 'admin' });
   const session = await sessionCookie('admin-search-session');
@@ -1102,6 +1155,23 @@ test('phone auth methods stay hidden until the SMS provider is configured', asyn
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/auth/methods'),
     env: mockEnv(),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    phone_auth_enabled: false,
+    whatsapp_auth_enabled: false,
+  });
+});
+
+test('phone auth stays disabled until the phone-data encryption key is configured', async () => {
+  const env = mockEnv();
+  env.TWILIO_API_KEY_SID = 'test-key-sid';
+  env.TWILIO_API_KEY_SECRET = 'test-key-secret';
+  env.TWILIO_VERIFY_SERVICE_SID = 'test-verify-service';
+  delete env.PHONE_DATA_KEY;
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/methods'),
+    env,
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {

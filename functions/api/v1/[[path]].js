@@ -15,6 +15,7 @@ const PILOT_LIMIT_DEFAULTS = Object.freeze({
 });
 const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
 const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$fKTodsLhG1DFmrTE14CJGK3eYqxM1kecmDevCR8Opn0';
+const PHONE_CIPHERTEXT_PREFIX = 'enc:v1:';
 const CATEGORIES = new Map([
   ['food', 'Food'],
   ['textiles', 'Textiles'],
@@ -106,12 +107,67 @@ function normalizeIndianPhone(value) {
   return normalized;
 }
 
-function twilioVerifyReady(env) {
-  return Boolean(env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET && env.TWILIO_VERIFY_SERVICE_SID);
+function phoneDataKeyReady(env) {
+  return typeof env.PHONE_DATA_KEY === 'string' && /^[0-9a-f]{64}$/i.test(env.PHONE_DATA_KEY);
+}
+
+async function derivePhoneDataKey(env, purpose, algorithm, usages) {
+  if (!phoneDataKeyReady(env)) throw new HttpError(503, 'Phone verification is not available yet. Please try again later.');
+  const rootKey = Uint8Array.from(env.PHONE_DATA_KEY.match(/.{2}/g), (byte) => Number.parseInt(byte, 16));
+  const keyMaterial = await crypto.subtle.importKey('raw', rootKey, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({
+    name: 'HKDF',
+    hash: 'SHA-256',
+    salt: new TextEncoder().encode('MakeLifeEasy Product Store phone data v1'),
+    info: new TextEncoder().encode(`phone-${purpose}-v1`),
+  }, keyMaterial, algorithm, false, usages);
+}
+
+async function hashPhoneNumber(env, phone) {
+  const key = await derivePhoneDataKey(env, 'lookup', { name: 'HMAC', hash: 'SHA-256', length: 256 }, ['sign']);
+  return toBase64Url(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(phone)));
+}
+
+async function encryptPhoneNumber(env, phone) {
+  const key = await derivePhoneDataKey(env, 'encryption', { name: 'AES-GCM', length: 256 }, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(phone),
+  );
+  return `${PHONE_CIPHERTEXT_PREFIX}${toBase64Url(iv)}:${toBase64Url(ciphertext)}`;
+}
+
+async function decryptPhoneNumber(env, storedPhone) {
+  if (typeof storedPhone !== 'string' || !storedPhone.startsWith(PHONE_CIPHERTEXT_PREFIX)) return null;
+  const [, , iv, ciphertext] = storedPhone.split(':');
+  if (!iv || !ciphertext) throw new HttpError(503, 'Stored phone data could not be read.');
+  const key = await derivePhoneDataKey(env, 'encryption', { name: 'AES-GCM', length: 256 }, ['decrypt']);
+  try {
+    const plaintext = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: decodeBase64Url(iv) },
+      key,
+      decodeBase64Url(ciphertext),
+    );
+    return new TextDecoder().decode(plaintext);
+  } catch {
+    console.error('Phone data decryption failed');
+    throw new HttpError(503, 'Stored phone data could not be read.');
+  }
+}
+
+function phoneAuthReady(env) {
+  return Boolean(
+    phoneDataKeyReady(env) &&
+    env.TWILIO_API_KEY_SID &&
+    env.TWILIO_API_KEY_SECRET &&
+    env.TWILIO_VERIFY_SERVICE_SID,
+  );
 }
 
 async function twilioVerifyRequest(env, path, values) {
-  if (!twilioVerifyReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
+  if (!phoneAuthReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
   const form = new URLSearchParams(values);
   const auth = btoa(`${env.TWILIO_API_KEY_SID}:${env.TWILIO_API_KEY_SECRET}`);
   let response;
@@ -286,7 +342,7 @@ async function insertSignupUser(db, env, fields) {
 
 async function requestPhoneCode(request, env, signup) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
-  if (!twilioVerifyReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
+  if (!phoneAuthReady(env)) throw new HttpError(503, 'Mobile verification is not available yet. Please try again later.');
   await rateLimit(env.DB, request, signup ? 'phone-signup-otp-ip' : 'phone-login-otp-ip', 5, 600);
   const body = await readJson(request);
   const phone = normalizeIndianPhone(body.phone);
@@ -310,8 +366,11 @@ async function requestPhoneCode(request, env, signup) {
       if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
     }
   } else {
-    const account = await env.DB.prepare('SELECT id FROM users WHERE phone_number = ? AND phone_verified_at IS NOT NULL AND status = ?')
-      .bind(phone, 'active').first();
+    const phoneHash = await hashPhoneNumber(env, phone);
+    const account = await env.DB.prepare(`SELECT id FROM users
+      WHERE (phone_number_hash = ? OR phone_number = ?)
+        AND phone_verified_at IS NOT NULL AND status = ?`)
+      .bind(phoneHash, phone, 'active').first();
     if (!account) return json({ message: 'If an active account matches that number, a sign-in code will be sent.' }, 202);
   }
   await twilioVerifyRequest(env, 'Verifications', { To: phone, Channel: channel });
@@ -341,14 +400,17 @@ async function checkPhoneCode(request, env, signup) {
       district = await env.DB.prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE').bind(location).first();
       if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
     }
-    const existing = await env.DB.prepare('SELECT id FROM users WHERE phone_number = ?').bind(phone).first();
+    const phoneHash = await hashPhoneNumber(env, phone);
+    const existing = await env.DB.prepare('SELECT id FROM users WHERE phone_number_hash = ? OR phone_number = ?')
+      .bind(phoneHash, phone).first();
     if (existing) throw new HttpError(409, 'An account already uses this mobile number. Sign in instead.');
     const id = uuid();
-    const hiddenEmail = `phone+${await sha256(phone)}@phone.invalid`;
+    const hiddenEmail = `phone+${uuid()}@phone.invalid`;
     const user = { id, email: hiddenEmail, display_name: name, username, account_type: accountType };
     await insertSignupUser(env.DB, env, {
       id, email: hiddenEmail, username, display_name: name, google_subject: `phone:${uuid()}`,
-      account_type: accountType, status: 'active', phone_number: phone,
+      account_type: accountType, status: 'active',
+      phone_number: await encryptPhoneNumber(env, phone), phone_number_hash: phoneHash,
       phone_verified_at: { sql: "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')" },
     });
     if (accountType === 'seller') {
@@ -360,8 +422,10 @@ async function checkPhoneCode(request, env, signup) {
 
     return issueSession(env.DB, request, id);
   }
-  const account = await env.DB.prepare('SELECT id, status, phone_verified_at FROM users WHERE phone_number = ?')
-    .bind(phone).first();
+  const phoneHash = await hashPhoneNumber(env, phone);
+  const account = await env.DB.prepare(`SELECT id, status, phone_verified_at FROM users
+    WHERE phone_number_hash = ? OR phone_number = ?`)
+    .bind(phoneHash, phone).first();
   if (!account || account.status !== 'active' || !account.phone_verified_at) throw new HttpError(401, 'The mobile code is invalid or has expired.');
   return issueSession(env.DB, request, account.id);
 }
@@ -663,7 +727,7 @@ async function userOutput(db, userId) {
   const user = await db
     .prepare(
       `SELECT u.id, u.username, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
-              u.phone_number, u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
+              u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
               u.avatar_media_id IS NOT NULL AS has_avatar,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
        FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id WHERE u.id = ?`,
@@ -686,6 +750,8 @@ async function userOutput(db, userId) {
   const roles = await db.prepare(`SELECT role_code FROM user_roles WHERE user_id = ? AND revoked_at IS NULL`).bind(userId).all();
   return {
     ...user,
+    phone_number: null,
+    phone_verified: Boolean(user.phone_verified_at),
     email_verified: Boolean(user.email_verified_at || user.phone_verified_at),
     is_admin: roles.results.some((role) => role.role_code === 'admin'),
     is_superadmin: roles.results.some((role) => role.role_code === 'superadmin'),
@@ -805,7 +871,7 @@ async function createSeller(db, env, user, storeName, location) {
   }
 }
 
-async function sellerApplication(db, userId) {
+async function sellerApplication(db, env, userId) {
   const seller = await sellerForUser(db, userId);
   if (!seller) throw new HttpError(403, 'Seller profile access is required.');
   const application = await db.prepare(
@@ -819,12 +885,52 @@ async function sellerApplication(db, userId) {
   return {
     application: {
       ...application,
+      contact_phone: await decryptPhoneNumber(env, application.contact_phone),
       product_categories: JSON.parse(application.product_categories),
     },
   };
 }
 
-async function submitSellerApplication(request, db, auth) {
+async function migratePhoneData(env) {
+  if (!phoneDataKeyReady(env)) throw new HttpError(503, 'Phone data protection is not configured yet.');
+  const legacyUsers = await env.DB.prepare(`SELECT id, phone_number FROM users
+    WHERE phone_number IS NOT NULL AND (phone_number_hash IS NULL OR phone_number NOT LIKE 'enc:v1:%')
+    LIMIT 50`).all();
+  const userUpdates = await Promise.all(legacyUsers.results.map(async (user) => {
+    const phone = normalizeIndianPhone(user.phone_number);
+    return env.DB.prepare(`UPDATE users
+      SET phone_number = ?, phone_number_hash = ?, email = ?
+      WHERE id = ? AND phone_number = ?`)
+      .bind(
+        await encryptPhoneNumber(env, phone),
+        await hashPhoneNumber(env, phone),
+        `phone+${uuid()}@phone.invalid`,
+        user.id,
+        user.phone_number,
+      );
+  }));
+  const legacyApplications = await env.DB.prepare(`SELECT id, contact_phone FROM seller_applications
+    WHERE contact_phone NOT LIKE 'enc:v1:%'
+    LIMIT 50`).all();
+  const applicationUpdates = await Promise.all(legacyApplications.results.map(async (application) => {
+    const phone = normalizeIndianPhone(application.contact_phone);
+    return env.DB.prepare(`UPDATE seller_applications SET contact_phone = ?
+      WHERE id = ? AND contact_phone = ?`)
+      .bind(await encryptPhoneNumber(env, phone), application.id, application.contact_phone);
+  }));
+  const [userResults, applicationResults] = await Promise.all([
+    userUpdates.length ? env.DB.batch(userUpdates) : [],
+    applicationUpdates.length ? env.DB.batch(applicationUpdates) : [],
+  ]);
+  return json({
+    users_encrypted: userResults.reduce((total, result) => total + Number(result.meta?.changes || 0), 0),
+    seller_contacts_encrypted: applicationResults.reduce((total, result) => total + Number(result.meta?.changes || 0), 0),
+    has_more: legacyUsers.results.length === 50 || legacyApplications.results.length === 50,
+  });
+}
+
+async function submitSellerApplication(request, env, auth) {
+  const db = env.DB;
   const seller = await sellerForUser(db, auth.user.id);
   if (!seller || seller.status !== 'pending') {
     throw new HttpError(403, 'Only a pending seller can submit an application.');
@@ -850,6 +956,7 @@ async function submitSellerApplication(request, db, auth) {
     .bind(String(body.district || '').trim()).first();
   if (!district) throw new HttpError(422, 'Choose a valid Tamil Nadu district.');
   const applicationId = uuid();
+  const encryptedPhone = await encryptPhoneNumber(env, phone);
   await db.batch([
     db.prepare('UPDATE sellers SET display_name = ?, home_district_id = ? WHERE id = ? AND status = ?')
       .bind(businessName, district.id, seller.id, 'pending'),
@@ -862,7 +969,7 @@ async function submitSellerApplication(request, db, auth) {
          district_id = excluded.district_id, product_categories = excluded.product_categories,
          business_description = excluded.business_description, policy_accepted_at = excluded.policy_accepted_at,
          status = 'submitted', reviewed_by_user_id = NULL, reviewed_at = NULL`,
-    ).bind(applicationId, seller.id, sellerType, phone, address, district.id, JSON.stringify(categoryCodes), description),
+    ).bind(applicationId, seller.id, sellerType, encryptedPhone, address, district.id, JSON.stringify(categoryCodes), description),
   ]);
   return json({ id: applicationId, status: 'submitted' }, 201);
 }
@@ -872,7 +979,9 @@ async function searchAdminUsers(db, query) {
   if (term.length < 2 || term.length > 100) throw new HttpError(422, 'Search with 2 to 100 characters.');
   const escaped = term.replace(/[!%_]/g, (character) => `!${character}`);
   const result = await db.prepare(
-    `SELECT u.id, u.display_name, u.email, u.account_type,
+    `SELECT u.id, u.display_name,
+            CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
+            u.account_type,
             EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'admin' AND r.revoked_at IS NULL)
               OR u.account_type = 'admin' AS is_admin,
             EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'superadmin' AND r.revoked_at IS NULL)
@@ -2001,7 +2110,7 @@ async function handleRequest(request, env) {
   if (!path.startsWith('/api/v1/')) return fail(404, 'Route not found.');
   if (method === 'GET' && path === '/api/v1/health/live') return json({ status: 'ok' });
   if (method === 'GET' && path === '/api/v1/auth/methods') {
-    const phoneAuthEnabled = twilioVerifyReady(env);
+    const phoneAuthEnabled = phoneAuthReady(env);
     return json({
       phone_auth_enabled: phoneAuthEnabled,
       whatsapp_auth_enabled: phoneAuthEnabled && env.TWILIO_WHATSAPP_ENABLED === 'true',
@@ -2171,11 +2280,16 @@ async function handleRequest(request, env) {
   }
   if (method === 'GET' && path === '/api/v1/seller/application') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
-    return json(await sellerApplication(env.DB, auth.user.id));
+    return json(await sellerApplication(env.DB, env, auth.user.id));
   }
   if (method === 'PUT' && path === '/api/v1/seller/application') {
     const active = await requireMutation(request, env.DB);
-    return submitSellerApplication(request, env.DB, active);
+    return submitSellerApplication(request, env, active);
+  }
+  if (method === 'POST' && path === '/api/v1/admin/privacy/phone-data-migration') {
+    const active = await requireMutation(request, env.DB);
+    if (!active.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+    return migratePhoneData(env);
   }
   if (method === 'GET' && path === '/api/v1/users/me/preferences') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
@@ -2319,7 +2433,7 @@ async function handleRequest(request, env) {
     const result = await env.DB
       .prepare(
         `SELECT s.id, s.display_name, s.slug, s.status, s.bio, d.name_en AS location,
-                CASE WHEN u.phone_number IS NOT NULL THEN u.phone_number ELSE u.email END AS email,
+                CASE WHEN u.phone_verified_at IS NOT NULL THEN NULL ELSE u.email END AS email,
                 u.display_name AS owner_name, s.created_at, sa.seller_type, sa.contact_phone,
                 sa.business_address, sa.product_categories, sa.business_description,
                 sa.policy_accepted_at, sa.created_at AS application_created_at
@@ -2329,10 +2443,11 @@ async function handleRequest(request, env) {
          WHERE s.status = 'pending' ORDER BY sa.created_at`,
       )
       .all();
-    return json(result.results.map((seller) => ({
+    return json(await Promise.all(result.results.map(async (seller) => ({
       ...seller,
+      contact_phone: await decryptPhoneNumber(env, seller.contact_phone),
       product_categories: JSON.parse(seller.product_categories),
-    })));
+    }))));
   }
   if (method === 'GET' && path === '/api/v1/admin/users') {
     if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');

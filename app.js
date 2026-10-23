@@ -836,6 +836,7 @@ import {
     if(!target)return;
     const sellers=await apiRequest('/admin/sellers');
     if(!sellers)return;
+    if(state.user?.role==='superadmin'&&!$('#phoneDataMigrationPanel'))target.insertAdjacentHTML('beforebegin','<section class="dashboard-section" id="phoneDataMigrationPanel"><h3>Protect stored phone data</h3><p class="faint">Encrypt existing account and seller-contact phone numbers in the database. This is safe to repeat.</p><button class="text-button" data-action="migrate-phone-data">Encrypt existing phone data</button></section>');
     target.innerHTML=sellers.length?sellers.map((seller)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(seller.display_name)}</h3><span>${escapeHtml(seller.seller_type)} · ${escapeHtml(seller.location||'Tamil Nadu')}</span></div><p>${escapeHtml(seller.owner_name)} · ${escapeHtml(seller.email)} · ${escapeHtml(seller.contact_phone)}</p><p><b>Business address:</b> ${escapeHtml(seller.business_address)}</p><p><b>Product categories:</b> ${escapeHtml((seller.product_categories||[]).map((code)=>categories.find((category)=>category.code===code)?.name||code).join(', '))}</p><p class="faint">${escapeHtml(seller.business_description||'No business description provided.')}</p><p class="faint">Seller policy acknowledged ${escapeHtml(seller.policy_accepted_at)}</p><button class="button-dark" data-action="approve-seller" data-id="${escapeHtml(seller.id)}">Approve seller <span>↗</span></button> <button class="text-button" data-action="reject-seller" data-id="${escapeHtml(seller.id)}">Reject</button></article>`).join(''):'<div class="empty-state"><span>✓</span><h2>No completed applications awaiting review.</h2><p>Submitted seller applications will appear here.</p></div>';
   }
   async function renderAdminCommunityReports() {
@@ -1313,6 +1314,18 @@ import {
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='view-orders'){openOrders(button.dataset.mode==='seller');return;}
+    if(action==='migrate-phone-data'){
+      if(!window.confirm('Encrypt existing phone numbers in the database now? Make sure the PHONE_DATA_KEY secret is backed up securely before continuing.'))return;
+      let users=0;let contacts=0;let result;
+      do {
+        result=await apiRequest('/admin/privacy/phone-data-migration',{method:'POST',body:'{}'});
+        if(!result)return;
+        users+=result.users_encrypted;contacts+=result.seller_contacts_encrypted;
+      } while(result.has_more);
+      toast(`Encrypted ${users} account phone number(s) and ${contacts} seller contact number(s).`);
+      await renderAdminSellers();
+      return;
+    }
     if(action==='grant-admin'||action==='revoke-admin'){
       const result=await apiRequest(`/admin/users/${encodeURIComponent(id)}/admin`,{method:action==='grant-admin'?'POST':'DELETE',body:'{}'});
       if(result){toast(action==='grant-admin'?'Admin access granted.':'Admin access removed.');await renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value||'');}

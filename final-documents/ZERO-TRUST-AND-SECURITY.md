@@ -17,6 +17,7 @@ Do not advertise the service as “hack-proof,” “unhackable,” or guarantee
 - Signup, login, OTP, profile-image, and community actions have rate limits. Account signup is gated by server-side pilot quotas.
 - Passwords are hashed with PBKDF2-HMAC-SHA-256 using a random salt and 600,000 iterations. Email and phone verification are separate flows.
 - Username uniqueness is enforced in D1. The API does not rely on client-side availability checks as the final authority.
+- Account phone numbers and seller application contact numbers are AES-GCM encrypted before D1 storage. Account lookup uses a dedicated HMAC key derived from `PHONE_DATA_KEY`; the key remains in Cloudflare secrets, not in D1 or build assets. Legacy plaintext records require the documented superadmin backfill.
 - Upload endpoints enforce file size and supported media types and compare file signatures before storing managed media. R2 media reads are served through API checks rather than exposing bucket credentials.
 - Seller and community media counts use conditional D1 inserts. Failed asset registration triggers a best-effort R2 deletion and logs a cleanup failure.
 - Admin and superadmin actions are checked server-side and administrative changes have an audit record.

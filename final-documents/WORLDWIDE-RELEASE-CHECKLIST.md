@@ -10,6 +10,7 @@ Configure secrets in the Cloudflare Pages environment that uses them. Store secr
 - `TWILIO_API_KEY_SID`
 - `TWILIO_API_KEY_SECRET`
 - `TWILIO_VERIFY_SERVICE_SID` — phone verification
+- `PHONE_DATA_KEY` — stable 32-byte hex key for phone encryption and keyed lookup; back it up securely and do not rotate without a data re-encryption plan
 - `TWILIO_WHATSAPP_ENABLED` — set to `true` only after the Verify WhatsApp channel, approved sender, and Messaging Service are configured and tested; default is `false`
 
 Public/build-time settings and bindings to review:
@@ -38,6 +39,7 @@ Review `wrangler.toml`, Cloudflare Pages build settings, and the generated `dist
 - [ ] Before expanding localization beyond the home and account screens, translate and test every customer-facing flow (including checkout, messages, seller tools, recovery, email/SMS, and error states) and choose an approach for language preference across devices.
 - [ ] Confirm support, account recovery, security-contact, and abuse-reporting paths.
 - [ ] Test Google sign-in, username uniqueness, email delivery, phone delivery, session revocation, and role changes in a non-production environment. Email requests returning HTTP 202 do not prove inbox delivery.
+- [ ] Apply `0017_phone_data_protection.sql`, configure `PHONE_DATA_KEY`, and complete the superadmin phone-data backfill before phone OTP is advertised.
 - [ ] Resolve the currently failing SMS delivery before presenting phone signup as a dependable option.
 - [ ] Configure and test the Twilio WhatsApp sender and Verify Messaging Service before enabling WhatsApp OTP; leave `TWILIO_WHATSAPP_ENABLED=false` until then.
 - [ ] Confirm actual R2 bucket usage, billing limits, lifecycle/cleanup strategy, and backup/recovery expectations. The code limits do not impose a global R2 byte ceiling.
