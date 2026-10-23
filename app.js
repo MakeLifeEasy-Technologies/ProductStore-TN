@@ -1211,6 +1211,14 @@ import {
   function creatorPostMarkup(post, authorName=state.user?.name||'You') {
     return `<article class="creator-post-card"><div class="creator-post-media">${communityPostMediaMarkup(post,authorName)||'<span>✳</span>'}</div><div class="creator-post-copy">${post.body?`<p>${escapeHtml(post.body)}</p>`:''}<small>${new Date(post.created_at).toLocaleDateString()} · ♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</small></div></article>`;
   }
+  function sellerUploadMarkup(product) {
+    const media=product.mediaType==='video'
+      ?`<video src="${escapeHtml(product.image)}" controls playsinline preload="metadata" aria-label="Video for ${escapeHtml(product.name)}"></video>`
+      :product.image
+        ?`<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">`
+        :'<span>✳</span>';
+    return `<article class="creator-post-card seller-upload-card"><div class="creator-post-media">${media}</div><div class="creator-post-copy"><b>${escapeHtml(product.name)}</b><p>${escapeHtml(product.category||'Made in Tamil Nadu')} · ${money(product.price)}</p><small>${escapeHtml(product.sellerDistrict?districtLabel(product.sellerDistrict):state.user?.location||'Tamil Nadu')} · ${Number(product.availableQuantity||0)} in stock</small><small>${currentLanguage==='ta'?'வெளியிடப்பட்ட கடைப் பட்டியல்':'Published shop listing'}</small><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">${currentLanguage==='ta'?'பட்டியலை நிர்வகி':'Manage listing'} ↗</button></div></article>`;
+  }
   function communityPostMarkup(post) {
     const canEngage=Boolean(state.user?.emailVerified);
     const canManage=Boolean(state.user);
@@ -1343,15 +1351,33 @@ import {
     if(page==='ideas')renderCommunity();
     if(page==='messages')renderMessages();
     if(page==='profile'){section.innerHTML=profilePage();const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
-    if(page==='profile'&&state.user&&!PREVIEW_MODE&&COMMUNITY_FEATURES_ENABLED&&!['admin','superadmin','rider'].includes(state.user.role)){
+    if(page==='profile'&&state.user&&!PREVIEW_MODE&&!['admin','superadmin','rider'].includes(state.user.role)){
       const profileHeader=section.querySelector('.profile-header');
       if(profileHeader){
-        const postsSection=document.createElement('section');
-        postsSection.className='dashboard-section';
-        postsSection.id='myCommunityPosts';
-        postsSection.innerHTML=`<div class="dashboard-section-head"><h3>${currentLanguage==='ta'?'எனது பொது பதிவுகள்':'My public posts'}</h3><button class="text-link" data-page="ideas">${text('innovate')} ↗</button></div><div class="creator-post-grid"><p class="faint">${currentLanguage==='ta'?'பதிவுகள் ஏற்றப்படுகின்றன…':'Loading your posts…'}</p></div>`;
-        profileHeader.insertAdjacentElement('afterend',postsSection);
-        void renderOwnCommunityPosts();
+        let insertAfter=profileHeader;
+        if(state.user.role==='seller'){
+          const sellerSection=document.createElement('section');
+          sellerSection.className='dashboard-section';
+          sellerSection.id='mySellerUploads';
+          const products=state.products.filter((product)=>product.sellerId===(state.user.sellerId||state.user.id));
+          const sellerContext=state.user.sellerStatus==='active'
+            ?currentLanguage==='ta'?'உங்கள் கடையில் வெளியிடப்பட்ட படங்கள் மற்றும் வீடியோக்கள். புதிய பட்டியலைச் சேர்க்க அல்லது இருப்பை நிர்வகிக்கவும்.':'Your published shop photos and videos. Add a listing or manage its inventory.'
+            :currentLanguage==='ta'?'கடை அங்கீகரிக்கப்பட்ட பிறகு உங்கள் பொருட்களின் படங்களும் வீடியோக்களும் இங்கே தோன்றும்.':'Your product photos and videos will appear here after your shop is approved.';
+          sellerSection.innerHTML=`<div class="dashboard-section-head"><h3>${currentLanguage==='ta'?'உங்கள் பொருள் பதிவேற்றங்கள்':'Your product uploads'}</h3>${state.user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Upload a product</button>':''}</div><p class="faint">${sellerContext}</p><div class="creator-post-grid seller-upload-grid">${products.map(sellerUploadMarkup).join('')||`<p class="faint">${currentLanguage==='ta'?'வெளியிடப்பட்ட பொருட்கள் இன்னும் இல்லை.':'No published product uploads yet.'}</p>`}</div>`;
+          profileHeader.insertAdjacentElement('afterend',sellerSection);
+          insertAfter=sellerSection;
+        }
+        if(COMMUNITY_FEATURES_ENABLED){
+          const postsSection=document.createElement('section');
+          postsSection.className='dashboard-section';
+          postsSection.id='myCommunityPosts';
+          const postContext=state.user.role==='seller'
+            ?currentLanguage==='ta'?'உங்கள் பொது கருத்துகள் மற்றும் புதுமைப் பதிவுகள் இங்கேயும் Innovate ஊட்டத்திலும் தோன்றும்.':'Your public ideas and maker updates appear here and in the Innovate feed.'
+            :currentLanguage==='ta'?'படங்கள் அல்லது வீடியோக்களுடன் பொது கருத்துகளைப் பகிருங்கள். இவை Innovate ஊட்டத்திலும் சிறப்புப் பதிவுகளிலும் தோன்றலாம்.':'Share public ideas with photos or videos. They may appear in the featured and regional Innovate feeds.';
+          postsSection.innerHTML=`<div class="dashboard-section-head"><h3>${currentLanguage==='ta'?'எனது பொது பதிவுகள்':'My public posts'}</h3><button class="text-link" data-page="ideas">${currentLanguage==='ta'?'பகிர்':'Create a post'} ↗</button></div><p class="faint">${postContext}</p><div class="creator-post-grid"><p class="faint">${currentLanguage==='ta'?'பதிவுகள் ஏற்றப்படுகின்றன…':'Loading your posts…'}</p></div>`;
+          insertAfter.insertAdjacentElement('afterend',postsSection);
+          void renderOwnCommunityPosts();
+        }
       }
     }
     if(page==='profile'&&state.user&&!PREVIEW_MODE){

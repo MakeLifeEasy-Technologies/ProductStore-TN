@@ -1,0 +1,100 @@
+# ProductStore TN 1.0.0 — Feature, Testing, and Security Report
+
+**Product:** MakeLifeEasy Product Store for Tamil Nadu
+**Release:** 1.0.0
+**Report date:** 23 October 2026
+**Production database migration:** `0021_community_video_posts.sql`
+**Production branch:** `production`
+**Production storefront:** https://store.makelifeeasy.co.in
+**Production configuration:** checkout-disable flag `false`; community features and seller video uploads enabled.
+
+This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
+
+## Release summary
+
+ProductStore TN brings local sellers and shoppers together through product discovery, public maker profiles, and the Innovate community. The release adds public, media-capable creator profiles and engagement-ranked discovery while preserving seller approval, account verification, community reporting, blocking, upload limits, and Tamil-language support.
+
+## Features and behavior
+
+### Innovate public posts
+
+- Signed-in, email-verified shoppers and sellers can publish text posts with one optional photo or video.
+- Public feed and public profiles can be read without signing in. Shopper profiles are public; there is no private-shopper-profile setting.
+- Public profile content is limited to the profile fields returned by the public API (username, display name, optional bio, and selected district), public posts, and their engagement counts. Email, phone number, delivery address, and order history are not included in that public response.
+- Reports are available to signed-in users. Administrators can review reports and hide posts. Blocking hides the other account from the blocking viewer's community views; it does not make an already-public post private.
+- The profile grid can display up to 50 published posts. Each tile shows the post media or text, date, likes, and reposts.
+
+### Featured and regional Innovate feeds
+
+- The Featured section comes first and ranks posts using recent engagement and freshness:
+
+  `((2 × likes in the last 30 days) + (3 × reposts in the last 30 days) + 1) / (1 + post age in days)`
+
+- A maximum of two posts from one author are included in a featured result to improve creator diversity.
+- Regional posts follow, ordered newest first, with a district selector and an all-Tamil-Nadu option.
+- Engagement is an activity signal only. It is not a product-quality, safety, seller-reliability, or trust score.
+
+### Featured sellers on Home and Explore
+
+- Active, approved shops with at least one active product can appear in the featured-seller row.
+- The 30-day engagement score is `3 × active products published in the last 30 days + product likes received in the last 30 days`. Ties use follower count, active product count, and listing/account recency.
+- Home uses statewide discovery; Explore can filter the seller row by the selected district.
+- There is no paid placement in this ranking. The UI explains that recent publishing and likes inform the ranking.
+
+### Seller and shopper profile galleries
+
+- **Seller point of view:** the signed-in seller profile has a square media-tile gallery of the seller's published product photos and videos. Tiles include product name, category, price, district, stock, public-listing context, and a Manage listing action. Approved sellers can add a product from the gallery; pending sellers see that their uploads appear after approval.
+- **Shopper point of view:** the signed-in shopper profile has a square gallery of their own public Innovate posts, including attached photos/videos, post text, date, likes, and reposts. A Create a post action opens Innovate.
+- Sellers also have the public-post gallery for their own Innovate posts. Public community profiles use the same tile presentation.
+- Seller product media remains part of a published product listing; community media belongs to a public Innovate post. The two upload purposes are distinct.
+
+### Upload rules and storage handling
+
+| Media | Accepted formats | Per-file maximum | Per-account/shop pilot cap |
+|---|---|---:|---:|
+| Community photo | JPEG, PNG, WebP | 10 MB | 5 photos |
+| Community video | MP4, WebM | 40 MB | 5 videos |
+| Seller product photo/video | Existing product-media formats | 10 MB photo / 40 MB video | 20 media files per shop |
+
+Uploads are signature-checked against the declared supported format, rate-limited, quota-checked, written to the configured R2 bucket, and registered in D1 before they can be attached to a post. A failed D1 registration triggers a best-effort R2 cleanup and an explicit error. Videos are delivered with byte-range support for playback and seeking; malformed or unsatisfiable range requests receive `416`.
+
+The existing account signup caps remain 50 total accounts (up to 40 shoppers and 10 sellers, including staff accounts). Existing accounts can still sign in.
+
+## Security and privacy controls
+
+| Control area | Implemented behavior | Evidence / boundary |
+|---|---|---|
+| Posting and uploads | Mutations require an active session and CSRF checks; publishing and engagement require verified accounts where applicable. | API route tests cover verified video posting and upload behavior. |
+| Media type and size | Supported MIME allowlists, file-signature checks, 10 MB photo and 40 MB video limits, per-account caps, and rate limits are enforced server-side. | Upload regression tests and D1 schema constraints. |
+| Ownership | A media asset can only be attached by its owner, and only once. | Post creation checks ownership and unclaimed attachment state before insert. |
+| Public data minimization | Public profile queries select public identity/profile fields and published content, not email, phone, address, or orders. | Public profile response implementation; public access is intentional and disclosed below. |
+| Moderation and blocks | Reports, administrator hide/dismiss workflows, and block-aware feed/profile/leaderboard/media reads are retained. | Existing route tests plus regression coverage; this is not a guarantee against copied or previously cached public media. |
+| Media response handling | `nosniff`, a restrictive content security policy, bounded byte-range parsing, and correct `206`/`416` responses are used. | Byte-range playback route test. |
+| Ranking transparency | Ranking inputs are recent likes/reposts and listing activity; UI and this report distinguish activity from trust or quality. | Formula documented above and surfaced in the UI. |
+
+**Security level:** standard application controls are implemented and regression-tested. No numeric security grade is assigned: a test pass rate is not a vulnerability score, and no independent penetration test or formal security audit was performed for this release. No claim of legal compliance or zero risk is made.
+
+**Important privacy note:** community profiles, posts, and attached media are public to people who are not signed in. Users should not post sensitive or identifying information. Blocking only affects the blocker's community views and does not revoke public visibility.
+
+## Verification record
+
+| Check | Result |
+|---|---|
+| Full automated test suite | **68 passed, 0 failed** |
+| Pages build | **Passed** (`npm run build:pages`) |
+| D1 migration chain | **Passed** (`python3 scripts/verify_d1_migrations.py`), including migration 0021 and the 40 MB video bound |
+| Community/discovery SQL | **7 statements compiled and executed** against the migrated SQLite schema across feed, seller discovery, leaderboards, and public profiles |
+| JavaScript syntax | **Passed** for `app.js` and the Pages API module |
+| Diff whitespace check | **Passed** |
+| Browser smoke check | The local Pages build rendered the storefront home page. The local preview was not connected to production data, so the authenticated profile galleries and live Innovate feeds were not browser-validated against production records. |
+| Production D1 migration | **Applied**: `0021_community_video_posts.sql` |
+| Production Pages rollout | **Released** to the `production` branch and served at the storefront URL above. |
+
+The automated checks validate application behavior and schema/query compatibility; they do not replace production monitoring, privacy review, legal review, or an independent security assessment.
+
+## Operational follow-up
+
+1. Monitor R2 usage and failed media uploads as the community grows; pilot limits are application limits, not a guarantee of available storage.
+2. Review community reports and seller activity regularly. Featured ranking is activity-based and should not be presented as an endorsement.
+3. Re-run the test suite and migration verification before any future schema or upload-policy change.
+4. Obtain qualified legal review of the privacy notice and release obligations before broader commercial expansion.
