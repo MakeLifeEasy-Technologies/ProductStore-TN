@@ -115,6 +115,7 @@ function authenticatedEnv({
   memberRole = 'owner',
   superadmin = false,
   chatKeyReady = false,
+  sellerContactEnabled = true,
   followsSeller = false,
   productCount = 0,
   sellerMediaCount = 0,
@@ -149,7 +150,8 @@ function authenticatedEnv({
           if (sql.includes('SELECT id FROM categories WHERE code =')) return { id: 'category-id' };
           if (sql.includes('SELECT 1 FROM user_chat_keys')) return chatKeyReady ? { value: 1 } : null;
           if (sql.includes('SELECT public_key_jwk FROM user_chat_keys')) return { public_key_jwk: '{"kty":"EC","crv":"P-256","x":"x","y":"y"}' };
-          if (sql.includes('FROM sellers s JOIN seller_members sm')) return { id: sellerId, display_name: 'Test Shop', owner_id: 'seller-owner-id' };
+          if (sql.includes('FROM sellers s JOIN seller_members sm')) return { id: sellerId, display_name: 'Test Shop', owner_id: 'seller-owner-id', contact_enabled: sellerContactEnabled ? 1 : 0 };
+          if (sql.includes('FROM conversations c JOIN sellers s')) return { id: 'conversation-id', buyer_id: userId, seller_id: sellerId, contact_enabled: sellerContactEnabled ? 1 : 0, is_buyer: accountType === 'buyer' ? 1 : 0 };
           if (sql.includes('FROM followed_sellers')) return followsSeller ? { value: 1 } : null;
           if (sql.includes('SELECT id FROM conversations WHERE buyer_id')) return { id: 'conversation-id' };
           if (sql.includes('SELECT id, status, email_verified_at FROM users WHERE id =')) {
@@ -498,6 +500,99 @@ test('order creation can be explicitly enabled with DISABLE_CHECKOUT=false', asy
   assert.equal(response.status, 401);
 });
 
+test('order creation rejects UPI and permits only COD for the v1 release', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  auth.env.DISABLE_CHECKOUT = 'false';
+  const session = await sessionCookie('cod-only-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/orders', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        address: { name: 'Test Buyer', phone: '9876543210', line: '12 Market Road', district: 'Chennai', postal_code: '600001' },
+        items: [{ product_id: 'product-id', quantity: 1 }],
+        payment_method: 'upi_on_delivery',
+        delivery_confirmed: true,
+      }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 422);
+  assert.match((await response.json()).error.message, /cash on delivery is the only payment method/i);
+});
+
+test('active seller delivery settings accept 30+ only at the 30 km slider maximum', async () => {
+  const auth = authenticatedEnv();
+  const session = await sessionCookie('seller-delivery-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/delivery', {
+      method: 'PATCH',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ delivery_radius_km: 29, delivery_over_30: true }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 422);
+  assert.match((await response.json()).error.message, /0 to 30 km, or select 30\+/i);
+  assert.equal(auth.calls.some((call) => call.sql.includes('UPDATE sellers SET delivery_radius_km')), false);
+});
+
+test('active sellers must have an encrypted chat key before enabling shopper messages', async () => {
+  const auth = authenticatedEnv({ chatKeyReady: false });
+  const session = await sessionCookie('seller-contact-without-key');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/contact', {
+      method: 'PATCH',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ contact_enabled: true }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error.message, /set up your encrypted chat key/i);
+  assert.equal(auth.calls.some((call) => call.sql.includes('UPDATE sellers SET contact_enabled')), false);
+});
+
+test('active sellers can enable shopper messages after setting up an encrypted chat key', async () => {
+  const auth = authenticatedEnv({ chatKeyReady: true });
+  const session = await sessionCookie('seller-contact-enabled');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/contact', {
+      method: 'PATCH',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ contact_enabled: true }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { contact_enabled: true });
+  assert.equal(auth.calls.some((call) => call.sql.includes('UPDATE sellers SET contact_enabled')), true);
+});
+
 test('community endpoints remain unavailable until the pilot feature flag is enabled', async () => {
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/community/feed'),
@@ -584,7 +679,7 @@ test('community leaderboards provide active seller and shopper follow state', as
   assert.equal(auth.calls.some((call) => call.sql.includes('community_user_follows')), true);
 });
 
-test('unfollowed buyers cannot read or send messages in an existing seller chat', async () => {
+test('buyers can read and send messages in an existing seller chat without following the seller', async () => {
   const getAuth = authenticatedEnv({ accountType: 'buyer', followsSeller: false });
   const getSession = await sessionCookie('unfollowed-chat-read');
   const getResponse = await onRequest({
@@ -593,9 +688,9 @@ test('unfollowed buyers cannot read or send messages in an existing seller chat'
     }),
     env: getAuth.env,
   });
-  assert.equal(getResponse.status, 404);
+  assert.equal(getResponse.status, 200);
 
-  const postAuth = authenticatedEnv({ accountType: 'buyer', followsSeller: false });
+  const postAuth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true, followsSeller: false });
   const postSession = await sessionCookie('unfollowed-chat-send');
   const postResponse = await onRequest({
     request: new Request('https://store.example/api/v1/conversations/00000000-0000-4000-8000-000000000002/messages', {
@@ -606,14 +701,14 @@ test('unfollowed buyers cannot read or send messages in an existing seller chat'
         'X-CSRF-Token': postAuth.csrfToken,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ ciphertext: 'Y2lwaGVydGV4dC1wYXlsb2FkLXN0cmluZw', nonce: 'MTIzNDU2Nzg5MDEyMzQ1Ng', salt: 'MTIzNDU2Nzg5MDEyMzQ1Njc4OTA' }),
+      body: JSON.stringify({ ciphertext: 'Y'.repeat(24), nonce: 'N'.repeat(16), salt: 'S'.repeat(22) }),
     }),
     env: postAuth.env,
   });
-  assert.equal(postResponse.status, 404);
+  assert.equal(postResponse.status, 201);
 });
 
-test('buyers cannot start seller chat until they follow the approved seller', async () => {
+test('buyers can start a seller chat without following the approved seller', async () => {
   const auth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true });
   const { cookie } = await sessionCookie('follow-gated-chat');
   const response = await onRequest({
@@ -629,8 +724,48 @@ test('buyers cannot start seller chat until they follow the approved seller', as
     }),
     env: auth.env,
   });
+  assert.equal(response.status, 200);
+});
+
+test('buyers cannot start a seller chat when shopper messages are disabled', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true, sellerContactEnabled: false });
+  const { cookie } = await sessionCookie('disabled-shopper-chat');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/conversations', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ seller_id: '00000000-0000-4000-8000-000000000002' }),
+    }),
+    env: auth.env,
+  });
   assert.equal(response.status, 403);
-  assert.match((await response.json()).error.message, /follow this seller/i);
+  assert.match((await response.json()).error.message, /not enabled shopper messages/i);
+});
+
+test('sellers cannot send messages in an existing chat after disabling shopper messages', async () => {
+  const auth = authenticatedEnv({ accountType: 'seller', sellerContactEnabled: false });
+  const session = await sessionCookie('disabled-existing-chat');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/conversations/00000000-0000-4000-8000-000000000002/messages', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ciphertext: 'Y'.repeat(24), nonce: 'N'.repeat(16), salt: 'S'.repeat(22) }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error.message, /disabled shopper messages/i);
 });
 
 test('buyers who follow an approved seller can start a conversation', async () => {
@@ -878,6 +1013,8 @@ test('pending sellers can submit a business application for review', async () =>
         district: 'Chennai',
         product_categories: ['food', 'home'],
         business_description: 'Small-batch products made in Chennai.',
+        delivery_radius_km: 12,
+        delivery_over_30: false,
         policy_accepted: true,
       }),
     }),

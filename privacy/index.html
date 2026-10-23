@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171a17">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
     <title>Privacy and security — Product Store by MakeLifeEasy</title>
   <style>
     :root{color-scheme:dark;background:#171a17;color:#e9ece5;font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--page-bg:#171a17;--page-text:#e9ece5;--page-muted:#c3c9bf;--page-subtle:#a7afa2;--page-line:#343b34;--page-panel:#202520;--page-link:#c2d0b8}
@@ -29,36 +30,37 @@
   <main>
     <div class="page-head"><a class="brand" href="/">MakeLifeEasy · Product Store</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Use light appearance">Light appearance</button></div>
     <h1>Privacy and security</h1>
-    <p class="updated">For MakeLifeEasy Product Store users in India · Effective date: 23 October 2026</p>
+    <p class="updated">For MakeLifeEasy Product Store users in India · Effective date: 24 October 2026</p>
     <p>MakeLifeEasy Product Store is a marketplace project focused on independent sellers in Tamil Nadu. This page explains what information the service uses, why it is needed, and how to contact us with a privacy request.</p>
 
     <h2>Information used by the service</h2>
     <ul>
       <li><strong>Sign-in:</strong> the live store supports Google and email/password accounts. MakeLifeEasy does not receive your Google password. Email addresses are used for sign-in and account verification or recovery messages.</li>
-      <li><strong>Account and shop details:</strong> account type, profile, selected district, seller application, shop name, and seller contact information. An optional account photo is private to its signed-in owner. An optional shop avatar is public only when its seller account is approved.</li>
+      <li><strong>Account and shop details:</strong> account type, profile, selected district, seller application, shop name, and seller contact information. Account phone numbers and seller-application contact numbers are encrypted before storage. An optional account photo is private to its signed-in owner. An optional shop avatar is public only when its seller account is approved.</li>
       <li><strong>Orders:</strong> when order placement is enabled, the service processes the delivery name, phone number, address, items, quantities, price snapshots, and order status to fulfil the order. These records are readable to the marketplace service and the relevant buyer/seller accounts.</li>
-      <li><strong>Chat:</strong> a chat test is available in Preview only and is not part of the live store. It has not received an independent security review. Do not use the preview chat to share sensitive information.</li>
-      <li><strong>Products and photos:</strong> sellers may provide product names, descriptions, prices, categories, stock, product photos, and videos. Published listing information and approved shop avatars are public. Product and profile media stored by the service is held in a private Cloudflare R2 bucket and served through the marketplace; media hosted at an external URL is delivered by that host.</li>
+      <li><strong>Messages:</strong> shoppers can contact a seller only when that seller enables messages and has set up an encrypted chat key. Message text is encrypted in the browser before it is stored, but the feature has not had an independent security review. Keep your recovery phrase private and do not send payment details, identity numbers, or other sensitive information in a message. A seller can turn off new and existing message sending at any time.</li>
+      <li><strong>Products and photos:</strong> sellers may provide product names, descriptions, prices, categories, stock, product photos, and videos. Published listing information and approved shop avatars are public. Product/profile files are stored in a private Cloudflare R2 bucket; the database stores file references and metadata. Files attached to public listings are served to visitors through the marketplace. Media hosted at an external URL is delivered by that host.</li>
       <li><strong>Community, when enabled:</strong> posts, optional attached photos, likes, reposts, reports, blocks, product likes, and follows between shopper accounts are used to show regional ideas, review reported content, and calculate engagement leaderboards and suggestions. Community posts and their attached photos are visible to signed-in users across Tamil Nadu; district labels come from the poster's selected account district. Seller and idea engagement points describe activity, not product quality, trustworthiness, or seller reliability.</li>
-      <li><strong>Research pilot:</strong> production account creation is limited to 50 total accounts, including staff accounts and accounts that have not completed verification. The cap does not stop existing users from signing in.</li>
+      <li><strong>Account capacity:</strong> new account creation is currently capped at 50 accounts total, including staff accounts and accounts that have not completed verification. Within that total, the configured limits are up to 40 shopper accounts and 10 seller accounts. The cap does not stop existing users from signing in. Contact <a href="mailto:info@makelifeeasy.co.in">info@makelifeeasy.co.in</a> to ask about availability.</li>
+      <li><strong>Media limits:</strong> current pilot limits are 20 products and 20 product media files per shop, five community photos per account, 10 MB per product/community photo, 40 MB per product video, and 5 MB per profile photo. These are application limits, not a promise of unlimited cloud storage. An upload is accepted only if both file storage and database registration succeed; if storage is unavailable or at capacity, the upload will fail and the file will not be published. Limits may change as the pilot is reviewed.</li>
       <li><strong>Service operation:</strong> our service providers process basic information about requests and devices to help operate and protect the marketplace.</li>
       <li><strong>Browser preference:</strong> the selected light or dark theme is saved in your browser's local storage.</li>
     </ul>
 
     <h2>How information is used</h2>
-    <p>Information is used to sign users in, maintain profiles, review sellers, publish listings, fulfil orders when checkout is enabled, show community posts and regional leaderboards when those features are enabled, and protect the service from abuse. Google, Cloudflare, and the configured email provider help us provide the live service.</p>
+    <p>Information is used to sign users in, maintain profiles, review sellers, publish listings, fulfil cash-on-delivery orders, show community posts and regional leaderboards when those features are enabled, and protect the service from abuse. Google, Cloudflare, and the configured email provider help us provide the live service.</p>
 
     <h2>Sessions and security</h2>
-    <p>We follow a Zero Trust approach: access is checked and limited to what is needed to run the service. This helps reduce risk, but no service can promise zero risk. MakeLifeEasy can access account, profile, and order details needed to run the marketplace. The Preview chat is experimental and is not available in the live store.</p>
+    <p>We follow a Zero Trust approach: access is checked and limited to what is needed to run the service. This helps reduce risk, but no service can promise zero risk. MakeLifeEasy can access account, profile, seller-application, and order details needed to run the marketplace. Messages are encrypted in the browser before storage, but messaging is an experimental feature and has not received an independent security review.</p>
 
     <h2>Public information and sharing</h2>
     <p>Approved seller profiles and published product listings are visible to visitors. Relevant sellers receive the order information needed to fulfil their orders. Google, Cloudflare, and the configured email provider process information under their own terms and privacy notices. The service does not promise that information is stored only in India; infrastructure providers may process data in other locations. Do not include payment details, government identity numbers, or sensitive personal information in profile, product, or chat fields.</p>
 
     <h2>Features not currently available</h2>
-    <p>Online payment processing (including Google Pay), seller subscription billing, managed shipping, refund automation, and self-service account deletion are not available in the current live service. Checkout supports cash on delivery or UPI paid directly to the seller at delivery. The marketplace does not collect or verify that payment; confirm payment with the seller and keep your receipt. Do not treat a chat as a payment receipt or send money based only on a message.</p>
+    <p>Online payment processing (including Google Pay or UPI), seller subscription billing, managed shipping, refund automation, and self-service account deletion are not available in ProductStore TN 1.0.0. Orders use cash on delivery only: pay the seller in cash when the order arrives. The marketplace does not collect or verify that payment; confirm details with the seller and keep your receipt. Do not treat a chat as a payment receipt or send money based only on a message.</p>
 
     <h2>Your requests and contact</h2>
-    <p>For privacy questions, account access/correction/deletion requests, or a complaint, contact <a href="mailto:aravindat2003@gmail.com">aravindat2003@gmail.com</a>. Requests are currently handled manually. We will verify the requester before changing or disclosing account information. Some records may need to be retained to operate orders, resolve disputes, prevent abuse, or meet applicable obligations. This notice describes current product handling and does not by itself certify compliance with Indian privacy law.</p>
+    <p>For privacy questions, account access/correction/deletion requests, seller support, or a complaint, contact <a href="mailto:info@makelifeeasy.co.in">info@makelifeeasy.co.in</a>. Requests are currently handled manually. We will verify the requester before changing or disclosing account information. Some records may need to be retained to operate orders, resolve disputes, prevent abuse, or meet applicable obligations. This notice describes current product handling and does not by itself certify compliance with Indian privacy law.</p>
 
     <footer><a href="/">Return to Product Store</a></footer>
   </main>

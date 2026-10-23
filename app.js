@@ -61,6 +61,9 @@ import {
       serviceUnavailable:'Marketplace services are temporarily unavailable.',
       footerNote:'Made with care in Tamil Nadu',
       aboutStore:'About Product Store',
+      companyLink:'Discover MakeLifeEasy Technologies',
+      sidebarCollapse:'Collapse sidebar',
+      sidebarExpand:'Expand sidebar',
       username:'Unique username',
       usernamePlaceholder:'yourname',
       usernameHint:'Your public @username. Use 3–30 letters, numbers, dots, or underscores.',
@@ -104,12 +107,30 @@ import {
       passwordHint:'Use at least 12 characters. A memorable phrase is a good choice.',
       signInButton:'Sign in',
       createAccountButton:'Create account',
-      pilotNote:'This pilot has limited spaces. Existing members can still sign in.',
+      pilotNote:'Signup is limited to 50 accounts total (up to 40 shoppers and 10 sellers, including staff accounts). Existing users can still sign in.',
+      contactSupport:'Questions? Email info@makelifeeasy.co.in',
+      exploreTitle:'Explore Tamil Nadu',
+      exploreDescription:'Search products and shops across districts. Seller delivery ranges are self-reported; confirm your PIN code before ordering.',
+      exploreSearchPlaceholder:'Search products, shops, or categories',
+      exploreDistrict:'Filter by district',
+      exploreAllDistricts:'All districts',
+      extendedDeliveryTitle:'Sellers offering 30+ km delivery',
+      extendedDeliveryNote:'Shown across districts because the seller reports a 30+ km range. This does not guarantee delivery to every PIN code; please confirm with the seller.',
+      exploreNoResults:'No products match these filters. Try another search or district.',
+      messageSeller:'Contact seller',
+      sellerChatNotEnabled:'This seller has not enabled messages.',
+      sellerContactSettings:'Shopper messages',
+      sellerContactDescription:'Choose whether shoppers may contact your shop. Set up your encrypted chat key first to turn this on.',
+      allowShopperMessages:'Allow shoppers to contact my shop',
+      setUpEncryptedMessages:'Set up encrypted messages',
+      saveContactPreference:'Save contact setting',
+      productPhotoVideoCaps:'Pilot limits: 20 products and up to 20 media files per shop. Photos up to 10 MB; videos up to 40 MB. Uploads are saved only after cloud storage and database checks succeed.',
+      communityMediaLimit:'You can upload up to 5 community photos per account (10 MB each). Uploads are saved only after cloud and database checks succeed.',
       emailOrPassword:'Or sign in with your email and password.',
       forgotPassword:'Forgot your password?',
       emailCode:'Sign in with an email code',
-      googleOrMobile:'Use Google or your mobile number to sign in.',
-      googleSignup:'Create a shopper or seller account with Google or your mobile number.',
+      googleOrMobile:'Use Google to sign in.',
+      googleSignup:'Create a shopper or seller account with Google.',
       noEmailPassword:'Email and password sign-in is not available in this mode.',
       mobileSignup:'Create account with mobile number',
       mobileSignin:'Sign in with mobile number',
@@ -123,6 +144,33 @@ import {
       whatsappCodeLogin:'Enter the mobile number linked to your account. We’ll send a one-time code by WhatsApp.',
       smsCodePrompt:'Enter the one-time code sent by SMS to',
       whatsappCodePrompt:'Enter the one-time code sent by WhatsApp to',
+      innovate:'Innovate',
+      deliveryLimit:'Your self-delivery limit',
+      deliverySliderHelp:'Choose the distance your shop can deliver without a delivery partner. Buyers should confirm their exact area with you.',
+      deliveryOver30:'We deliver beyond 30 km',
+      deliveryZero:'Pickup / confirm with seller',
+      deliveryKm:'Up to {km} km',
+      delivery30Plus:'30+ km · confirm the area with seller',
+      locateSeller:'Locate shop by district',
+      shopProfile:'View shop profile',
+      followers:'followers',
+      follower:'follower',
+      sellerEngagementPoints:'seller engagement points',
+      innovatePoints:'Innovate points',
+      top30DayEngagement:'TOP 30-DAY ENGAGEMENT',
+      last30Days:'last 30 days',
+      localSellers:'Local sellers',
+      innovateShoppers:'Innovate shoppers',
+      innovatorScore:'Innovate Score',
+      codOnly:'Cash on delivery (COD) only',
+      codNotice:'For ProductStore TN 1.0.0, payment is made in cash to the seller when the order arrives. No online payment is collected.',
+      appVersion:'ProductStore TN 1.0.0',
+      developerCredit:'Developed by ARAVIND RAAM MAHARAJAN',
+      profileRoleSeller:'Seller',
+      profileRoleShopper:'Shopper',
+      scoreRules:'Score: +2 to the post author for each like; +2 to the person who reposts; +1 to the original author for each repost.',
+      productsVideos:'Products, videos & reels',
+      sellerDeliveryUnset:'Delivery area not set',
     },
     ta: {
       languageLabel:'தமிழ்',
@@ -173,6 +221,9 @@ import {
       serviceUnavailable:'சந்தைச் சேவைகள் தற்காலிகமாகக் கிடைக்கவில்லை.',
       footerNote:'தமிழ்நாட்டின் அன்புடன் உருவாக்கப்பட்டது',
       aboutStore:'Product Store பற்றி',
+      companyLink:'MakeLifeEasy Technologies பற்றி அறியுங்கள்',
+      sidebarCollapse:'பக்கப்பட்டியைச் சுருக்குங்கள்',
+      sidebarExpand:'பக்கப்பட்டியை விரிவாக்குங்கள்',
       username:'பயனர் பெயர்',
       usernamePlaceholder:'உதா: arun_01',
       usernameHint:'மற்றவர்கள் பார்க்கும் @பயனர் பெயர். 3–30 ஆங்கில எழுத்துகள், எண்கள், புள்ளி அல்லது அடிக்கோடு பயன்படுத்துங்கள்.',
@@ -216,12 +267,30 @@ import {
       passwordHint:'குறைந்தது 12 எழுத்துகள் பயன்படுத்துங்கள். நினைவில் வைக்க எளிதான சொற்றொடரைத் தேர்ந்தெடுக்கலாம்.',
       signInButton:'உள்நுழைய',
       createAccountButton:'கணக்கை உருவாக்கு',
-      pilotNote:'இந்தச் சோதனைப் பயன்பாட்டில் கணக்குகளுக்கு வரம்பு உள்ளது. ஏற்கெனவே கணக்கு உள்ளவர்கள் தொடர்ந்து உள்நுழையலாம்.',
+      pilotNote:'கணக்கு உருவாக்கம் மொத்தம் 50 கணக்குகளுக்கு மட்டுமே (அதிகபட்சம் 40 வாடிக்கையாளர்கள், 10 விற்பனையாளர்கள்; பணியாளர் கணக்குகளும் இதில் அடங்கும்). ஏற்கெனவே உள்ளவர்கள் உள்நுழையலாம்.',
+      contactSupport:'கேள்விகளுக்கு info@makelifeeasy.co.in-க்கு மின்னஞ்சல் அனுப்புங்கள்',
+      exploreTitle:'தமிழ்நாடு முழுவதும் தேடுங்கள்',
+      exploreDescription:'மாவட்டங்களைக் கடந்து பொருட்களையும் கடைகளையும் தேடுங்கள். விநியோக வரம்பை விற்பனையாளரே குறிப்பிட்டுள்ளார்; ஆர்டர் செய்வதற்கு முன் உங்கள் அஞ்சல் குறியீட்டிற்கு விநியோகம் உள்ளதா என உறுதிப்படுத்துங்கள்.',
+      exploreSearchPlaceholder:'பொருள், கடை அல்லது வகையைத் தேடுங்கள்',
+      exploreDistrict:'மாவட்டத்தின்படி வடிகட்டுங்கள்',
+      exploreAllDistricts:'அனைத்து மாவட்டங்களும்',
+      extendedDeliveryTitle:'30 கி.மீ.க்கு மேல் வழங்கும் கடைகள்',
+      extendedDeliveryNote:'விற்பனையாளர் 30 கி.மீ.க்கு மேல் வழங்குவதாகக் குறிப்பிட்டதால் அனைத்து மாவட்டங்களிலும் காட்டப்படுகிறது. எல்லா அஞ்சல் குறியீடுகளுக்கும் விநியோகம் உறுதி இல்லை; விற்பனையாளரிடம் உறுதிப்படுத்துங்கள்.',
+      exploreNoResults:'இந்த வடிகட்டல்களுக்கு பொருட்கள் கிடைக்கவில்லை. வேறு தேடல் அல்லது மாவட்டத்தை முயற்சிக்கவும்.',
+      messageSeller:'விற்பனையாளரைத் தொடர்புகொள்ளுங்கள்',
+      sellerChatNotEnabled:'இந்த விற்பனையாளர் செய்தி வசதியை அமைக்கவில்லை.',
+      sellerContactSettings:'வாடிக்கையாளர் செய்திகள்',
+      sellerContactDescription:'வாடிக்கையாளர்கள் உங்கள் கடைக்குச் செய்தி அனுப்பலாமா என்பதைத் தேர்ந்தெடுக்கவும். இதை இயக்க முதலில் குறியாக்கப்பட்ட செய்தி விசையை அமைக்கவும்.',
+      allowShopperMessages:'வாடிக்கையாளர்கள் என் கடைக்குச் செய்தி அனுப்ப அனுமதிக்கவும்',
+      setUpEncryptedMessages:'குறியாக்கப்பட்ட செய்தியை அமைக்கவும்',
+      saveContactPreference:'தொடர்பு அமைப்பைச் சேமிக்கவும்',
+      productPhotoVideoCaps:'முன்னோட்ட வரம்புகள்: ஒரு கடைக்கு 20 பொருட்கள், அதிகபட்சம் 20 படங்கள்/வீடியோ கோப்புகள். படம் 10 MB வரை; வீடியோ 40 MB வரை. கிளவுட் சேமிப்பகமும் தரவுத்தளமும் ஏற்றுக்கொண்ட பிறகே பதிவேற்றம் சேமிக்கப்படும்.',
+      communityMediaLimit:'ஒரு கணக்கிற்கு அதிகபட்சம் 5 சமூகப் படங்கள் (ஒவ்வொன்றும் 10 MB வரை). கிளவுட் சேமிப்பகமும் தரவுத்தளமும் ஏற்றுக்கொண்ட பிறகே பதிவேற்றம் சேமிக்கப்படும்.',
       emailOrPassword:'அல்லது மின்னஞ்சல் மற்றும் கடவுச்சொல் மூலம் உள்நுழையுங்கள்.',
       forgotPassword:'கடவுச்சொல் மறந்துவிட்டதா?',
       emailCode:'மின்னஞ்சல் குறியீட்டைப் பயன்படுத்தி உள்நுழைய',
-      googleOrMobile:'Google அல்லது கைபேசி எண்ணைப் பயன்படுத்தி உள்நுழையுங்கள்.',
-      googleSignup:'Google அல்லது கைபேசி எண்ணைப் பயன்படுத்தி வாடிக்கையாளர் அல்லது விற்பனையாளர் கணக்கைத் தொடங்குங்கள்.',
+      googleOrMobile:'Google மூலம் உள்நுழையுங்கள்.',
+      googleSignup:'Google மூலம் வாடிக்கையாளர் அல்லது விற்பனையாளர் கணக்கைத் தொடங்குங்கள்.',
       noEmailPassword:'இந்த முறையில் மின்னஞ்சல் மற்றும் கடவுச்சொல் உள்நுழைவு கிடையாது.',
       mobileSignup:'கைபேசி எண்ணால் கணக்கைத் தொடங்கு',
       mobileSignin:'கைபேசி எண்ணால் உள்நுழை',
@@ -235,10 +304,179 @@ import {
       whatsappCodeLogin:'உங்கள் கணக்குடன் இணைத்த கைபேசி எண்ணை உள்ளிடுங்கள். WhatsApp-ல் ஒருமுறை குறியீட்டை அனுப்புவோம்.',
       smsCodePrompt:'இந்த எண்ணுக்கு SMS-ல் வந்த ஒருமுறை குறியீட்டை உள்ளிடுங்கள்:',
       whatsappCodePrompt:'இந்த எண்ணுக்கு WhatsApp-ல் வந்த ஒருமுறை குறியீட்டை உள்ளிடுங்கள்:',
+      innovate:'புதுமை',
+      deliveryLimit:'உங்கள் கடையின் நேரடி விநியோக வரம்பு',
+      deliverySliderHelp:'விநியோகக் கூட்டாளர் இல்லாமல் உங்கள் கடையால் பொருட்களைச் சேர்க்கக்கூடிய தூரத்தைத் தேர்ந்தெடுக்கவும். உங்கள் பகுதியை விற்பனையாளரிடம் உறுதிப்படுத்துங்கள்.',
+      deliveryOver30:'30 கி.மீ.க்கு அப்பாலும் வழங்குவோம்',
+      deliveryZero:'கடையில் பெற்றுக்கொள்ளவும் / விற்பனையாளரிடம் உறுதிப்படுத்தவும்',
+      deliveryKm:'{km} கி.மீ. வரை',
+      delivery30Plus:'30+ கி.மீ. · உங்கள் பகுதியை விற்பனையாளரிடம் உறுதிப்படுத்துங்கள்',
+      locateSeller:'மாவட்டத்தில் கடையைக் கண்டறியுங்கள்',
+      shopProfile:'கடைச் சுயவிவரத்தைப் பாருங்கள்',
+      followers:'பின்தொடர்பவர்கள்',
+      follower:'பின்தொடர்பவர்',
+      sellerEngagementPoints:'விற்பனையாளர் பங்கேற்பு மதிப்பெண்கள்',
+      innovatePoints:'புதுமை மதிப்பெண்கள்',
+      top30DayEngagement:'கடந்த 30 நாட்களில் அதிக பங்கேற்பு',
+      last30Days:'கடந்த 30 நாட்கள்',
+      localSellers:'உள்ளூர் விற்பனையாளர்கள்',
+      innovateShoppers:'புதுமைகளைப் பகிரும் வாடிக்கையாளர்கள்',
+      innovatorScore:'புதுமை மதிப்பெண்',
+      codOnly:'பொருள் கிடைக்கும்போது பணம் (COD) மட்டும்',
+      codNotice:'ProductStore TN 1.0.0-இல், ஆர்டர் வந்ததும் விற்பனையாளரிடம் பணமாகச் செலுத்த வேண்டும். இணையவழிப் பணம் பெறப்படாது.',
+      appVersion:'ProductStore TN 1.0.0',
+      developerCredit:'உருவாக்கம்: ARAVIND RAAM MAHARAJAN',
+      profileRoleSeller:'விற்பனையாளர்',
+      profileRoleShopper:'வாடிக்கையாளர்',
+      scoreRules:'மதிப்பெண்: ஒவ்வொரு விருப்பத்திற்கும் பதிவிட்டவருக்கு +2; மறுபகிர்பவருக்கு +2; ஒவ்வொரு மறுபகிர்வுக்கும் அசல் பதிவாளருக்கு +1.',
+      productsVideos:'பொருட்கள், வீடியோக்கள் மற்றும் ரீல்கள்',
+      sellerDeliveryUnset:'விநியோகப் பகுதி அமைக்கப்படவில்லை',
     },
   };
   let currentLanguage = localStorage.getItem(LANGUAGE_KEY) === 'ta' ? 'ta' : 'en';
   const text = (key) => copy[currentLanguage][key] || copy.en[key] || key;
+  const uiTranslations = {
+    'Sign in':'உள்நுழைக','Create account':'கணக்கை உருவாக்குங்கள்','Sign out':'வெளியேறுங்கள்',
+    'Discover':'கண்டறியுங்கள்','Ideas':'புதுமை','People & boards':'மக்களும் பட்டியல்களும்',
+    'People':'மக்கள்','Messages':'செய்திகள்','My profile':'என் சுயவிவரம்',
+    'Saved picks':'சேமித்தவை','Seller plans':'விற்பனையாளர் திட்டங்கள்','Deliver with us':'எங்களுடன் விநியோகியுங்கள்',
+    'Seller application':'விற்பனையாளர் விண்ணப்பம்','Business / shop name':'வணிகம் / கடையின் பெயர்',
+    'Business type':'வணிக வகை','Contact phone':'தொடர்பு கைபேசி எண்','Business address':'வணிக முகவரி',
+    'District':'மாவட்டம்','Choose district':'மாவட்டத்தைத் தேர்ந்தெடுக்கவும்','What do you sell? Select all that apply.':'எதை விற்பனை செய்கிறீர்கள்? பொருந்தும் அனைத்தையும் தேர்ந்தெடுக்கவும்.',
+    'About your business and products':'உங்கள் வணிகம் மற்றும் பொருட்களைப் பற்றி',
+    'Submit for admin review':'நிர்வாக மதிப்பாய்வுக்கு அனுப்புங்கள்','Update application':'விண்ணப்பத்தைப் புதுப்பிக்கவும்',
+    'Complete to request review':'மதிப்பாய்வுக்கு அனுப்ப விவரங்களை நிரப்புங்கள்','Submitted · awaiting review':'அனுப்பப்பட்டது · மதிப்பாய்வு நிலுவையில் உள்ளது',
+    'Your published products':'வெளியிடப்பட்ட உங்கள் பொருட்கள்','+ Add a product':'+ பொருளைச் சேர்க்கவும்',
+    'Orders':'ஆர்டர்கள்','View your orders ↗':'உங்கள் ஆர்டர்களைப் பாருங்கள் ↗','Edit profile':'சுயவிவரத்தைத் திருத்துங்கள்',
+    'Account':'கணக்கு','Apply to sell ↗':'விற்பனையாளராக விண்ணப்பியுங்கள் ↗',
+    'Cash on delivery':'பொருள் கிடைக்கும்போது பணம்','Cash on delivery (COD) only':'பொருள் கிடைக்கும்போது பணம் (COD) மட்டும்',
+    'Place order':'ஆர்டரைப் பதிவு செய்யுங்கள்','Place order ·':'ஆர்டரைப் பதிவு செய்யுங்கள் ·',
+    'Payment at delivery':'பொருள் கிடைக்கும்போது பணம் செலுத்துங்கள்',
+    'Your bag is empty.':'உங்கள் பை காலியாக உள்ளது.','Keep looking':'தொடர்ந்து பாருங்கள்',
+    'Report':'புகாரளி','Block':'தடு','Share':'பகிருங்கள்','Photo':'புகைப்படம்',
+    'Product suggestion':'பொருள் பரிந்துரை','Maker update':'தயாரிப்பாளர் தகவல்',
+    'Across Tamil Nadu':'தமிழ்நாடு முழுவதும்','Show ideas':'புதுமைகளைப் பாருங்கள்',
+    'Community board':'சமூகப் பலகை','Makers':'தயாரிப்பாளர்கள்','Rising':'முன்னேறுபவர்கள்',
+    'Blocked accounts':'தடுக்கப்பட்ட கணக்குகள்','Share an idea or product suggestion':'புதுமை அல்லது பொருள் பரிந்துரையைப் பகிருங்கள்',
+    'What would you love to see made?':'எந்தப் பொருள் உருவாக்கப்பட வேண்டும் என்று விரும்புகிறீர்கள்?',
+    'Start the conversation.':'உரையாடலைத் தொடங்குங்கள்.','Report this post':'இந்தப் பதிவைப் புகாரளியுங்கள்',
+    'Reason':'காரணம்','Anything else? (optional)':'வேறு விவரம் உள்ளதா? (விருப்பத்தேர்வு)',
+    'Send report ↗':'புகாரை அனுப்புங்கள் ↗','Seller account':'விற்பனையாளர் கணக்கு',
+    'Your seller account':'உங்கள் விற்பனையாளர் கணக்கு','Seller packages':'விற்பனையாளர் தொகுப்புகள்',
+    'View packages ↗':'தொகுப்புகளைப் பாருங்கள் ↗','No published products yet.':'இதுவரை பொருட்கள் வெளியிடப்படவில்லை.',
+    'Saved products and following makers are not available yet.':'சேமித்த பொருட்கள் மற்றும் பின்தொடரும் தயாரிப்பாளர்கள் இன்னும் கிடைக்கவில்லை.',
+    'Search':'தேடுங்கள்','Close':'மூடுங்கள்','Try again':'மீண்டும் முயற்சிக்கவும்','Loading…':'ஏற்றப்படுகிறது…',
+    'Cash on delivery is the only payment method available for Product Store TN 1.0.0.':'ProductStore TN 1.0.0-இல் பொருள் கிடைக்கும்போது பணம் செலுத்துவது மட்டுமே உள்ளது.',
+    'Innovate':'புதுமை','Innovate in motion.':'புதுமைகள் முன்னேறட்டும்.',
+    'Share what you’re making, improving, or hoping to find.':'நீங்கள் உருவாக்குவது, மேம்படுத்துவது அல்லது தேடுவது பற்றி பகிருங்கள்.',
+    'Idea-making shoppers':'புதுமைகளைப் பகிரும் வாடிக்கையாளர்கள்','People & leaderboards ↗':'மக்களும் தரவரிசையும் ↗',
+    'The first high-engagement profiles will appear here as the community grows.':'சமூகம் வளரும்போது அதிகப் பங்கேற்புள்ள முதல் சுயவிவரங்கள் இங்கே தோன்றும்.',
+    'Your community’s first entries belong here.':'உங்கள் சமூகத்தின் முதல் பதிவுகள் இங்கே இடம்பெறும்.',
+    'Engagement reflects activity, not product quality or seller reliability.':'இந்த மதிப்பெண் பங்கேற்பைக் காட்டும்; பொருளின் தரத்தையோ விற்பனையாளரின் நம்பகத்தன்மையையோ அல்ல.',
+    'Community is getting ready.':'சமூகப் பகுதி விரைவில் தயாராகும்.',
+    'Ideas are getting ready.':'புதுமைப் பகுதி விரைவில் தயாராகும்.',
+    'Ideas from Tamil Nadu':'தமிழ்நாட்டின் புதுமைகள்','Ideas grow together.':'புதுமைகள் ஒன்றாக வளர்கின்றன.',
+    'Meet the people making things happen.':'செயல்படுபவர்களை அறிந்துகொள்ளுங்கள்.',
+    'Loading people and leaderboards…':'மக்களையும் தரவரிசையையும் ஏற்றுகிறது…',
+    'Leaderboards could not be loaded.':'தரவரிசையை ஏற்ற முடியவில்லை.',
+    'Fresh from sellers you follow':'நீங்கள் பின்தொடரும் கடைகளின் புதிய பொருட்கள்',
+    'No products have been published by this shop yet.':'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.',
+    'Products, videos & reels':'பொருட்கள், வீடியோக்கள் மற்றும் ரீல்கள்',
+    'No public posts yet.':'பொதுப் பதிவுகள் இன்னும் இல்லை.',
+    'Innovate Score':'புதுமை மதிப்பெண்','followers':'பின்தொடர்பவர்கள்','follower':'பின்தொடர்பவர்',
+    'Sole proprietorship':'தனிநபர் உரிமையாளர் வணிகம்',
+    'Individual':'தனிநபர்','Partnership':'கூட்டாண்மை','Company':'நிறுவனம்',
+    'Choose one':'ஒன்றைத் தேர்ந்தெடுக்கவும்',
+    'Tell us about your shop and what you make. We do not collect PAN, GSTIN, bank details, or identity documents in this application.':'உங்கள் கடை மற்றும் நீங்கள் தயாரிக்கும் பொருட்களைப் பற்றி சொல்லுங்கள். இந்த விண்ணப்பத்தில் PAN, GSTIN, வங்கிக் கணக்கு அல்லது அடையாள ஆவணங்களை நாங்கள் கேட்கமாட்டோம்.',
+    'I confirm these details are accurate and agree that MakeLifeEasy may review this seller application and listing information.':'இந்த விவரங்கள் சரியானவை என்றும், MakeLifeEasy இந்த விற்பனையாளர் விண்ணப்பத்தையும் பொருள் விவரங்களையும் மதிப்பாய்வு செய்யலாம் என்றும் உறுதிப்படுத்துகிறேன்.',
+    'Save delivery area':'விநியோகப் பகுதியைச் சேமிக்கவும்','Your self-delivery area is updated.':'உங்கள் நேரடி விநியோகப் பகுதி புதுப்பிக்கப்பட்டது.',
+    'Profile':'சுயவிவரம்','Your corner of local.':'உள்ளூரின் ஒரு பகுதியாகுங்கள்.','Your profile, saved finds, and seller tools.':'உங்கள் சுயவிவரம், சேமித்த பொருட்கள் மற்றும் விற்பனையாளர் வசதிகள்.',
+    'Your account':'உங்கள் கணக்கு',
+    'Your free seller package is active. Product publishing and media uploads are available.':'உங்கள் இலவச விற்பனையாளர் திட்டம் செயல்பாட்டில் உள்ளது. பொருட்களையும் படங்களையும் வீடியோக்களையும் வெளியிடலாம்.',
+    'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.':'உங்கள் விண்ணப்பம் நிர்வாக ஒப்புதலுக்காகக் காத்திருக்கிறது. விண்ணப்பம் மதிப்பாய்வு செய்யப்பட்ட பிறகு பொருட்கள், புகைப்படங்கள், வீடியோக்களை வெளியிடலாம்.',
+    'Manage seller orders ↗':'விற்பனையாளர் ஆர்டர்களை நிர்வகிக்கவும் ↗',
+    'Published products will appear here after approval.':'ஒப்புதல் கிடைத்த பிறகு வெளியிடும் பொருட்கள் இங்கே தோன்றும்.',
+    'Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.':'தற்போதைய திட்டம் இலவசம். விளம்பரத் திட்டங்கள் பின்னர் வரும்; இப்போது கட்டண விளம்பரமோ கட்டணமோ இல்லை.',
+    'Saved products and following makers are not available yet.':'சேமித்த பொருட்களும் பின்தொடரும் கடைகளும் இன்னும் கிடைக்கவில்லை.',
+    'Start selling locally.':'உள்ளூரில் விற்பனையைத் தொடங்குங்கள்.',
+    'Coming soon':'விரைவில்','Pricing to be announced':'கட்டண விவரம் பின்னர் அறிவிக்கப்படும்',
+    'More ways to reach local shoppers':'உள்ளூர் வாடிக்கையாளர்களைச் சென்றடைய கூடுதல் வழிகள்',
+    'Choose your district.':'உங்கள் மாவட்டத்தைத் தேர்ந்தெடுக்கவும்.',
+    'We’ll use this to bring nearby makers and local delivery options closer to you.':'அருகிலுள்ள கடைகளையும் விநியோக வசதிகளையும் காட்ட இந்த மாவட்டத்தைப் பயன்படுத்துவோம்.',
+    'Search districts':'மாவட்டத்தைத் தேடுங்கள்','districts in Tamil Nadu':'தமிழ்நாட்டில் உள்ள மாவட்டங்கள்',
+    'matching district':'பொருந்தும் மாவட்டம்','matching districts':'பொருந்தும் மாவட்டங்கள்',
+    'Shopping location set to':'கடை பார்க்கும் இடம் அமைக்கப்பட்டது:',
+    'Find something made nearby...':'அருகில் தயாரிக்கப்பட்ட பொருளைத் தேடுங்கள்...',
+    'From':'வழங்குபவர்','Made close to home':'நம் அருகிலேயே தயாரிக்கப்பட்டது',
+    'Add to bag':'பையில் சேர்க்கவும்','Out of stock':'இருப்பில் இல்லை','Follow seller to chat':'செய்தி அனுப்ப கடையைப் பின்தொடருங்கள்',
+    'Message seller ↗':'விற்பனையாளருக்கு செய்தி அனுப்புங்கள் ↗','Follow +':'பின்தொடர் +','Following':'பின்தொடர்கிறீர்கள்',
+    'Ready for a local find?':'உள்ளூர் பொருளை வாங்கத் தயாரா?','Full name':'முழுப் பெயர்','Phone':'கைபேசி எண்',
+    'Delivery address':'விநியோக முகவரி','PIN code':'அஞ்சல் குறியீடு',
+    'Pay the seller directly at delivery by cash or UPI. The marketplace does not collect or process this payment.':'ஆர்டர் கிடைக்கும்போது விற்பனையாளரிடம் பணமாகச் செலுத்துங்கள். சந்தை இணையவழிப் பணம் பெறாது.',
+    'This order cannot be placed until the seller sets a delivery area.':'விற்பனையாளர் விநியோகப் பகுதியை அமைக்கும் வரை இந்த ஆர்டரைப் பதிவு செய்ய முடியாது.',
+    'I confirm my address is within the seller’s stated delivery area. If I am unsure, I will confirm with the seller before ordering.':'விற்பனையாளர் குறிப்பிட்ட விநியோகப் பகுதிக்குள் என் முகவரி உள்ளது என்பதை உறுதிப்படுத்துகிறேன். சந்தேகம் இருந்தால் ஆர்டர் செய்வதற்கு முன் விற்பனையாளரிடம் உறுதிப்படுத்துவேன்.',
+    'A preview of your bag.':'உங்கள் பையின் முன்னோட்டம்.','Find something local and add it to your bag.':'உள்ளூர் பொருளைத் தேடி பையில் சேருங்கள்.',
+    'Your messages could not be loaded.':'உங்கள் செய்திகளை ஏற்ற முடியவில்லை.','Your encrypted messages could not be loaded.':'குறியாக்கப்பட்ட செய்திகளை ஏற்ற முடியவில்லை.',
+    'Encrypted conversation':'குறியாக்கப்பட்ட உரையாடல்','Message seller':'விற்பனையாளருக்கு செய்தி அனுப்புங்கள்',
+    'Your message':'உங்கள் செய்தி','Send message':'செய்தி அனுப்புங்கள்','Encrypt and send':'குறியாக்கி அனுப்புங்கள்',
+    'Your idea is live.':'உங்கள் பதிவு வெளியிடப்பட்டது.','Your post was sent for review.':'உங்கள் பதிவு மதிப்பாய்வுக்கு அனுப்பப்பட்டது.',
+    'Verify your account before posting.':'பதிவிடுவதற்கு முன் உங்கள் கணக்கைச் சரிபார்க்கவும்.',
+    'Keep your password and sign-in codes private. We will never ask you to share them.':'உங்கள் கடவுச்சொல் மற்றும் உள்நுழைவுக் குறியீடுகளை ரகசியமாக வைத்திருங்கள். அவற்றை எங்களிடம் பகிரச் சொல்லமாட்டோம்.',
+    'Search accounts':'கணக்குகளைத் தேடுங்கள்','No verified accounts found.':'சரிபார்க்கப்பட்ட கணக்குகள் எதுவும் கிடைக்கவில்லை.',
+    'Bike delivery partner':'இருசக்கர வாகன விநியோகப் பணி','Packaging associate':'பொதி செய்யும் பணி',
+    'Apply as a rider ↗':'விநியோகப் பணிக்கு விண்ணப்பியுங்கள் ↗','Apply for packaging ↗':'பொதி செய்யும் பணிக்கு விண்ணப்பியுங்கள் ↗',
+    'Block this account? Their posts will no longer appear in your community feed.':'இந்தக் கணக்கைத் தடுக்கவா? இவர்களின் பதிவுகள் உங்கள் சமூகப் பகுதியில் இனி தோன்றாது.',
+    'Thanks. The post was sent for review.':'நன்றி. பதிவு மதிப்பாய்வுக்கு அனுப்பப்பட்டது.',
+    'This public profile could not be loaded.':'இந்தப் பொதுச் சுயவிவரத்தை ஏற்ற முடியவில்லை.',
+    'This shop profile could not be loaded.':'இந்தக் கடைச் சுயவிவரத்தை ஏற்ற முடியவில்லை.',
+    'Your account and data protection':'உங்கள் கணக்கு மற்றும் தகவல் பாதுகாப்பு',
+    'Seller engagement points':'விற்பனையாளர் பங்கேற்பு மதிப்பெண்கள்',
+    'Innovate points':'புதுமை மதிப்பெண்கள்',
+    'Seller approved.':'விற்பனையாளர் ஒப்புதல் பெற்றார்.','Seller application rejected.':'விற்பனையாளர் விண்ணப்பம் நிராகரிக்கப்பட்டது.',
+    'Order cancelled and stock released.':'ஆர்டர் ரத்து செய்யப்பட்டது; இருப்பு மீண்டும் சேர்க்கப்பட்டது.',
+    'Order declined and reserved stock released.':'ஆர்டர் நிராகரிக்கப்பட்டது; ஒதுக்கிய இருப்பு மீண்டும் சேர்க்கப்பட்டது.',
+    'Order status updated.':'ஆர்டர் நிலை புதுப்பிக்கப்பட்டது.','Your email is verified.':'உங்கள் மின்னஞ்சல் சரிபார்க்கப்பட்டது.',
+    'Please try again in a moment.':'சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
+    'A new home for local finds.':'உள்ளூர் பொருட்களுக்குப் புதிய இடம்.',
+    'No matching products yet.':'பொருந்தும் பொருட்கள் இன்னும் இல்லை.','Clear filters':'வடிகட்டலை நீக்கு',
+    'Browse the store':'கடையைப் பாருங்கள்','Save a thing you love.':'பிடித்த பொருளைச் சேமியுங்கள்.',
+    'No orders yet.':'ஆர்டர்கள் இன்னும் இல்லை.','Orders will appear here after checkout.':'ஆர்டர் செய்த பிறகு அவை இங்கே தோன்றும்.',
+  };
+  const originalTextNodes = new WeakMap();
+  const originalAttributes = new WeakMap();
+  function translateInterface(root=document) {
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const node=walker.currentNode;
+      if(!node.parentElement?.closest('script,style,textarea,[contenteditable="true"]')) {
+        const original=originalTextNodes.get(node)??node.nodeValue;
+        if(!originalTextNodes.has(node))originalTextNodes.set(node,original);
+        const key=original.trim();
+        if(key&&uiTranslations[key]){
+          const leading=original.match(/^\s*/)?.[0]||'';
+          const trailing=original.match(/\s*$/)?.[0]||'';
+          node.nodeValue=`${leading}${currentLanguage==='ta'?uiTranslations[key]:key}${trailing}`;
+        }
+      }
+    }
+    root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach((element)=>{
+      const attributes=originalAttributes.get(element)||{};
+      for(const name of ['placeholder','title','aria-label']){
+        const value=element.getAttribute(name);
+        if(value&&!Object.hasOwn(attributes,name))attributes[name]=value;
+        const original=attributes[name];
+        if(original&&uiTranslations[original])element.setAttribute(name,currentLanguage==='ta'?uiTranslations[original]:original);
+      }
+      originalAttributes.set(element,attributes);
+    });
+  }
+  const uiTranslationObserver=new MutationObserver((records)=>{
+    records.forEach((record)=>record.addedNodes.forEach((node)=>{
+      const root=node.nodeType===Node.TEXT_NODE?node.parentElement:node;
+      if(root?.nodeType===Node.ELEMENT_NODE)translateInterface(root);
+    }));
+  });
+  uiTranslationObserver.observe(document.body,{childList:true,subtree:true});
   function updateUsernameStatus(status) {
     const key=status?.dataset.messageKey;
     if(!key)return;
@@ -292,10 +530,12 @@ import {
   const DISABLE_CHECKOUT = window.MLE_CONFIG?.DISABLE_CHECKOUT === true;
   const COMMUNITY_FEATURES_ENABLED = window.MLE_CONFIG?.COMMUNITY_FEATURES_ENABLED === true;
   const SELLER_VIDEO_UPLOADS_ENABLED = window.MLE_CONFIG?.SELLER_VIDEO_UPLOADS_ENABLED === true;
+  const MOBILE_OTP_UI_ENABLED = false;
   const THEME_KEY = 'mle-product-store-theme';
   let currentTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   let csrfToken = null;
   let chatIdentity = null;
+  let pendingSellerChatId = null;
   let googleScriptPromise = null;
   let categories = [];
   const categoryIcons = { food:'◒', textiles:'▧', home:'⌂', fresh:'❋', bike:iconSvg('arrowUpRight'), beauty:'✿', 'wall-art':'▤', 'fan-art':iconSvg('star') };
@@ -312,6 +552,27 @@ import {
   ];
   const previewDistricts = ['Ariyalur','Chengalpattu','Chennai','Coimbatore','Cuddalore','Dharmapuri','Dindigul','Erode','Kallakurichi','Kancheepuram','Kanniyakumari','Karur','Krishnagiri','Madurai','Mayiladuthurai','Nagapattinam','Namakkal','Nilgiris','Perambalur','Pudukkottai','Ramanathapuram','Ranipet','Salem','Sivaganga','Tenkasi','Thanjavur','Theni','Thoothukudi','Tiruchirappalli','Tirunelveli','Tirupathur','Tiruppur','Tiruvallur','Tiruvannamalai','Tiruvarur','Vellore','Viluppuram','Virudhunagar'];
   let districts = PREVIEW_MODE ? previewDistricts : [];
+  const previewTamilDistrictNames = new Map([
+    ['Ariyalur','அரியலூர்'],['Chengalpattu','செங்கல்பட்டு'],['Chennai','சென்னை'],
+    ['Coimbatore','கோயம்புத்தூர்'],['Cuddalore','கடலூர்'],['Dharmapuri','தருமபுரி'],
+    ['Dindigul','திண்டுக்கல்'],['Erode','ஈரோடு'],['Kallakurichi','கள்ளக்குறிச்சி'],
+    ['Kancheepuram','காஞ்சிபுரம்'],['Kanniyakumari','கன்னியாகுமரி'],['Karur','கரூர்'],
+    ['Krishnagiri','கிருஷ்ணகிரி'],['Madurai','மதுரை'],['Mayiladuthurai','மயிலாடுதுறை'],
+    ['Nagapattinam','நாகப்பட்டினம்'],['Namakkal','நாமக்கல்'],['Nilgiris','நீலகிரி'],
+    ['Perambalur','பெரம்பலூர்'],['Pudukkottai','புதுக்கோட்டை'],['Ramanathapuram','இராமநாதபுரம்'],
+    ['Ranipet','ராணிப்பேட்டை'],['Salem','சேலம்'],['Sivaganga','சிவகங்கை'],
+    ['Tenkasi','தென்காசி'],['Thanjavur','தஞ்சாவூர்'],['Theni','தேனி'],
+    ['Thoothukudi','தூத்துக்குடி'],['Tiruchirappalli','திருச்சிராப்பள்ளி'],
+    ['Tirunelveli','திருநெல்வேலி'],['Tirupathur','திருப்பத்தூர்'],['Tiruppur','திருப்பூர்'],
+    ['Tiruvallur','திருவள்ளூர்'],['Tiruvannamalai','திருவண்ணாமலை'],['Tiruvarur','திருவாரூர்'],
+    ['Vellore','வேலூர்'],['Viluppuram','விழுப்புரம்'],['Virudhunagar','விருதுநகர்'],
+  ]);
+  let tamilDistrictNames = new Map(previewTamilDistrictNames);
+  const districtLabel = (district) => {
+    if(currentLanguage!=='ta')return district;
+    if(['Tamil Nadu','TAMIL NADU'].includes(district))return 'தமிழ்நாடு';
+    return tamilDistrictNames.get(district)||district;
+  };
 
   const plans = [
     { id:'local-free', name:'Local seller', label:'FREE AT LAUNCH', range:'Tamil Nadu marketplace', fee:'No subscription fee', cut:'No per-order fee published', detail:'Sellers manage packing and delivery directly with buyers.', icon:'⌂', color:'mint', features:['Create a seller account and apply for approval','Publish products after seller approval','Manage order packing and delivery yourself'] },
@@ -342,7 +603,7 @@ import {
     { id:'maker-wallflower', name:'Wallflower Studio', type:'Wall art & stickers', place:'Chennai', initials:'WS', color:'terracotta', note:'Make blank walls feel like yours' },
     { id:'maker-frame', name:'Frame by Frame', type:'Tamil cinema fan art', place:'Chennai', initials:'FF', color:'sage', note:'Original fan-made graphic stickers' },
   ];
-  const seed = { user:null, products:[], following:[], saved:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', district:'Chennai', roleView:null };
+  const seed = { user:null, products:[], following:[], saved:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null };
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
   let state = { ...seed, cart:savedCart };
@@ -402,6 +663,20 @@ import {
     if(!button)return;
     const icon=button.querySelector('.nav-icon');
     button.replaceChildren(...(icon?[icon]:[]),document.createTextNode(label));
+    button.setAttribute('aria-label',label);
+    button.title=label;
+  }
+  function syncSidebarToggle() {
+    const shell=$('.app-shell');
+    const toggle=$('#sidebarToggle');
+    if(!shell||!toggle)return;
+    const mediumViewport=window.matchMedia('(min-width: 901px) and (max-width: 1100px)').matches;
+    const expanded=mediumViewport
+      ?shell.classList.contains('sidebar-expanded')
+      :window.matchMedia('(min-width: 1101px)').matches&&!shell.classList.contains('sidebar-collapsed');
+    toggle.setAttribute('aria-expanded',String(expanded));
+    toggle.setAttribute('aria-label',text(expanded?'sidebarCollapse':'sidebarExpand'));
+    toggle.title=text(expanded?'sidebarCollapse':'sidebarExpand');
   }
   function applyLanguage(language=currentLanguage) {
     const languageChanged=language!==currentLanguage;
@@ -477,6 +752,7 @@ import {
     }
     const search=$('#searchInput');
     if(search)search.placeholder=text('searchPlaceholder');
+    if($('#districtSearch'))updateDistrictCount();
     const locationLabel=$('#locationSwitch small');
     if(locationLabel)locationLabel.textContent=text('shoppingIn');
     const nudge=$('.seller-nudge');
@@ -489,18 +765,26 @@ import {
     if(makerCaption)makerCaption.innerHTML=text('madeForMakers');
     const footer=$('.page-footer');
     if(footer){
-      const careNote=footer.children[1];
-      const aboutLink=footer.querySelector('a');
+      const careNote=$('#footerCareNote');
+      const aboutLink=footer.querySelector('a[href*="#why-product-store"]');
+      const companyLink=$('#footerCompanyLink');
+      const version=$('#footerVersion');
+      const developer=$('#footerDeveloper');
       if(careNote)careNote.innerHTML=`${text('footerNote')} <b>✳</b>`;
-      if(aboutLink)aboutLink.innerHTML=`${text('aboutStore')} ↗`;
+      if(aboutLink){const label=aboutLink.querySelector('.footer-link-label');if(label)label.textContent=text('aboutStore');}
+      if(companyLink){const label=companyLink.querySelector('.footer-link-label');if(label)label.textContent=text('companyLink');}
+      if(version)version.textContent=text('appVersion');
+      if(developer)developer.textContent=text('developerCredit');
     }
+    syncSidebarToggle();
     const serviceBanner=$('#previewBanner');
     if(serviceBanner?.dataset.serviceMessageKey){
       serviceBanner.innerHTML=`<span>${text('serviceStatus')}</span><b>${text(serviceBanner.dataset.serviceMessageKey)}</b>`;
     }
     const navigation={
       home:currentLanguage==='ta'?'கண்டறியுங்கள்':'Discover',
-      ideas:currentLanguage==='ta'?'யோசனைகள்':'Ideas',
+      explore:currentLanguage==='ta'?'தேடுங்கள்':'Explore',
+      ideas:currentLanguage==='ta'?'புதுமை':'Innovate',
       following:currentLanguage==='ta'?'மக்களும் பலகைகளும்':'People & boards',
       messages:currentLanguage==='ta'?'செய்திகள்':'Messages',
       profile:currentLanguage==='ta'?'என் சுயவிவரம்':'My profile',
@@ -510,9 +794,10 @@ import {
       $$('.mobile-nav button').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
     });
     const page=$$('.page-view').find((section)=>!section.classList.contains('hidden'))?.id.replace('view-','')||'home';
+    if(search)search.placeholder=text(page==='explore'?'exploreSearchPlaceholder':'searchPlaceholder');
     const pageTitles={
-      en:{home:'Discover',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'},
-      ta:{home:'கண்டறியுங்கள்',ideas:'யோசனைகள்',following:'மக்களும் பலகைகளும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'},
+      en:{home:'Discover',explore:'Explore',ideas:'Innovate',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'},
+      ta:{home:'கண்டறியுங்கள்',explore:'தேடுங்கள்',ideas:'புதுமை',following:'மக்களும் பட்டியல்களும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'விநியோகப் பணிகள்'},
     };
     $('#crumbLabel').textContent=pageTitles[currentLanguage][page]||pageTitles[currentLanguage].home;
     const authTitle=$('#modalTitle');
@@ -525,7 +810,16 @@ import {
     });
     $$('[data-i18n-placeholder]').forEach((element)=>{element.placeholder=text(element.dataset.i18nPlaceholder);});
     updateUsernameStatus($('[data-username-status]'));
+    translateInterface();
+    refreshDistrictLabels();
+    $$('.delivery-settings-form,#sellerApplicationForm').forEach(updateDeliveryOutput);
     if(languageChanged&&$('#googleSignInButton'))renderGoogleButton();
+    if(languageChanged){
+      if(page==='explore')renderExplore();
+      else if(page==='ideas')void renderCommunity();
+      else if(page==='following')void renderFollowing();
+      else if(page==='messages')renderMessages();
+    }
   }
   function initializeMotion() {
     const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -573,6 +867,40 @@ import {
     const query = state.search.trim().toLowerCase();
     return productList().filter((product) => (state.selectedCategory === 'All' || (product.categoryCode || categoryCodeByType[product.type]) === state.selectedCategory) && (!query || `${product.name} ${product.seller} ${product.category}`.toLowerCase().includes(query)));
   }
+  function exploreMatches(product) {
+    const query=state.exploreQuery.trim().toLocaleLowerCase();
+    const searchable=[product.name,product.seller,product.description,product.category,product.sellerDistrict].join(' ').toLocaleLowerCase();
+    return (!query||searchable.includes(query))
+      &&(state.exploreCategory==='All'||product.categoryCode===state.exploreCategory);
+  }
+  function renderExploreResults() {
+    const results=$('#exploreResults');
+    const extendedResults=$('#extendedDeliveryResults');
+    if(!results||!extendedResults)return;
+    const products=state.products.filter((product)=>exploreMatches(product)
+      &&(state.exploreDistrict==='all'||product.sellerDistrict===state.exploreDistrict));
+    const extended=state.products.filter((product)=>product.deliveryOver30&&exploreMatches(product));
+    const sortByReach=(a,b)=>Number(b.followerCount||0)-Number(a.followerCount||0)
+      ||Number(b.likeCount||0)-Number(a.likeCount||0);
+    results.innerHTML=products.length
+      ?products.sort(sortByReach).map(productCard).join('')
+      :`<div class="empty-state"><span>⌕</span><h2>${text('exploreNoResults')}</h2></div>`;
+    $('#extendedDeliverySection')?.classList.toggle('hidden',!extended.length);
+    extendedResults.innerHTML=extended.sort(sortByReach).map(productCard).join('');
+  }
+  function renderExplore() {
+    const section=$('#view-explore');
+    if(!section)return;
+    const categoryOptions=[{code:'All',name:text('everything')},...categories].map((category)=>{
+      const label=category.code==='All'?category.name:copy[currentLanguage].categories[category.code]||category.name;
+      return `<option value="${escapeHtml(category.code)}" ${state.exploreCategory===category.code?'selected':''}>${escapeHtml(label)}</option>`;
+    }).join('');
+    const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${state.exploreDistrict===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
+    section.innerHTML=`<div class="explore-head"><div class="eyebrow plain">PRODUCT STORE · TAMIL NADU</div><h1>${text('exploreTitle')}</h1><p>${text('exploreDescription')}</p></div><div class="explore-controls"><label class="explore-search"><span aria-hidden="true">⌕</span><input id="exploreSearch" type="search" value="${escapeHtml(state.exploreQuery)}" placeholder="${text('exploreSearchPlaceholder')}" autocomplete="off"></label><label><span>${text('exploreDistrict')}</span><select id="exploreDistrict"><option value="all" ${state.exploreDistrict==='all'?'selected':''}>${text('exploreAllDistricts')}</option>${districtOptions}</select></label><label><span>${text('everything')}</span><select id="exploreCategory">${categoryOptions}</select></label></div><section class="extended-delivery-section" id="extendedDeliverySection"><div class="section-heading"><div><div class="eyebrow plain">${text('extendedDeliveryTitle')}</div><p>${text('extendedDeliveryNote')}</p></div></div><div class="product-grid" id="extendedDeliveryResults"></div></section><section class="explore-results-section"><div class="section-heading"><div><div class="eyebrow plain">${text('exploreAllDistricts')}</div><h2>${state.exploreDistrict==='all'?text('exploreTitle'):escapeHtml(districtLabel(state.exploreDistrict))}</h2></div></div><div class="product-grid" id="exploreResults"></div></section>`;
+    const toolbarSearch=$('#searchInput');
+    if(toolbarSearch)toolbarSearch.value=state.exploreQuery;
+    renderExploreResults();
+  }
   function renderCategories() {
     const row=$('#categoryRow');
     const available=categories.filter((category)=>PREVIEW_MODE||state.products.some((product)=>product.categoryCode===category.code));
@@ -581,8 +909,9 @@ import {
   }
   function productCard(product) {
     const maker = getMaker(product.sellerId);
+    const delivery=product.deliveryOver30?text('delivery30Plus'):product.deliveryRadiusKm?text('deliveryKm').replace('{km}',product.deliveryRadiusKm):text('deliveryZero');
     const media = product.mediaType === 'video' ? `<video src="${escapeHtml(product.image)}" muted playsinline loop autoplay preload="metadata" aria-label="Video of ${escapeHtml(product.name)}"></video><span class="video-indicator">▶</span>` : `<img src="${escapeHtml(product.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80')}" alt="${escapeHtml(product.name)}" loading="lazy">`;
-    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<span>${escapeHtml(maker.name)}</span></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
+    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug||'')}" ${product.sellerSlug?'':'disabled'}>${escapeHtml(maker.name)}</button></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${product.sellerDistrict?` · ${escapeHtml(districtLabel(product.sellerDistrict))}`:''}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div><small class="product-delivery ${product.deliveryOver30?'extended-delivery-badge':''}">${escapeHtml(delivery)}</small>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
   }
   function renderHomeGrid() {
     const products = filteredProducts().sort((a,b)=>{
@@ -623,17 +952,39 @@ import {
     $('#makerList').innerHTML = makers.length?makers.map((maker) => `<div class="maker-row">${avatar(maker.name,maker.color,maker.avatarUrl)}<div class="maker-info"><b>${escapeHtml(maker.name)}</b><small>${escapeHtml(maker.place)} · ${escapeHtml(maker.type)}</small></div>${PREVIEW_MODE||API_BASE_URL?`<button class="follow-button ${state.following.includes(maker.id)?'following':''}" data-action="follow" data-id="${escapeHtml(maker.id)}">${state.following.includes(maker.id)?'Following':'Follow +'}</button>`:''}</div>`).join(''):'<p class="faint">No local makers are listed yet.</p>';
   }
   function plansMarkup() {
-    return `<div class="eyebrow plain">SELLER PLAN · FREE AT LAUNCH</div><h2 id="modalTitle">Start selling locally.</h2><p>The free plan includes a local storefront and product listings. Paid marketing packages are being prepared and will be published with clear pricing before they become available. Buyers pay sellers directly at delivery by cash or UPI; the marketplace does not collect payments online.</p><div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="plan-icon">${plan.icon}</span><span class="plan-label">${plan.label}</span><h3>${plan.name}</h3><span class="plan-range">${plan.range}</span><strong>${plan.fee}</strong><p>${plan.detail}</p><div class="plan-cut">${plan.cut}</div><button data-action="choose-plan" data-id="${plan.id}">${state.user?.role==='seller'?'Your current plan':'Apply to sell'} ↗</button></article>`).join('')}<article class="plan-card"><span class="plan-icon">✳</span><span class="plan-label">COMING SOON</span><h3>Marketing packages</h3><span class="plan-range">More ways to reach local shoppers</span><strong>Pricing to be announced</strong><p>Promotional tools and seller spotlights are being planned. No paid promotion is active yet.</p><div class="plan-cut">No charge until a package is published and selected.</div><button type="button" disabled>Coming soon</button></article></div>`;
+    return `<div class="eyebrow plain">SELLER PLAN · FREE AT LAUNCH</div><h2 id="modalTitle">Start selling locally.</h2><p>The free plan includes a local storefront and product listings. Paid marketing packages are being prepared and will be published with clear pricing before they become available. For ProductStore TN 1.0.0, buyers pay sellers in cash when the order arrives. UPI and online payments are not available.</p><div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="plan-icon">${plan.icon}</span><span class="plan-label">${plan.label}</span><h3>${plan.name}</h3><span class="plan-range">${plan.range}</span><strong>${plan.fee}</strong><p>${plan.detail}</p><div class="plan-cut">${plan.cut}</div><button data-action="choose-plan" data-id="${plan.id}">${state.user?.role==='seller'?'Your current plan':'Apply to sell'} ↗</button></article>`).join('')}<article class="plan-card"><span class="plan-icon">✳</span><span class="plan-label">COMING SOON</span><h3>Marketing packages</h3><span class="plan-range">More ways to reach local shoppers</span><strong>Pricing to be announced</strong><p>Promotional tools and seller spotlights are being planned. No paid promotion is active yet.</p><div class="plan-cut">No charge until a package is published and selected.</div><button type="button" disabled>Coming soon</button></article></div>`;
   }
   function openDistrictPicker() {
     if(!districts.length){toast('Districts are still loading. Please try again.');return;}
-    showModal(`<div class="modal-kicker">SHOPPING IN TAMIL NADU</div><h2 id="modalTitle">Choose your district.</h2><p>We’ll use this to bring nearby makers and local delivery options closer to you.</p><label class="district-search"><span>⌕</span><input id="districtSearch" type="search" placeholder="Search districts" autocomplete="off"></label><div class="district-grid" id="districtGrid">${districts.map((district)=>`<button type="button" class="district-option ${state.district===district?'selected':''}" data-action="select-district" data-id="${escapeHtml(district)}"><span class="district-radio">${state.district===district?'✓':''}</span><span>${escapeHtml(district)}</span></button>`).join('')}</div><p class="district-count" id="districtCount">${districts.length} districts in Tamil Nadu</p>`,'district-modal');
+    showModal(`<div class="modal-kicker">SHOPPING IN TAMIL NADU</div><h2 id="modalTitle">Choose your district.</h2><p>We’ll use this to bring nearby makers and local delivery options closer to you.</p><label class="district-search"><span>⌕</span><input id="districtSearch" type="search" placeholder="Search districts" autocomplete="off"></label><div class="district-grid" id="districtGrid">${districts.map((district)=>`<button type="button" class="district-option ${state.district===district?'selected':''}" data-search="${escapeHtml(`${district} ${districtLabel(district)}`.toLowerCase())}" data-action="select-district" data-id="${escapeHtml(district)}"><span class="district-radio">${state.district===district?'✓':''}</span><span>${escapeHtml(districtLabel(district))}</span></button>`).join('')}</div><p class="district-count" id="districtCount"></p>`,'district-modal');
     $('#districtSearch').addEventListener('input',(event)=>{
-      const query=event.target.value.trim().toLowerCase();let visible=0;
-      $$('.district-option').forEach((option)=>{const match=option.dataset.id.toLowerCase().includes(query);option.classList.toggle('hidden',!match);if(match)visible++;});
-      $('#districtCount').textContent=query?`${visible} matching district${visible===1?'':'s'}`:`${districts.length} districts in Tamil Nadu`;
+      const query=event.target.value.trim().toLowerCase();
+      $$('.district-option').forEach((option)=>option.classList.toggle('hidden',!option.dataset.search.includes(query)));
+      updateDistrictCount();
     });
     $('#districtSearch').focus();
+  }
+  function updateDistrictCount() {
+    const count=$$('.district-option').filter((option)=>!option.classList.contains('hidden')).length;
+    const query=$('#districtSearch')?.value.trim();
+    const label=currentLanguage==='ta'
+      ?`${query?'பொருந்தும் ':'தமிழ்நாட்டில் '}${count} மாவட்டம்${count===1?'':'கள்'}`
+      :query?`${count} matching district${count===1?'':'s'}`:`${count} districts in Tamil Nadu`;
+    const output=$('#districtCount');
+    if(output)output.textContent=label;
+  }
+  function refreshDistrictLabels() {
+    $$('.district-option').forEach((option)=>{
+      const label=option.querySelector('span:last-child');
+      if(label)label.textContent=districtLabel(option.dataset.id);
+    });
+    $$('select[name="district"],#communityDistrict,#phoneSignupDistrict,#googleProfileDistrict').forEach((select)=>{
+      [...select.options].forEach((option)=>{
+        if(option.value&&districts.includes(option.value))option.textContent=districtLabel(option.value);
+      });
+    });
+    if($('#locationName'))syncLocation();
+    updateDistrictCount();
   }
   async function updateDistrict(district) {
     if(!districts.includes(district))return;
@@ -644,21 +995,39 @@ import {
     }
     state.district=district;
     if(state.user)state.user.location=district;
-    persist();syncLocation();closeModal();renderHomeGrid();toast(`Shopping location set to ${district}.`);
+    persist();syncLocation();closeModal();renderHomeGrid();toast(`${currentLanguage==='ta'?'கடை பார்க்கும் இடம் அமைக்கப்பட்டது:':'Shopping location set to'} ${districtLabel(district)}.`);
   }
   function sellerApplicationMarkup(user) {
     const application=state.sellerApplication||{};
     const selectedCategories=new Set(application.product_categories||[]);
     const categoryOptions=categories.map((category)=>`<label class="seller-category-option"><input type="checkbox" name="product_categories" value="${escapeHtml(category.code)}" ${selectedCategories.has(category.code)?'checked':''}> ${escapeHtml(category.name)}</label>`).join('');
-    const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${application.district===district||(!application.district&&user.location===district)?'selected':''}>${escapeHtml(district)}</option>`).join('');
-    return `<section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller application</h3><span>${application.status==='submitted'?'Submitted · awaiting review':'Complete to request review'}</span></div><p class="faint">Tell us about your shop and what you make. We do not collect PAN, GSTIN, bank details, or identity documents in this application.</p><form class="modal-form" id="sellerApplicationForm"><div class="field"><label>Business / shop name</label><input name="business_name" value="${escapeHtml(user.storeName||'')}" required minlength="2" maxlength="160"></div><div class="field"><label>Business type</label><select name="seller_type" required><option value="">Choose one</option><option value="individual" ${application.seller_type==='individual'?'selected':''}>Individual</option><option value="proprietorship" ${application.seller_type==='proprietorship'?'selected':''}>Sole proprietorship</option><option value="partnership" ${application.seller_type==='partnership'?'selected':''}>Partnership</option><option value="company" ${application.seller_type==='company'?'selected':''}>Company</option></select></div><div class="field"><label>Contact phone</label><input name="contact_phone" type="tel" autocomplete="tel" pattern="(\\+?91)?[6-9][0-9]{9}" placeholder="9876543210" value="${escapeHtml(application.contact_phone||user.phone||'')}" required></div><div class="field"><label>Business address</label><textarea name="business_address" minlength="8" maxlength="500" required>${escapeHtml(application.business_address||'')}</textarea></div><div class="field"><label>District</label><select name="district" required><option value="">Choose district</option>${districtOptions}</select></div><fieldset class="field"><legend>What do you sell? Select all that apply.</legend><div class="seller-category-list">${categoryOptions}</div></fieldset><div class="field"><label>About your business and products</label><textarea name="business_description" maxlength="2000" required>${escapeHtml(application.business_description||'')}</textarea></div><label class="seller-policy-check"><input type="checkbox" name="policy_accepted" required><span>I confirm these details are accurate and agree that MakeLifeEasy may review this seller application and listing information.</span></label><button class="button-dark form-button" type="submit">${application.status==='submitted'?'Update application':'Submit for admin review'} <span>↗</span></button></form></section>`;
+    const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${application.district===district||(!application.district&&user.location===district)?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
+    const radius=Number(application.delivery_radius_km||0);
+    return `<section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller application</h3><span>${application.status==='submitted'?'Submitted · awaiting review':'Complete to request review'}</span></div><p class="faint">Tell us about your shop and what you make. We do not collect PAN, GSTIN, bank details, or identity documents in this application.</p><form class="modal-form" id="sellerApplicationForm"><div class="field"><label>Business / shop name</label><input name="business_name" value="${escapeHtml(user.storeName||'')}" required minlength="2" maxlength="160"></div><div class="field"><label>Business type</label><select name="seller_type" required><option value="">Choose one</option><option value="individual" ${application.seller_type==='individual'?'selected':''}>Individual</option><option value="proprietorship" ${application.seller_type==='proprietorship'?'selected':''}>Sole proprietorship</option><option value="partnership" ${application.seller_type==='partnership'?'selected':''}>Partnership</option><option value="company" ${application.seller_type==='company'?'selected':''}>Company</option></select></div><div class="field"><label>Contact phone</label><input name="contact_phone" type="tel" autocomplete="tel" pattern="(\\+?91)?[6-9][0-9]{9}" placeholder="9876543210" value="${escapeHtml(application.contact_phone||user.phone||'')}" required></div><div class="field"><label>Business address</label><textarea name="business_address" minlength="8" maxlength="500" required>${escapeHtml(application.business_address||'')}</textarea></div><div class="field"><label>District</label><select name="district" required><option value="">Choose district</option>${districtOptions}</select></div>${deliverySettingsMarkup(application)}<fieldset class="field"><legend>What do you sell? Select all that apply.</legend><div class="seller-category-list">${categoryOptions}</div></fieldset><div class="field"><label>About your business and products</label><textarea name="business_description" maxlength="2000" required>${escapeHtml(application.business_description||'')}</textarea></div><label class="seller-policy-check"><input type="checkbox" name="policy_accepted" required><span>I confirm these details are accurate and agree that MakeLifeEasy may review this seller application and listing information.</span></label><button class="button-dark form-button" type="submit">${application.status==='submitted'?'Update application':'Submit for admin review'} <span>↗</span></button></form></section>`;
+  }
+  function deliverySettingsMarkup(application={}) {
+    const radius=Math.max(0,Math.min(30,Number(application.delivery_radius_km||0)));
+    const over30=Boolean(application.delivery_over_30);
+    return `<div class="field delivery-settings"><label>${text('deliveryLimit')}</label><p class="faint">${text('deliverySliderHelp')}</p><div class="delivery-controls"><input type="range" name="delivery_radius_km" min="0" max="30" step="1" value="${radius}" aria-label="${text('deliveryLimit')}"><output>${over30?text('delivery30Plus'):radius?text('deliveryKm').replace('{km}',radius):text('deliveryZero')}</output><label class="seller-policy-check"><input type="checkbox" name="delivery_over_30" ${over30?'checked':''}><span>${text('deliveryOver30')}</span></label></div></div>`;
+  }
+  function updateDeliveryOutput(form) {
+    if(!form)return;
+    const slider=form.querySelector('[name="delivery_radius_km"]');
+    const checkbox=form.querySelector('[name="delivery_over_30"]');
+    const output=form.querySelector('output');
+    if(!slider||!checkbox||!output)return;
+    const radius=Number(slider.value);
+    output.textContent=checkbox.checked?text('delivery30Plus'):radius?text('deliveryKm').replace('{km}',radius):text('deliveryZero');
+  }
+  function sellerContactSettingsMarkup(user) {
+    return `<section class="dashboard-section seller-contact-settings"><h3>${text('sellerContactSettings')}</h3><p class="faint">${text('sellerContactDescription')}</p><form class="seller-contact-form" id="sellerContactForm"><label class="seller-policy-check"><input type="checkbox" name="contact_enabled" ${user.contactEnabled?'checked':''}><span>${text('allowShopperMessages')}</span></label><button class="button-dark form-button" type="submit">${text('saveContactPreference')} <span>↗</span></button></form><button class="text-link" data-action="chat-key-setup">${text('setUpEncryptedMessages')} ↗</button></section>`;
   }
   function profilePage() {
     if (!state.user) return `<div class="dash-hero"><div class="eyebrow">YOUR PRODUCT STORE PROFILE</div><h1>Your corner of local.</h1><p>Sign in to see your profile, saved finds, and seller tools.</p><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button><button class="text-button" data-action="auth-signup"> Create an account</button></div>`;
     const user=state.user; const isSeller=user.role==='seller'; const myProducts=state.products.filter((product)=>product.sellerId===(user.sellerId||user.id));
     if(!PREVIEW_MODE&&user.role==='rider')return `<div class="profile-header">${profileAvatar(user,'R')}<div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="empty-state"><span>↗</span><h2>Delivery partner tools are not available yet.</h2><p>Routes, applications, and delivery tracking are not connected to this site.</p></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1><p>${user.role==='superadmin'?'Superadmin · Platform owner':'Administrator'} · Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review completed seller applications before their products go live.'}</p></div>${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section>${COMMUNITY_FEATURES_ENABLED?'<section class="dashboard-section" id="adminCommunityReports"><p class="faint">Loading community reports…</p></section>':''}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
-    if(!PREVIEW_MODE)return `<div class="profile-header">${profileAvatar(user,'Y',isSeller?(user.storeAvatarUrl||user.avatarUrl):user.avatarUrl)}<div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1><p>${escapeHtml(user.role)} · ${escapeHtml(user.location||'Tamil Nadu')} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(user.sellerStatus||'Status unavailable')}</span></div><p class="faint">${user.sellerStatus==='active'?'Your free seller package is active. Product publishing and media uploads are available.':'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.'}</p>${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section>${user.sellerStatus==='pending'?sellerApplicationMarkup(user):''}<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product">${product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" muted playsinline controls preload="metadata" style="width:54px;height:54px;object-fit:cover"></video>`:`<img src="${escapeHtml(product.image)}" alt="">`}<div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller packages</h3><button class="text-link" data-page="plans">View packages ↗</button></div><p class="faint">Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.</p></section>`:'<section class="dashboard-section"><h3>Account</h3><p class="faint">Saved products and following makers are not available yet.</p><button class="text-link" data-action="auth-seller">Apply to sell ↗</button></section>'}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
+    if(!PREVIEW_MODE)return `<div class="profile-header">${profileAvatar(user,'Y',isSeller?(user.storeAvatarUrl||user.avatarUrl):user.avatarUrl)}<div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1><p>${escapeHtml(isSeller?text('profileRoleSeller'):text('profileRoleShopper'))} · ${escapeHtml(user.location||'Tamil Nadu')} · ${Number(user.followerCount||0)} ${text(Number(user.followerCount||0)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(user.innovateScore||0)} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(user.sellerStatus||'Status unavailable')}</span></div><p class="faint">${user.sellerStatus==='active'?'Your free seller package is active. Product publishing and media uploads are available.':'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.'}</p>${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section>${user.sellerStatus==='pending'?sellerApplicationMarkup(user):''}${user.sellerStatus==='active'?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>${text('deliveryLimit')}</h3><span>${user.followerCount||0} ${text((user.followerCount||0)===1?'follower':'followers')}</span></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup(state.sellerApplication||{delivery_radius_km:user.deliveryRadiusKm,delivery_over_30:user.deliveryOver30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><button type="button" class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.sellerSlug||'')}">${text('shopProfile')} ↗</button></section>`:''}${user.sellerStatus==='active'?sellerContactSettingsMarkup(user):''}<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product">${product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" muted playsinline controls preload="metadata" style="width:54px;height:54px;object-fit:cover"></video>`:`<img src="${escapeHtml(product.image)}" alt="">`}<div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller packages</h3><button class="text-link" data-page="plans">View packages ↗</button></div><p class="faint">Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.</p></section>`:'<section class="dashboard-section"><h3>Account</h3><p class="faint">Saved products and following makers are not available yet.</p><button class="text-link" data-action="auth-seller">Apply to sell ↗</button></section>'}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='rider')return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'R').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">DELIVERY PARTNER</div><h1>Your routes are just<br>around the corner.</h1><p>Your delivery area and completed routes at a glance.</p></div><div class="dash-stats"><div class="stat-card"><small>APPLICATION</small><b style="font-size:17px">In progress</b></div><div class="stat-card"><small>AREA</small><b style="font-size:17px">${escapeHtml(user.location||'Tamil Nadu')}</b></div><div class="stat-card"><small>DELIVERIES</small><b>—</b></div></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='admin'||user.role==='superadmin')return PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">PRODUCT STORE · OPERATIONS</div><h1>Good morning, ${escapeHtml(user.name)}.</h1><p>Manage seller applications. Admin roles are granted by a trusted operator, not selected at signup.</p></div><section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`:'';
     return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'Y').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1><p>${escapeHtml(user.role)} · ${escapeHtml(user.location||'Tamil Nadu')} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div>${isSeller?`<div class="dash-stats"><div class="stat-card"><small>PRODUCTS</small><b>${myProducts.length}</b></div><div class="stat-card"><small>FOLLOWERS</small><b>${state.following.filter((id)=>id===user.id).length+24}</b></div><div class="stat-card"><small>SELLER PLAN</small><b style="font-size:16px">${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.name||'Local')}</b></div></div><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your products</h3><button class="text-link" data-action="add-product">+ Add a product</button></div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.active===false?'Draft':'Live'}</small></div><strong>${money(product.price)}</strong></div>`).join(''):`<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>Your first product belongs here.</h2><p>Add a photo, share a little story, and set your price.</p><button class="button-dark" data-action="add-product">Add your first product <span>↗</span></button></div>`}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller plan</h3><button class="text-link" data-page="plans">Explore plans ↗</button></div><p class="faint" style="font-size:10px">${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.range||'Up to 5 km')} · ${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.detail||'Self delivery within your neighborhood')}</p></section>`:`<div class="dashboard-section"><div class="dashboard-section-head"><h3>Your saved picks</h3><button class="text-link" data-page="saved">See all ↗</button></div><p class="faint" style="font-size:10px">${state.saved.length} things you’d like to come back to.</p></div><div class="dashboard-section"><div class="dashboard-section-head"><h3>Want to sell with us?</h3><button class="text-link" data-action="auth-seller">Open your store ↗</button></div><p class="faint" style="font-size:10px">Your local shop can meet a whole new neighbourhood.</p></div>`}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
@@ -706,17 +1075,17 @@ import {
         const action=context==='messages'&&followed
           ?`<button class="follow-button" data-action="start-encrypted-chat" data-id="${escapeHtml(item.id)}">Message ↗</button>`
           :`<button class="follow-button ${followed?'following':''}" data-action="follow" data-id="${escapeHtml(item.id)}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button>`;
-        return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'S').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b>${escapeHtml(item.display_name)}</b><small>@${escapeHtml(item.owner_username)} · ${escapeHtml(item.district||'Tamil Nadu')} · ${score} seller engagement points</small></span>${action}</article>`;
+        return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'S').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b><button class="text-link" data-action="community-profile" data-id="${escapeHtml(item.owner_user_id)}">${escapeHtml(item.display_name)}</button> <span class="profile-role-tag">${text('profileRoleSeller')}</span></b><small>@${escapeHtml(item.owner_username)} · ${escapeHtml(districtLabel(item.district||'Tamil Nadu'))} · ${Number(item.follower_count||0)} ${text(Number(item.follower_count||0)===1?'follower':'followers')} · ${score} ${text('sellerEngagementPoints')}</small></span>${action}</article>`;
       }
       const followed=Boolean(item.viewer_follows);
-      return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'P').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b>${escapeHtml(item.display_name)}</b><small>@${escapeHtml(item.username)} · ${escapeHtml(item.district||'Tamil Nadu')} · ${score} idea engagement points</small></span><button class="follow-button ${followed?'following':''}" data-action="follow-shopper" data-id="${escapeHtml(item.id)}" data-following="${followed}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button></article>`;
+      return `<article class="people-suggestion"><span class="idea-avatar" aria-hidden="true">${escapeHtml((item.display_name||'P').slice(0,1).toUpperCase())}</span><span class="people-suggestion-info"><b><button class="text-link" data-action="community-profile" data-id="${escapeHtml(item.id)}">${escapeHtml(item.display_name)}</button> <span class="profile-role-tag">${text('profileRoleShopper')}</span></b><small>@${escapeHtml(item.username)} · ${escapeHtml(districtLabel(item.district||'Tamil Nadu'))} · ${Number(item.follower_count||0)} ${text(Number(item.follower_count||0)===1?'follower':'followers')} · ${score} ${text('innovatePoints')}</small></span><button class="follow-button ${followed?'following':''}" data-action="follow-shopper" data-id="${escapeHtml(item.id)}" data-following="${followed}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button></article>`;
     }).join('')}</div>`;
   }
   function peopleScopesMarkup(scopes,context) {
     const regions=[];
     if(scopes.district&&scopes.regional)regions.push({label:scopes.district,board:scopes.regional});
     regions.push({label:'Tamil Nadu',board:scopes.statewide});
-    return regions.map(({label,board})=>`<section class="people-scope"><div class="people-scope-heading"><span>${escapeHtml(label)}</span><small>TOP 30-DAY ENGAGEMENT</small></div><div class="people-scope-grid"><div><h4>Local sellers</h4>${peopleSuggestionList(board.sellers,'sellers',context)}</div><div><h4>Idea-making shoppers</h4>${peopleSuggestionList(board.shoppers,'shoppers',context)}</div></div></section>`).join('');
+    return regions.map(({label,board})=>`<section class="people-scope"><div class="people-scope-heading"><span>${escapeHtml(districtLabel(label))}</span><small>${text('top30DayEngagement')}</small></div><div class="people-scope-grid"><div><h4>${text('localSellers')}</h4>${peopleSuggestionList(board.sellers,'sellers',context)}</div><div><h4>${text('innovateShoppers')}</h4>${peopleSuggestionList(board.shoppers,'shoppers',context)}</div></div></section>`).join('');
   }
   async function renderServerMessages() {
     const target=$('#view-messages');
@@ -753,7 +1122,12 @@ import {
         if(!saved)return;
         chatIdentity=identity;
       }
-      closeModal();renderMessages();toast('Your encrypted chat key is ready on this device.');
+      const pendingSellerId=pendingSellerChatId;
+      pendingSellerChatId=null;
+      closeModal();
+      if(pendingSellerId)await startEncryptedConversation(pendingSellerId);
+      else renderMessages();
+      toast('Your encrypted chat key is ready on this device.');
     } catch { toast('Could not unlock the chat key. Check your recovery phrase and try again.'); }
   }
   async function openEncryptedConversation(conversation) {
@@ -773,7 +1147,7 @@ import {
   }
   async function startEncryptedConversation(sellerId) {
     if(!state.user){authModal('login');return;}
-    if(!chatIdentity){chatKeyModal();return;}
+    if(!chatIdentity){pendingSellerChatId=sellerId;chatKeyModal();return;}
     const conversation=await apiRequest('/conversations',{method:'POST',body:JSON.stringify({seller_id:sellerId})});
     if(conversation)await openEncryptedConversation(conversation);
   }
@@ -791,13 +1165,13 @@ import {
     const board=state.communityBoard==='innovators'?'innovators':'sellers';
     const rising=board==='innovators'?boards.rising_innovators:boards.rising_sellers;
     const leaders=boards[board]||[];
-    const leaderRows=(items,metric)=>items.length?items.slice(0,10).map((item,index)=>`<li><span class="leader-rank">${index+1}</span><span class="leader-name">${escapeHtml(item.display_name)}</span><small>@${escapeHtml(board==='sellers'?item.owner_username:item.username)} · ${escapeHtml(item.district||'Tamil Nadu')}</small><b>${Number(item[metric]||0)}${board==='sellers'?`<small> · ${Number(item.lifetime_score||0)} total</small>`:''}</b></li>`).join(''):'<li class="leader-empty">Your community’s first entries belong here.</li>';
-    const posts=(feed.items||[]).map((post)=>`<article class="idea-card">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} (@${escapeHtml(post.reposted_by_username)}) shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b>${escapeHtml(post.author_name)}</b><small>@${escapeHtml(post.author_username)} · ${escapeHtml(post.district||'Tamil Nadu')} · ${new Date(post.created_at).toLocaleDateString()}</small></div><span class="idea-kind">${escapeHtml(post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${post.attachment_media_url?`<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(post.author_name)}" loading="lazy">`:''}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View related product')} ↗</button>`:''}<footer><button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_liked}" aria-pressed="${post.viewer_liked}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_reposted}" aria-pressed="${post.viewer_reposted}">↻ <span>${Number(post.repost_count||0)}</span></button>${post.author_id!==state.user.id?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">Report</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">Block</button>`:''}</footer></article>`).join('');
+    const leaderRows=(items,metric)=>items.length?items.slice(0,10).map((item,index)=>`<li><span class="leader-rank">${index+1}</span><button class="leader-name text-link" data-action="community-profile" data-id="${escapeHtml(board==='sellers'?item.owner_user_id:item.id)}">${escapeHtml(item.display_name)}</button><small>@${escapeHtml(board==='sellers'?item.owner_username:item.username)} · ${escapeHtml(districtLabel(item.district||'Tamil Nadu'))} · ${Number(item.follower_count||0)} ${text(Number(item.follower_count||0)===1?'follower':'followers')}</small><b>${Number(item[metric]||0)}${board==='sellers'?`<small> · ${Number(item.lifetime_score||0)} total</small>`:''}</b></li>`).join(''):'<li class="leader-empty">Your community’s first entries belong here.</li>';
+    const posts=(feed.items||[]).map((post)=>`<article class="idea-card">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} (@${escapeHtml(post.reposted_by_username)}) shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b><button class="text-link" data-action="community-profile" data-id="${escapeHtml(post.author_id)}">${escapeHtml(post.author_name)}</button> <span class="profile-role-tag">${post.author_role==='seller'?text('profileRoleSeller'):text('profileRoleShopper')}</span></b><small>@${escapeHtml(post.author_username)} · ${escapeHtml(districtLabel(post.district||'Tamil Nadu'))} · ${Number(post.author_follower_count||0)} ${text(Number(post.author_follower_count||0)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(post.author_innovate_score||0)}</small></div><span class="idea-kind">${escapeHtml(post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${post.attachment_media_url?`<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(post.author_name)}" loading="lazy">`:''}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View related product')} ↗</button>`:''}<footer><button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_liked}" aria-pressed="${post.viewer_liked}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${post.viewer_reposted}" aria-pressed="${post.viewer_reposted}">↻ <span>${Number(post.repost_count||0)}</span></button>${post.author_id!==state.user.id?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">Report</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">Block</button>`:''}</footer></article>`).join('');
     const productOptions=state.products.map((product)=>`<option value="${escapeHtml(product.id)}">${escapeHtml(product.name)}</option>`).join('');
-    const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${scope===district?'selected':''}>${escapeHtml(district)}</option>`).join('');
+    const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${scope===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
     section.innerHTML=`
       <div class="community-head">
-        <div><span class="community-kicker">TAMIL NADU · TOGETHER</span><h1>Ideas in motion.</h1><p>Share what you’re making, improving, or hoping to find.</p></div>
+        <div><span class="community-kicker">TAMIL NADU · TOGETHER</span><h1>Innovate in motion.</h1><p>Share what you’re making, improving, or hoping to find.</p></div>
         <span class="community-mark" aria-hidden="true">✳</span>
       </div>
       <div class="community-layout">
@@ -809,6 +1183,7 @@ import {
               <label><span class="visually-hidden">Post type</span><select name="post_type"><option value="idea">Idea</option><option value="product_suggestion">Product suggestion</option><option value="update">Maker update</option></select></label>
               <label><span class="visually-hidden">Related product</span><select name="product_id"><option value="">No linked product</option>${productOptions}</select></label>
               <label class="idea-photo-picker"><span>Photo</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Attach a photo"></label>
+              <small class="media-cap-note">${text('communityMediaLimit')}</small>
               <button class="button-dark" type="submit">Share <span>↗</span></button>
             </div>
           </form>
@@ -823,9 +1198,10 @@ import {
         <aside class="community-side">
           <div class="leaderboard-card">
             <div class="leaderboard-title"><span>✳</span><h2>Community board</h2></div>
-            <div class="leaderboard-tabs"><button data-action="community-board" data-board="sellers" aria-pressed="${board==='sellers'}">Makers</button><button data-action="community-board" data-board="innovators" aria-pressed="${board==='innovators'}">Ideas</button></div>
-            <p class="leaderboard-period">${escapeHtml(scope==='all'?'Tamil Nadu':scope)} · last 30 days</p>
+            <div class="leaderboard-tabs"><button data-action="community-board" data-board="sellers" aria-pressed="${board==='sellers'}">Makers</button><button data-action="community-board" data-board="innovators" aria-pressed="${board==='innovators'}">${text('innovate')}</button></div>
+            <p class="leaderboard-period">${escapeHtml(districtLabel(scope==='all'?'Tamil Nadu':scope))} · ${text('last30Days')}</p>
             <ol>${leaderRows(leaders,'monthly_score')}</ol><h3>Rising</h3><ol>${leaderRows(rising,'monthly_score')}</ol>
+            <small>${text('scoreRules')}</small>
             <small>Engagement reflects activity, not product quality or seller reliability.</small>
           </div>
         </aside>
@@ -862,17 +1238,22 @@ import {
     target.innerHTML=users.length?users.map((user)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(user.display_name)}</h3><span>${user.is_superadmin?'Superadmin':user.is_admin?'Admin':'No admin access'}</span></div><p>${escapeHtml(user.email)}</p>${user.is_superadmin?'<p class="faint">Superadmin access is managed separately.</p>':`<button class="${user.is_admin?'text-button':'button-dark'}" data-action="${user.is_admin?'revoke-admin':'grant-admin'}" data-id="${escapeHtml(user.id)}">${user.is_admin?'Remove admin access':'Grant admin access'}</button>`}</article>`).join(''):'<div class="empty-state"><h2>No verified accounts found.</h2><p>Employees must create an account and verify their email before admin access can be granted.</p></div>';
   }
   function renderPage(page) {
-    const titles={home:'Discover',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
-    const tamilTitles={home:'கண்டறியுங்கள்',ideas:'யோசனைகள்',following:'மக்களும் பலகைகளும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'};
+    const titles={home:'Discover',explore:'Explore',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
+    const tamilTitles={home:'கண்டறியுங்கள்',explore:'தேடுங்கள்',ideas:'யோசனைகள்',following:'மக்களும் பலகைகளும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'};
     $$('.page-view').forEach((section)=>section.classList.add('hidden'));
     const section=$(`#view-${page}`); if(section)section.classList.remove('hidden');
     $('#crumbLabel').textContent=(currentLanguage==='ta'?tamilTitles[page]:titles[page])||(currentLanguage==='ta'?'கண்டறியுங்கள்':'Discover');
     $$('.nav-link').forEach((link)=>link.classList.toggle('active',link.dataset.page===page));
     $$('.mobile-nav button').forEach((link)=>link.classList.toggle('selected',link.dataset.page===page));
+    if(page==='explore')renderExplore();
     if(page==='following')renderFollowing();
     if(page==='ideas')renderCommunity();
     if(page==='messages')renderMessages();
     if(page==='profile'){section.innerHTML=profilePage();const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'&&state.user&&!PREVIEW_MODE){
+      const profileHeader=section.querySelector('.profile-header');
+      if(profileHeader)profileHeader.insertAdjacentHTML('beforeend',`<div class="profile-score">${Number(state.user.followerCount||0)} ${text(Number(state.user.followerCount||0)===1?'follower':'followers')} · ${text('innovatorScore')} <b>${Number(state.user.innovateScore||0)}</b></div>`);
+    }
     if(page==='saved'){
       if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>♡</span><h2>Saved picks are not available yet.</h2><p>Saved products will appear here when that feature is connected.</p></div>';return;}
       const saved=state.products.filter((product)=>state.saved.includes(product.id));
@@ -880,6 +1261,7 @@ import {
     }
     if(page==='plans')section.innerHTML=`<div class="dash-hero"><div class="eyebrow">SELLER PLAN · FREE AT LAUNCH</div><h1>Bring your shop<br>to the neighbourhood.</h1><p>One free plan to start. Sellers manage their own packing and delivery. Paid plans and online payment are not enabled.</p></div>${plansMarkup()}`;
     if(page==='careers')section.innerHTML=PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">CAREERS · TAMIL NADU</div><h1>Bring local orders<br>closer to home.</h1><p>Join the team delivering orders from neighbourhood makers to their customers.</p></div><div class="career-cards"><article class="career-card"><span>↗</span><h3>Bike delivery partner</h3><p>Deliver local orders on flexible routes across your district.</p><button data-action="career-rider">Apply as a rider ↗</button></article><article class="career-card"><span>✳</span><h3>Packaging associate</h3><p>Prepare city orders for careful pickup and delivery.</p><button data-action="career-packing">Apply for packaging ↗</button></article></div>`:'<div class="empty-state"><span>↗</span><h2>Delivery opportunities are not open yet.</h2><p>We will publish roles here when applications can be received and reviewed.</p></div>';
+    applyLanguage();
   }
   function showModal(content, className='') {
     $('#modalBody').innerHTML=`${PREVIEW_MODE?'<div class="preview-notice"><b>UI preview</b><span>Backend integration is in progress.</span></div>':''}${content}`;
@@ -895,7 +1277,7 @@ import {
     modal.className=`modal ${className}`;
     applyLanguage();
   }
-  function closeModal() { $('#modalBackdrop').classList.add('hidden'); }
+  function closeModal() { pendingSellerChatId=null;$('#modalBackdrop').classList.add('hidden'); }
   function attachUsernameField(form, initialValue='') {
     if(!form)return;
     const field=document.createElement('div');
@@ -954,7 +1336,7 @@ import {
     const signup=mode==='signup';
     const authSwitch=`<div class="auth-switch"><button class="${!signup?'selected':''}" data-action="auth-mode" data-mode="login" data-i18n="signIn">${text('signIn')}</button><button class="${signup?'selected':''}" data-action="auth-mode" data-mode="signup" data-i18n="createAccount">${text('createAccount')}</button></div>`;
     const authTitleKey=signup?'createAccount':'welcomeBack';
-    const signupCapNote=signup&&API_BASE_URL&&!PREVIEW_MODE?`<p class="pilot-cap-note" data-i18n="pilotNote">${text('pilotNote')}</p>`:'';
+    const signupCapNote=signup&&API_BASE_URL&&!PREVIEW_MODE?`<p class="pilot-cap-note">${text('pilotNote')} <a href="mailto:info@makelifeeasy.co.in">${text('contactSupport')}</a></p>`:'';
     const securityNote=`<p class="security-note"><strong data-i18n="accountSecurity">${text('accountSecurity')}</strong> <a href="/privacy" target="_blank" rel="noopener" data-i18n="readPrivacy">${text('readPrivacy')}</a>.</p>`;
     if(GOOGLE_ONLY_AUTH){
       showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'googleSignup':'googleOrMobile'}">${text(signup?'googleSignup':'googleOrMobile')}</p>${authSwitch}${signupCapNote}${securityNote}<p class="auth-mode-note" data-i18n="noEmailPassword">${text('noEmailPassword')}</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm"><div class="google-signin"><div id="googleSignInButton"></div></div></form>`:''}<button type="button" class="text-button mobile-auth-option hidden" data-action="${signup?'phone-otp-signup':'phone-otp-login'}" data-i18n="${signup?'mobileSignup':'mobileSignin'}">${text(signup?'mobileSignup':'mobileSignin')}</button><div class="signup-help"><span>${currentLanguage==='ta'?'உதவி வேண்டுமா?':'Need help?'}</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div>`);
@@ -969,6 +1351,10 @@ import {
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();
   }
   async function refreshPhoneAuthOption() {
+    if(!MOBILE_OTP_UI_ENABLED){
+      $$('.mobile-auth-option').forEach((button)=>button.classList.add('hidden'));
+      return;
+    }
     const result=await apiRequest('/auth/methods',{}, {silent:true});
     phoneAuthMethods={
       phone_auth_enabled:result?.phone_auth_enabled===true,
@@ -1079,7 +1465,7 @@ import {
     if(role!=='seller'&&storeField)storeField.remove();
   }
   function supportInfoModal() {
-    showModal('<div class="modal-kicker">HELP & SUPPORT</div><h2 id="modalTitle">We’re here to help.</h2><p>For information and support, visit the MakeLifeEasy website.</p><a class="button-dark support-site-link" href="https://www.makelifeeasy.co.in" target="_blank" rel="noreferrer">www.makelifeeasy.co.in <span>↗</span></a>');
+    showModal('<div class="modal-kicker">HELP & SUPPORT</div><h2 id="modalTitle">We’re here to help.</h2><p>For Product Store questions, email our support team. For general information, visit MakeLifeEasy.</p><a class="button-dark support-site-link" href="mailto:info@makelifeeasy.co.in">info@makelifeeasy.co.in <span>↗</span></a><a class="text-link support-site-link" href="https://www.makelifeeasy.co.in" target="_blank" rel="noreferrer">www.makelifeeasy.co.in ↗</a>');
   }
   function findPlan(id) { return plans.find((plan)=>plan.id===id); }
   function selectPlan(id) {
@@ -1104,11 +1490,31 @@ import {
   }
   function adaptApiUser(user) {
     const membership=user?.seller_memberships?.[0];
-    return user?{id:user.id,name:user.display_name,username:user.username,email:user.email,phone:user.phone_number||null,role:user.is_superadmin?'superadmin':user.is_admin||user.account_type==='admin'?'admin':membership?'seller':user.account_type,emailVerified:user.email_verified===true,avatarUrl:user.has_avatar?`${API_BASE_URL}/users/me/avatar`:null,storeName:membership?.seller_name||'',sellerId:membership?.seller_id||null,sellerStatus:membership?.seller_status||null,storeAvatarUrl:membership?.seller_avatar_url||null,bio:membership?.bio||user.bio||'',location:membership?.location||user.shopping_district_name||'Chennai'}:null;
+    return user?{id:user.id,name:user.display_name,username:user.username,email:user.email,phone:user.phone_number||null,role:user.is_superadmin?'superadmin':user.is_admin||user.account_type==='admin'?'admin':membership?'seller':user.account_type,emailVerified:user.email_verified===true,avatarUrl:user.has_avatar?`${API_BASE_URL}/users/me/avatar`:null,storeName:membership?.seller_name||'',sellerId:membership?.seller_id||null,sellerSlug:membership?.seller_slug||null,sellerStatus:membership?.seller_status||null,storeAvatarUrl:membership?.seller_avatar_url||null,bio:membership?.bio||user.bio||'',location:membership?.location||user.shopping_district_name||'Chennai',deliveryRadiusKm:Number(membership?.delivery_radius_km||0),deliveryOver30:membership?.delivery_over_30===true||membership?.delivery_over_30===1,contactEnabled:membership?.contact_enabled===true||membership?.contact_enabled===1,followerCount:Number(membership?.follower_count||user.follower_count||0),innovateScore:Number(user.innovate_score||0)}:null;
   }
   function adaptApiProduct(item) {
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
-    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likeCount:Number(item.like_count||0),liked:false};
+    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,sellerSlug:item.seller.slug,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,deliveryRadiusKm:Number(item.seller.delivery_radius_km||0),deliveryOver30:item.seller.delivery_over_30===true,sellerContactEnabled:item.seller.contact_enabled===true,followerCount:Number(item.seller.follower_count||0),name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likeCount:Number(item.like_count||0),liked:false};
+  }
+  async function openSellerProfile(slug) {
+    if(!slug)return;
+    const result=await apiRequest(`/sellers/${encodeURIComponent(slug)}`,{}, {silent:true});
+    if(!result?.seller){toast('This shop profile could not be loaded.');return;}
+    const seller=result.seller;
+    const delivery=seller.delivery_over_30?text('delivery30Plus'):seller.delivery_radius_km?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
+    const followed=state.following.includes(seller.id);
+    const map=result.map_url?`<a class="text-link" href="${escapeHtml(result.map_url)}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:'';
+    showModal(`<div class="modal-kicker">${escapeHtml(districtLabel(seller.district||'TAMIL NADU'))} · ${text('profileRoleSeller')}</div><h2 id="modalTitle">${escapeHtml(seller.display_name)}</h2><p>@${escapeHtml(seller.owner_username)} · ${Number(seller.follower_count)} ${text(Number(seller.follower_count)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(seller.innovate_score)}</p><p>${escapeHtml(seller.business_description||'')}</p><p class="faint">${escapeHtml(delivery)}</p><div class="profile-actions">${map}${seller.contact_enabled?`<button class="button-dark" data-action="message-maker" data-id="${escapeHtml(seller.id)}">${text('messageSeller')} ↗</button>`:''}<button class="follow-button ${followed?'following':''}" data-action="follow" data-id="${escapeHtml(seller.id)}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button></div><h3>${text('productsVideos')}</h3><div class="product-grid">${(result.products||[]).map(adaptApiProduct).map(productCard).join('')||`<p class="faint">${currentLanguage==='ta'?'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.':'No products have been published by this shop yet.'}</p>`}</div>`);
+  }
+  async function openCommunityProfile(userId) {
+    if(!userId)return;
+    const result=await apiRequest(`/community/users/${encodeURIComponent(userId)}`,{}, {silent:true});
+    if(!result?.user){toast('This public profile could not be loaded.');return;}
+    const user=result.user;
+    const role=user.role==='seller'?text('profileRoleSeller'):text('profileRoleShopper');
+    const followButton=state.user&&state.user.id!==user.id?`<button class="follow-button ${user.viewer_follows?'following':''}" data-action="follow-shopper" data-id="${escapeHtml(user.id)}" data-following="${Boolean(user.viewer_follows)}">${user.viewer_follows?'Following':'Follow +'}</button>`:'';
+    const posts=(result.posts||[]).map((post)=>`<article class="idea-card"><small>${escapeHtml(post.post_type.replaceAll('_',' '))} · ${new Date(post.created_at).toLocaleDateString()}</small>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${post.attachment_media_url?`<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Post by ${escapeHtml(user.display_name)}">`:''}${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}">${escapeHtml(post.product_name||'View product')} ↗</button>`:''}<small>♡ ${Number(post.like_count)} · ↻ ${Number(post.repost_count)}</small></article>`).join('');
+    showModal(`<div class="modal-kicker">${escapeHtml(districtLabel(user.district||'TAMIL NADU'))} · ${role}</div><h2 id="modalTitle">${escapeHtml(user.display_name)}</h2><p>@${escapeHtml(user.username)} · ${Number(user.follower_count)} ${text(Number(user.follower_count)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(user.innovate_score)}</p><p>${escapeHtml(user.bio||'')}</p><div class="profile-actions">${user.seller_slug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.seller_slug)}">${text('shopProfile')} ↗</button>`:''}${followButton}</div><h3>${text('innovate')}</h3><p class="faint">${text('scoreRules')}</p>${posts||`<p class="faint">${currentLanguage==='ta'?'பகிரப்பட்ட பதிவுகள் இன்னும் இல்லை.':'No public posts yet.'}</p>`}`);
   }
   async function processAccountLink() {
     if(!API_BASE_URL)return;
@@ -1130,19 +1536,25 @@ import {
     }
     const districtList=await apiRequest('/districts');
     if(Array.isArray(districtList)){
-      districts=districtList.filter((district)=>district.is_active).map((district)=>district.name_en);
+      const activeDistricts=districtList.filter((district)=>district.is_active);
+      districts=activeDistricts.map((district)=>district.name_en);
+      tamilDistrictNames=new Map([
+        ...previewTamilDistrictNames,
+        ...activeDistricts.filter((district)=>district.name_ta).map((district)=>[district.name_en,district.name_ta]),
+      ]);
       if(!districts.includes(state.district)&&districts.length)state.district=districts[0];
       syncLocation();
     }
     const categoryList=await apiRequest('/categories');
     if(Array.isArray(categoryList))categories=categoryList.filter((category)=>category.is_active);
-    const catalog=await apiRequest('/products?limit=100');
+    const catalog=await apiRequest('/products?limit=200');
     if(!catalog){showServiceNotice('Marketplace services are temporarily unavailable.');return;}
     if(!Array.isArray(catalog.items)){showServiceNotice('The product catalog is temporarily unavailable.');return;}
     state.products=catalog.items.map(adaptApiProduct);
     state.products.forEach((product)=>{product.liked=state.likedProducts.includes(product.id);});
     state.cart=state.cart.filter((id)=>state.products.some((product)=>product.id===id));persist();$('#cartCount').textContent=state.cart.length;
     renderHomeGrid();
+    if($('#view-explore')&&!$('#view-explore').classList.contains('hidden'))renderExplore();
     $('#previewBanner')?.remove();
     if(state.user?.location&&districts.includes(state.user.location)){state.district=state.user.location;syncLocation();}
   }
@@ -1189,7 +1601,7 @@ import {
     csrfToken=null;chatIdentity=null;state.user=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();renderPage('profile');toast('You’re signed out.');
   }
   function syncLocation() {
-    const label=`${state.district}, Tamil Nadu`;
+    const label=`${districtLabel(state.district)}, ${currentLanguage==='ta'?'தமிழ்நாடு':'Tamil Nadu'}`;
     $('#locationName').textContent=label;$('#topLocationName').textContent=label;
     $('#locationSwitch').setAttribute('aria-label',`Shopping in ${label}. Choose another district.`);
   }
@@ -1216,10 +1628,16 @@ import {
   function productDetails(id) {
     const product=state.products.find((item)=>item.id===id);if(!product)return;const maker=getMaker(product.sellerId);
     const media=product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" controls playsinline style="width:100%;height:215px;object-fit:cover;border-radius:5px"></video>`:`<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" style="width:100%;height:215px;object-fit:cover;border-radius:5px">`;
-    const sellerInteraction=state.following.includes(maker.id)
-      ?`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">Message seller ↗</button>`
-      :`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow seller to chat</button>`;
-    showModal(`<div class="modal-kicker">${escapeHtml(maker.place||'TAMIL NADU')} · LOCAL MAKER</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><p>From <b>${escapeHtml(maker.name)}</b> · ${escapeHtml(product.category||'Made close to home')}</p>${media}<div style="display:flex;align-items:center;justify-content:space-between;margin:13px 0"><span class="price" style="font-size:16px">${money(product.price)} <span class="unit">/ ${escapeHtml(product.unit||'1 piece')}</span></span>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}">${product.liked?'♥':'♡'} ${product.likeCount||0}</button>`:''}</div><p>${escapeHtml(product.description||maker.note||'Thoughtfully made by a local seller in Tamil Nadu.')}</p>${PREVIEW_MODE||API_BASE_URL?`<div style="display:flex;gap:9px"><button class="button-dark" style="flex:1" data-action="add-cart" data-id="${escapeHtml(id)}" ${product.availableQuantity===0?'disabled':''}>${product.availableQuantity===0?'Out of stock':'Add to bag'} <span>＋</span></button>${API_BASE_URL?sellerInteraction:''}</div>`:'<p class="faint">Ordering and seller messaging are not available yet. Payments are not accepted through this site.</p>'}`);
+    const district=product.sellerDistrict;
+    const mapUrl=district?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${district}, Tamil Nadu`)}`:'';
+    const delivery=product.deliveryOver30?text('delivery30Plus'):product.deliveryRadiusKm?text('deliveryKm').replace('{km}',product.deliveryRadiusKm):text('deliveryZero');
+    const deliveryAvailable=product.deliveryRadiusKm>0||product.deliveryOver30;
+    const sellerInteraction=API_BASE_URL
+      ?product.sellerContactEnabled?`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">${text('messageSeller')} ↗</button>`:''
+      :state.following.includes(maker.id)
+        ?`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">Message seller ↗</button>`
+        :`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow seller to chat</button>`;
+    showModal(`<div class="modal-kicker">${escapeHtml(maker.place||'TAMIL NADU')} · LOCAL MAKER</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><p>From <b>${escapeHtml(maker.name)}</b> · ${escapeHtml(product.category||'Made close to home')}</p>${media}<div style="display:flex;align-items:center;justify-content:space-between;margin:13px 0"><span class="price" style="font-size:16px">${money(product.price)} <span class="unit">/ ${escapeHtml(product.unit||'1 piece')}</span></span>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}">${product.liked?'♥':'♡'} ${product.likeCount||0}</button>`:''}</div><p>${escapeHtml(product.description||maker.note||'Thoughtfully made by a local seller in Tamil Nadu.')}</p><p class="faint">${escapeHtml(delivery)}</p><div class="profile-actions">${product.sellerSlug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug)}">${text('shopProfile')} ↗</button>`:''}${mapUrl?`<a class="text-link" href="${mapUrl}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:''}</div>${PREVIEW_MODE||API_BASE_URL?`<div style="display:flex;gap:9px"><button class="button-dark" style="flex:1" data-action="add-cart" data-id="${escapeHtml(id)}" ${product.availableQuantity===0||API_BASE_URL&&!deliveryAvailable?'disabled':''}>${product.availableQuantity===0?'Out of stock':API_BASE_URL&&!deliveryAvailable?text('sellerDeliveryUnset'):'Add to bag'} <span>＋</span></button>${API_BASE_URL?sellerInteraction:''}</div>`:'<p class="faint">Ordering and seller messaging are not available yet. Payments are not accepted through this site.</p>'}`);
   }
   function addCart(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Marketplace services are not configured.');return;}const item=state.products.find((product)=>product.id===id);if(!item)return;state.cart.push(id);persist();$('#cartCount').textContent=state.cart.length;closeModal();toast(`${item.name} added to your bag.`); }
   function openCart() {
@@ -1231,7 +1649,10 @@ import {
     if(!state.user){showModal(`<div class="modal-kicker">YOUR BAG</div><h2 id="modalTitle">Sign in to continue.</h2>${rows}<button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button>`);return;}
     const sellers=new Set(items.map((item)=>item.sellerId));
     const subtotal=items.reduce((sum,item)=>sum+item.price,0);
-    const checkoutForm=DISABLE_CHECKOUT?'<p class="faint">Checkout is temporarily unavailable. Your bag is saved.</p>':`<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>Payment at delivery</label><select name="payment_method"><option value="cash_on_delivery">Cash on delivery</option><option value="upi_on_delivery">UPI on delivery</option></select></div><button class="button-dark form-button" type="submit" ${sellers.size>1?'disabled':''}>Place order · ${money(subtotal)} <span>↗</span></button><small>Pay the seller directly at delivery by cash or UPI. The marketplace does not collect or process this payment.</small></form>`;
+    const seller=items[0];
+    const deliveryAvailable=seller.deliveryRadiusKm>0||seller.deliveryOver30;
+    const deliveryMessage=seller.deliveryOver30?text('delivery30Plus'):seller.deliveryRadiusKm?text('deliveryKm').replace('{km}',seller.deliveryRadiusKm):text('sellerDeliveryUnset');
+    const checkoutForm=DISABLE_CHECKOUT?'<p class="faint">Checkout is temporarily unavailable. Your bag is saved.</p>':`<form class="modal-form" id="checkoutForm"><div class="field"><label>Full name</label><input name="name" value="${escapeHtml(state.user.name)}" required minlength="2"></div><div class="field"><label>Phone</label><input name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label>Delivery address</label><textarea name="line" required maxlength="240"></textarea></div><div class="field-row"><div class="field"><label>District</label><input name="district" value="${escapeHtml(state.district)}" required></div><div class="field"><label>PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" required></div></div><div class="field"><label>${text('codOnly')}</label><input type="hidden" name="payment_method" value="cash_on_delivery"></div><p class="faint">${escapeHtml(deliveryMessage)}</p>${deliveryAvailable?`<label class="seller-policy-check"><input type="checkbox" name="delivery_confirmed" required><span>${currentLanguage==='ta'?'விற்பனையாளரின் விநியோக வரம்புக்குள் என் முகவரி உள்ளது என்பதை உறுதிப்படுத்துகிறேன். சந்தேகம் இருந்தால் ஆர்டர் செய்வதற்கு முன் விற்பனையாளரிடம் உறுதிப்படுத்துவேன்.':'I confirm my address is within the seller’s stated delivery area. If I am unsure, I will confirm with the seller before ordering.'}</span></label>`:`<p class="faint">${currentLanguage==='ta'?'விற்பனையாளர் விநியோக வரம்பை அமைக்கும் வரை இந்த ஆர்டரைப் பதிவு செய்ய முடியாது.':'This order cannot be placed until the seller sets a delivery area.'}</p>`}<button class="button-dark form-button" type="submit" ${sellers.size>1||!deliveryAvailable?'disabled':''}>Place order · ${money(subtotal)} <span>↗</span></button><small>${text('codNotice')}</small></form>`;
     showModal(`<div class="modal-kicker">YOUR BAG · ${items.length} ITEM${items.length===1?'':'S'}</div><h2 id="modalTitle">Ready for a local find?</h2>${rows}<p><b>Subtotal ${money(subtotal)}</b></p>${sellers.size>1?'<p class="faint">Orders are placed one shop at a time. Remove items from other shops to continue.</p>':''}${checkoutForm}`);
   }
   function openChat(sellerId) {
@@ -1247,7 +1668,7 @@ import {
       ?'<div class="field-row"><div class="field"><label>Post format</label><select name="mediaType"><option value="image">Product photo</option><option value="video">Product video</option></select></div><div class="field"><label>Choose a photo or video</label><input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required></div></div>'
       :'<input name="mediaType" type="hidden" value="image"><div class="field"><label>Product photo (JPEG, PNG, or WebP · up to 10 MB)</label><input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp" required></div>';
     const mediaHelp=SELLER_VIDEO_UPLOADS_ENABLED
-      ?'Upload a product photo (up to 10 MB) or video (up to 40 MB).'
+      ?`${text('productPhotoVideoCaps')}`
       :'Product videos are paused during this research pilot to keep storage use predictable.';
     showModal(`<div class="modal-kicker">A NEW LOCAL FIND</div><h2 id="modalTitle">Put your good thing out there.</h2><p>Share a product with the people who’ll love it. ${mediaHelp}</p><form class="modal-form" id="productForm"><div class="field"><label>Product name</label><input name="name" required maxlength="120" placeholder="What do you make?"></div><div class="field-row"><div class="field"><label>Price (₹)</label><input name="price" type="number" min="1" required placeholder="850"></div><div class="field"><label>Opening stock</label><input name="quantity" type="number" min="0" max="10000000" value="1" required></div></div><div class="field"><label>Unit / size</label><input name="unit" placeholder="1 piece"></div><div class="field"><label>Category</label><select name="type"><option value="Food">Food & pantry</option><option value="Textiles">Wear & weave</option><option value="Home">Home & living</option><option value="Fresh">Fresh picks</option><option value="Bike">Bike parts & accessories</option><option value="Beauty">Beauty & essentials</option><option value="Wall art">Wall stickers</option><option value="Fan art">Tamil cinema fan art</option></select></div>${mediaFields}<div id="productMediaPreview" class="hidden"></div><div class="field"><label>A little story (optional)</label><textarea name="description" maxlength="1200" placeholder="What makes this one special?"></textarea></div><button class="button-dark form-button">Share this product <span>↗</span></button></form>`);
     const form=$('#productForm');
@@ -1256,6 +1677,12 @@ import {
     let previewUrl=null;
     fileInput.addEventListener('change',()=>{
       const file=fileInput.files[0];
+      const maxBytes=mediaTypeInput.value==='video'?40*1024*1024:10*1024*1024;
+      if(file&&file.size>maxBytes){
+        fileInput.value='';
+        toast(mediaTypeInput.value==='video'?'Videos must be 40 MB or smaller.':'Photos must be 10 MB or smaller.');
+        return;
+      }
       if(previewUrl)URL.revokeObjectURL(previewUrl);
       previewUrl=file?URL.createObjectURL(file):null;
       const preview=$('#productMediaPreview');
@@ -1277,6 +1704,8 @@ import {
     const file=form.elements.mediaFile.files[0];
     if(!file){toast('Choose a product photo or video.');return;}
     if((values.mediaType==='image'&&!file.type.startsWith('image/'))||(values.mediaType==='video'&&!file.type.startsWith('video/'))){toast('Choose a file matching the selected post format.');return;}
+    const maxMediaBytes=values.mediaType==='video'?40*1024*1024:10*1024*1024;
+    if(file.size>maxMediaBytes){toast(values.mediaType==='video'?'Videos must be 40 MB or smaller.':'Photos must be 10 MB or smaller.');return;}
     let mediaUrl=URL.createObjectURL(file);
     if(API_BASE_URL){
       const uploaded=await apiRequest('/seller/media',{method:'POST',body:(()=>{const body=new FormData();body.append('file',file);return body;})()});
@@ -1313,6 +1742,8 @@ import {
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
+    if(action==='seller-profile'){event.preventDefault();openSellerProfile(id);return;}
+    if(action==='community-profile'){openCommunityProfile(id);return;}
     if(action==='view-orders'){openOrders(button.dataset.mode==='seller');return;}
     if(action==='migrate-phone-data'){
       if(!window.confirm('Encrypt existing phone numbers in the database now? Make sure the PHONE_DATA_KEY secret is backed up securely before continuing.'))return;
@@ -1360,6 +1791,7 @@ import {
       const result=await apiRequest(`/admin/community/posts/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({decision:action==='moderate-community-hide'?'hide':'dismiss',report_id:button.dataset.report})});
       if(result){toast(action==='moderate-community-hide'?'Post hidden and report reviewed.':'Report dismissed.');renderAdminCommunityReports();}return;
     }
+    if(action==='chat-key-setup'){chatKeyModal();return;}
     if(action==='open-encrypted-chat'){apiRequest('/conversations',{}, {silent:true}).then((result)=>{const conversation=result?.items?.find((item)=>item.id===id);if(conversation)openEncryptedConversation(conversation);});return;}
     if(action==='start-encrypted-chat'){startEncryptedConversation(id);return;}
     if(action==='remove-cart-item'){const index=state.cart.indexOf(id);if(index>=0)state.cart.splice(index,1);persist();$('#cartCount').textContent=state.cart.length;openCart();return;}
@@ -1383,6 +1815,25 @@ import {
   document.addEventListener('click',handleClick);
   document.addEventListener('change',(event)=>{
     if(event.target.id==='communityDistrict'){state.communityDistrict=event.target.value;renderCommunity();}
+    if(event.target.id==='exploreDistrict'){state.exploreDistrict=event.target.value;renderExploreResults();}
+    if(event.target.id==='exploreCategory'){state.exploreCategory=event.target.value;renderExploreResults();}
+    const deliveryForm=event.target.closest('.delivery-settings-form,#sellerApplicationForm');
+    if(deliveryForm){
+      const slider=deliveryForm.querySelector('[name="delivery_radius_km"]');
+      const checkbox=deliveryForm.querySelector('[name="delivery_over_30"]');
+      if(event.target===checkbox&&checkbox.checked)slider.value='30';
+      if(event.target===slider&&Number(slider.value)<30)checkbox.checked=false;
+      updateDeliveryOutput(deliveryForm);
+    }
+  });
+  document.addEventListener('input',(event)=>{
+    if(event.target.id==='exploreSearch'){state.exploreQuery=event.target.value;renderExploreResults();}
+    const deliveryForm=event.target.closest('.delivery-settings-form,#sellerApplicationForm');
+    if(deliveryForm){
+      const checkbox=deliveryForm.querySelector('[name="delivery_over_30"]');
+      if(event.target.matches('[name="delivery_radius_km"]')&&Number(event.target.value)<30)checkbox.checked=false;
+      updateDeliveryOutput(deliveryForm);
+    }
   });
   document.addEventListener('click',(event)=>{const card=event.target.closest('.product-card');if(card&&!event.target.closest('button'))productDetails(card.dataset.product);});
   document.addEventListener('click',(event)=>{const role=event.target.closest('.role-option');if(role)updateSignupRole(role.dataset.role);});
@@ -1400,6 +1851,8 @@ import {
         district:values.district,
         product_categories:formData.getAll('product_categories'),
         business_description:values.business_description,
+        delivery_radius_km:Number(values.delivery_radius_km),
+        delivery_over_30:values.delivery_over_30==='on',
         policy_accepted:values.policy_accepted==='on',
       })});
       if(result){
@@ -1407,6 +1860,37 @@ import {
         await loadSellerApplication();
         renderPage('profile');
         toast('Seller application submitted for admin review.');
+      }
+    }
+    else if(form.id==='sellerDeliveryForm'){
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest('/seller/delivery',{method:'PATCH',body:JSON.stringify({
+        delivery_radius_km:Number(values.delivery_radius_km),
+        delivery_over_30:values.delivery_over_30==='on',
+      })});
+      if(result){
+        state.sellerApplication={...(state.sellerApplication||{}),delivery_radius_km:result.delivery_radius_km,delivery_over_30:result.delivery_over_30};
+        state.user.deliveryRadiusKm=result.delivery_radius_km;
+        state.user.deliveryOver30=result.delivery_over_30;
+        state.products=state.products.map((product)=>product.sellerId===state.user.sellerId
+          ?{...product,deliveryRadiusKm:result.delivery_radius_km,deliveryOver30:result.delivery_over_30}
+          :product);
+        renderHomeGrid();
+        renderPage('profile');
+        toast('Your self-delivery area is updated.');
+      }
+    }
+    else if(form.id==='sellerContactForm'){
+      const contactEnabled=new FormData(form).get('contact_enabled')==='on';
+      const result=await apiRequest('/seller/contact',{method:'PATCH',body:JSON.stringify({contact_enabled:contactEnabled})});
+      if(result){
+        state.user.contactEnabled=result.contact_enabled===true;
+        state.products=state.products.map((product)=>product.sellerId===state.user.sellerId
+          ?{...product,sellerContactEnabled:state.user.contactEnabled}
+          :product);
+        renderHomeGrid();
+        renderPage('profile');
+        toast(state.user.contactEnabled?'Shoppers can now contact your shop.':'Shopper messages are turned off.');
       }
     }
     else if(form.id==='adminUserSearchForm'){
@@ -1424,6 +1908,7 @@ import {
       const photo=formData.get('file');
       let attachment_media_id='';
       if(photo instanceof File&&photo.size){
+        if(photo.size>10*1024*1024){toast('Community photos must be 10 MB or smaller.');return;}
         const photoForm=new FormData();photoForm.append('file',photo);
         const uploaded=await apiRequest('/community/media',{method:'POST',body:photoForm});
         if(!uploaded)return;
@@ -1484,6 +1969,7 @@ import {
     else if(form.id==='accountAvatarForm'||form.id==='storeAvatarForm'){
       const file=form.elements.file.files[0];
       if(!file){toast('Choose a profile photo first.');return;}
+      if(file.size>5*1024*1024){toast('Profile photos must be 5 MB or smaller.');return;}
       const body=new FormData();body.append('file',file);
       const storeAvatar=form.id==='storeAvatarForm';
       const result=await apiRequest(storeAvatar?'/seller/avatar':'/users/me/avatar',{method:'POST',body});
@@ -1502,7 +1988,7 @@ import {
     else if(form.id==='checkoutForm'){
       if(DISABLE_CHECKOUT){toast('Checkout is temporarily unavailable.');return;}
       const values=Object.fromEntries(new FormData(form));
-      const result=await apiRequest('/orders',{method:'POST',body:JSON.stringify({address:values,payment_method:values.payment_method,items:state.cart.reduce((list,id)=>{const found=list.find((entry)=>entry.product_id===id);if(found)found.quantity++;else list.push({product_id:id,quantity:1});return list;},[])})});
+      const result=await apiRequest('/orders',{method:'POST',body:JSON.stringify({address:values,payment_method:values.payment_method,delivery_confirmed:values.delivery_confirmed==='on',items:state.cart.reduce((list,id)=>{const found=list.find((entry)=>entry.product_id===id);if(found)found.quantity++;else list.push({product_id:id,quantity:1});return list;},[])})});
       if(result){state.cart=[];persist();$('#cartCount').textContent='0';closeModal();toast(`Order ${result.order_number} placed. Pay ${money(result.total_paise/100)} on delivery.`);}
     }
     else if(form.id==='encryptedMessageForm'){
@@ -1551,15 +2037,34 @@ import {
   languageToggle.setAttribute('aria-label','Switch language to Tamil');
   $('#themeToggle').before(languageToggle);
   languageToggle.addEventListener('click',()=>applyLanguage(currentLanguage==='en'?'ta':'en'));
+  $('#sidebarToggle')?.addEventListener('click',()=>{
+    const shell=$('.app-shell');
+    const mediumViewport=window.matchMedia('(min-width: 901px) and (max-width: 1100px)').matches;
+    const expanded=$('#sidebarToggle').getAttribute('aria-expanded')==='true';
+    if(mediumViewport){
+      shell.classList.toggle('sidebar-expanded',!expanded);
+    }else if(window.matchMedia('(min-width: 1101px)').matches){
+      shell.classList.toggle('sidebar-collapsed',expanded);
+    }
+    syncSidebarToggle();
+  });
+  window.addEventListener('resize',()=>{
+    if(window.innerWidth<=900)$('.app-shell')?.classList.remove('sidebar-expanded');
+    syncSidebarToggle();
+  });
   initializeVectorIcons();
-  $('#searchInput').addEventListener('input',(event)=>{state.search=event.target.value;renderHomeGrid();});
+  $('#searchInput').addEventListener('input',(event)=>{
+    state.exploreQuery=event.target.value;
+    if(document.querySelector('.page-view:not(.hidden)')?.id!=='view-explore')renderPage('explore');
+    else renderExplore();
+  });
   $('#sellerCta').addEventListener('click',()=>state.user?.role==='seller'?renderPage('profile'):authModal('signup','seller'));
   $('#helpButton')?.addEventListener('click',supportInfoModal);
   $('#locationSwitch').addEventListener('click',openDistrictPicker);$('#topLocation').addEventListener('click',openDistrictPicker);
   $('#accountButton').addEventListener('click',()=>state.user?renderPage('profile'):authModal('login'));
   $('#topMessages').addEventListener('click',()=>{renderPage('messages');});
   $('#cartButton').addEventListener('click',openCart);
-  $('#exploreButton').addEventListener('click',()=>$('#productGrid').scrollIntoView({behavior:'smooth',block:'start'}));
+  $('#exploreButton').addEventListener('click',()=>renderPage('explore'));
   $('#viewAll').addEventListener('click',()=>{state.selectedCategory='All';state.search='';$('#searchInput').value='';renderHomeGrid();$('#productGrid').scrollIntoView({behavior:'smooth'});});
   $('#allMakers').addEventListener('click',()=>renderPage('following'));
   document.addEventListener('keydown',(event)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#searchInput').focus();}if(event.key==='Escape')closeModal();});

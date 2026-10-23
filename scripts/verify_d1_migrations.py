@@ -93,10 +93,69 @@ def main() -> None:
         else:
             raise SystemExit("Duplicate case-insensitive usernames were accepted")
         print("PASS legacy username backfill and case-insensitive uniqueness")
+        if "innovate_score" not in user_columns:
+            raise SystemExit("Missing server-maintained Innovate Score column")
+        seller_columns = {row[1] for row in db.execute("PRAGMA table_info('sellers')")}
+        if not {"delivery_radius_km", "delivery_over_30", "contact_enabled"}.issubset(seller_columns):
+            raise SystemExit("Missing seller delivery or contact preference columns")
+        print("PASS seller delivery limit, contact preference, and Innovate Score columns")
         db.execute(
             "INSERT INTO users (id, email, display_name, google_subject, account_type, username) VALUES (?, ?, ?, ?, ?, ?)",
             ("00000000-0000-4000-8000-000000000003", "second@example.com", "Second Member", "second-subject", "buyer", "second.member"),
         )
+        db.execute(
+            "INSERT INTO sellers (id, slug, display_name, delivery_radius_km, delivery_over_30) VALUES (?, ?, ?, ?, ?)",
+            ("delivery-seller", "delivery-seller", "Delivery Seller", 30, 1),
+        )
+        if db.execute("SELECT contact_enabled FROM sellers WHERE id = ?", ("delivery-seller",)).fetchone()[0] != 0:
+            raise SystemExit("Seller shopper messages must be disabled by default")
+        try:
+            db.execute(
+                "INSERT INTO sellers (id, slug, display_name, delivery_radius_km, delivery_over_30) VALUES (?, ?, ?, ?, ?)",
+                ("invalid-delivery-seller", "invalid-delivery", "Invalid Delivery", 31, 0),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            raise SystemExit("Seller delivery limit accepted a value above 30 km")
+        db.execute(
+            "INSERT INTO community_posts (id, author_user_id, post_type, body) VALUES (?, ?, ?, ?)",
+            ("innovate-score-post", "00000000-0000-4000-8000-000000000001", "idea", "A public product idea"),
+        )
+        db.execute(
+            "INSERT INTO community_post_likes (post_id, user_id) VALUES (?, ?)",
+            ("innovate-score-post", "00000000-0000-4000-8000-000000000003"),
+        )
+        db.execute(
+            "INSERT INTO community_post_reposts (post_id, user_id) VALUES (?, ?)",
+            ("innovate-score-post", "00000000-0000-4000-8000-000000000003"),
+        )
+        scores = dict(db.execute(
+            "SELECT id, innovate_score FROM users WHERE id IN (?, ?)",
+            ("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000003"),
+        ).fetchall())
+        if scores != {"00000000-0000-4000-8000-000000000001": 3, "00000000-0000-4000-8000-000000000003": 2}:
+            raise SystemExit(f"Unexpected like/repost Innovate Scores: {scores}")
+        db.execute("UPDATE sellers SET contact_enabled = 1 WHERE id = ?", ("delivery-seller",))
+        if db.execute("SELECT contact_enabled FROM sellers WHERE id = ?", ("delivery-seller",)).fetchone()[0] != 1:
+            raise SystemExit("Seller contact preference could not be enabled")
+        db.execute(
+            "INSERT OR IGNORE INTO community_post_likes (post_id, user_id) VALUES (?, ?)",
+            ("innovate-score-post", "00000000-0000-4000-8000-000000000003"),
+        )
+        db.execute(
+            "INSERT OR IGNORE INTO community_post_reposts (post_id, user_id) VALUES (?, ?)",
+            ("innovate-score-post", "00000000-0000-4000-8000-000000000003"),
+        )
+        scores_after_repeat = dict(db.execute(
+            "SELECT id, innovate_score FROM users WHERE id IN (?, ?)",
+            ("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000003"),
+        ).fetchall())
+        if scores_after_repeat != scores:
+            raise SystemExit("Repeated likes or reposts awarded duplicate Innovate Score")
+        db.execute("DELETE FROM community_post_likes WHERE post_id = ?", ("innovate-score-post",))
+        db.execute("DELETE FROM community_post_reposts WHERE post_id = ?", ("innovate-score-post",))
+        print("PASS idempotent Innovate Score triggers and delivery bound")
         role_sql = db.execute(
             "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'user_roles'"
         ).fetchone()[0]
