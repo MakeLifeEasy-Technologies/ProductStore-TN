@@ -7,7 +7,7 @@ compatibility_date = "2026-10-20"
 API_BASE_URL = "/api/v1"
 AUTH_MODE = "google-and-password"
 AUTH_EMAIL_FROM = "MakeLifeEasy <info@makelifeeasy.co.in>"
-DISABLE_CHECKOUT = "true"
+DISABLE_CHECKOUT = "false"
 SIGNUP_USER_LIMIT = "50"
 
 [[env.production.d1_databases]]

@@ -20,7 +20,8 @@ const googleClientId = JSON.stringify(process.env.GOOGLE_CLIENT_ID || '757940642
 const appMode = JSON.stringify(process.env.APP_MODE === 'preview' ? 'preview' : 'production');
 const productionPagesBuild = isPagesBuild && process.env.CF_PAGES_BRANCH === 'production';
 const authMode = JSON.stringify(productionPagesBuild ? 'email' : process.env.AUTH_MODE === 'google-only' || (isPagesBuild && !process.env.AUTH_MODE) ? 'google-only' : 'email');
-const disableCheckout = process.env.DISABLE_CHECKOUT?.toLowerCase() !== 'false';
+const checkoutSetting = process.env.DISABLE_CHECKOUT?.toLowerCase();
+const disableCheckout = checkoutSetting === 'true' || (checkoutSetting !== 'false' && !productionPagesBuild);
 const runtimeConfig = `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE_CLIENT_ID: ${googleClientId}, APP_MODE: ${appMode}, AUTH_MODE: ${authMode}, DISABLE_CHECKOUT: ${disableCheckout} };\n`;
 writeFileSync(join(output, 'runtime-config.js'), runtimeConfig);
 
