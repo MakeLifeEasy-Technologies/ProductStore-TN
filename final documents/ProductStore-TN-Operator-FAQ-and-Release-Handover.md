@@ -2,8 +2,8 @@
 
 **Last updated:** 24 October 2026  
 **Production branch:** `production`  
-**Latest code commit:** `0ce8a4f`
-**Latest Cloudflare Pages deployment:** https://9a194aaf.productstoretn-mvp.pages.dev
+**Latest code commit:** `b9de764`
+**Latest Cloudflare Pages deployment:** https://f65dcbed.productstoretn-mvp.pages.dev
 **Custom storefront:** https://store.makelifeeasy.co.in
 
 This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
@@ -20,7 +20,7 @@ The production catalog currently has no items and no active seller listing. As a
 
 ### How do shoppers sign in or create an account?
 
-The same account dialog offers **Sign in** and **Create account**. Returning members use their username and password or request a one-time email code. Google is offered as another route, but production OAuth currently needs the origin configuration described below.
+The account dialog offers **Sign in** and **Create account**. The application form is first: returning members enter username and password; new members provide name, unique username, email, and password. Recovery and email-code actions follow the sign-in form. **Continue with Google** is the final option in both modes.
 
 New accounts continue through a guided setup for name, username, district, and account type. A seller account continues into the seller application and must receive the required approval before publishing products. An existing shopper can start a seller application from their account without creating a second shopper account.
 

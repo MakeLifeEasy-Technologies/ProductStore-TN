@@ -7,8 +7,8 @@
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d`
-**Latest production follow-up commit:** `0ce8a4f`
-**Latest Cloudflare Pages deployment:** https://9a194aaf.productstoretn-mvp.pages.dev
+**Latest production follow-up commit:** `b9de764`
+**Latest Cloudflare Pages deployment:** https://f65dcbed.productstoretn-mvp.pages.dev
 **Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
@@ -105,10 +105,10 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 | Diff whitespace check | **Passed** |
 | Browser smoke check | Production storefront and sign-in dialog rendered. English/Tamil wording and the account-menu/logout flow were checked; authenticated account behavior used a mocked session. No active seller or catalog listing was available for a real shop/QR check. Google Identity Services currently rejects the production origin for the deployed client ID; Google authentication is **not verified and requires OAuth configuration**, as detailed below. |
 | Production D1 migration | **Applied**: `0022_server_stored_chat.sql` and `0023_account_profile_setup.sql`; existing encrypted message rows and key-backup records were retained |
-| Production Pages rollout | **Released** at commit `0ce8a4f` to the `production` branch and served at the deployment URL above. |
+| Production Pages rollout | **Released** at commit `b9de764` to the `production` branch and served at the deployment URL above. |
 | Production HTTP smoke check | Home, readiness, catalog, and anonymous community feed returned **HTTP 200**; unauthenticated conversations correctly returned **HTTP 401**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |
-| Production browser smoke check | Home and sign-in rendered on the custom domain. The signed-out account control showed **Sign in**, and the Google control displayed generic “Sign in with Google” text without a prior account name. The Google button stacked correctly above the email/password divider. The operator reported successful Google sign-in followed by logout; the post-logout state was visually verified, but the credentialed auth exchange was not repeated in this browser session. |
+| Production browser smoke check | The application sign-in form displayed username/password first, then password recovery and email-code actions, followed by **Or continue with Google** and the Google button. Signup displayed name, unique username, email, and password before the same final Google option. The operator reported a successful Google sign-in followed by logout; no personal Google account was used for this UI ordering check. |
 | Current production endpoints | Storefront, readiness (`{"status":"ready","database":"ok"}`), and catalog returned **HTTP 200**. The catalog is empty (`items: []`). |
 | Latest runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`; authentication mode is email with Google offered as an additional option. |
 
@@ -131,6 +131,7 @@ The latest follow-up is deployed at the URL shown above:
 
 - Sellers can share a public shop page at `https://store.makelifeeasy.co.in/#shop/<slug>`. The page is rendered from public seller data and approved active listings; the public API does not expose seller phone or email. A QR code is generated locally in the browser, can be downloaded, and can be printed as a shop flyer without sending the URL to a QR vendor.
 - Account setup can be dismissed and resumed from the in-app reminder. Entered text is held in page memory only; it is not a durable draft across reloads, and a selected image must be selected again after closing setup.
+- The application account form is the first authentication method: existing members enter username and password; new members provide name, unique username, email, and password. **Continue with Google** is placed after the app form and recovery/code actions in both sign-in and signup modes.
 - Sign-in uses consistent **Sign in**, **Create account**, and **seller** wording. A top-right account menu exposes Profile and Sign out across the app. The seller-specific prompt says “Sign in to message this seller.”
 - Google Identity Services initialization is now performed once per page, avoiding repeated-initialization warnings when the button is refreshed. This does not resolve the separate OAuth origin configuration below.
 - The Google sign-in control uses a standard, non-personalized button and a stacked layout so a previously used Google account name is not displayed on the Product Store signed-out screen. Product Store logout also disables Google automatic account selection; it does not sign the user out of Google itself.
@@ -139,7 +140,7 @@ The latest follow-up is deployed at the URL shown above:
 
 Production currently has **no products and no active seller listings**. The public-shop API and local QR generation have been tested, but there has not been a real production seller page or QR scan to validate end to end.
 
-Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, CSS content-hash generation, and `git diff --check` passed. The readiness endpoint returned HTTP 200. Browser inspection confirmed the deployed signed-out Google button is generic and the auth controls stack vertically. Google automatic account selection is disabled after Product Store logout; this does not log the user out of Google itself.
+Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, CSS content-hash generation, and `git diff --check` passed. Browser inspection confirmed username/password is first and Google is the final sign-in/signup option. Google automatic account selection is disabled after Product Store logout; this does not log the user out of Google itself.
 
 ## Operational follow-up
 
