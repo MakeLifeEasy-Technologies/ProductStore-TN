@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const output = join(root, 'dist');
@@ -13,6 +14,14 @@ for (const file of files) cpSync(join(root, file), join(output, file));
 for (const directory of ['branding', 'products', 'stickers', 'privacy']) {
   cpSync(join(root, directory), join(output, directory), { recursive: true });
 }
+buildSync({
+  entryPoints: [join(root, 'app.js')],
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: ['es2022'],
+  outfile: join(output, 'app.js'),
+});
 
 const isPagesBuild = process.env.CF_PAGES === '1';
 const apiBaseUrl = JSON.stringify(process.env.API_BASE_URL || (isPagesBuild ? '/api/v1' : ''));
@@ -33,5 +42,5 @@ const brandLogoUrl = `${brandLogoPath}?v=${contentHash(readFileSync(join(root, '
 const indexHtml = readFileSync(join(root, 'index.html'), 'utf8')
   .replace('src="/runtime-config.js"', `src="/runtime-config.js?v=${contentHash(runtimeConfig)}"`)
   .replaceAll(brandLogoPath, brandLogoUrl)
-  .replace('src="/app.js"', `src="/app.js?v=${contentHash(readFileSync(join(root, 'app.js')))}"`);
+  .replace('src="/app.js"', `src="/app.js?v=${contentHash(readFileSync(join(output, 'app.js')))}"`);
 writeFileSync(join(output, 'index.html'), indexHtml);

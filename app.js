@@ -1,3 +1,5 @@
+import QRCode from 'qrcode';
+
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -177,8 +179,8 @@
       profileRoleShopper:'Shopper',
       shopperMemberBadge:'SHOPPER MEMBER',
       accountSetupTitle:'Set up your profile.',
-      accountSetupIntro:'A few details help your local community recognize you.',
-      accountSetupPrivacyNotice:'Your district is shown on your public profile. Community profiles and posts are public; do not add information you want to keep private.',
+      accountSetupIntro:'Two quick steps. Finish now or come back later.',
+      accountSetupPrivacyNotice:'Your district is public. Keep personal details private.',
       accountSetupStepOne:'Step 1 of 2 · About you',
       accountSetupStepTwo:'Step 2 of 2 · Your local profile',
       accountSetupName:'Display name',
@@ -196,6 +198,23 @@
       saveAndContinueSeller:'Continue to seller application',
       accountSetupSaved:'Your profile is ready.',
       shopperAccountIntro:'Your shopper account is ready. You can apply to sell whenever you’re ready.',
+      accountSetupCancel:'Do this later',
+      accountSetupResume:'Finish profile setup',
+      accountSetupReminder:'Finish your profile when you’re ready.',
+      shopShareTitle:'Share your shop',
+      shopShareIntro:'One link for your customers.',
+      shopCopyLink:'Copy shop link',
+      shopCopied:'Shop link copied.',
+      shopQrDownload:'Download QR',
+      shopPrintFlyer:'Print shop flyer',
+      shopQrAlt:'QR code linking to this public shop page',
+      shopPublicLabel:'OFFICIAL SHOP PAGE',
+      shopBrowse:'Browse products',
+      shopPageTitle:'A local shop, close to home.',
+      shopPageNotFound:'This shop page is unavailable.',
+      shopDeliveryNote:'Delivery areas are seller-reported. Confirm your exact location with the shop.',
+      shopGoDiscover:'Back to Discover',
+      shopQrUnavailable:'Could not create the shop QR. Please try again.',
       scoreRules:'Score: +2 to the post author for each like; +2 to the person who reposts; +1 to the original author for each repost.',
       productsVideos:'Products, videos & reels',
       sellerDeliveryUnset:'Delivery area not set',
@@ -372,8 +391,8 @@
       profileRoleShopper:'வாடிக்கையாளர்',
       shopperMemberBadge:'வாடிக்கையாளர் உறுப்பினர்',
       accountSetupTitle:'உங்கள் சுயவிவரத்தை அமைக்கவும்.',
-      accountSetupIntro:'உள்ளூர் சமூகத்தில் உங்களை அடையாளம் காண சில விவரங்கள் உதவும்.',
-      accountSetupPrivacyNotice:'உங்கள் மாவட்டம் பொதுச் சுயவிவரத்தில் காட்டப்படும். சமூக சுயவிவரங்களும் பதிவுகளும் பொதுவானவை; தனிப்பட்ட தகவல்களைச் சேர்க்க வேண்டாம்.',
+      accountSetupIntro:'இரண்டு எளிய படிகள். இப்போது முடிக்கலாம் அல்லது பிறகு தொடரலாம்.',
+      accountSetupPrivacyNotice:'உங்கள் மாவட்டம் பொதுவாகக் காட்டப்படும். தனிப்பட்ட விவரங்களைப் பகிர வேண்டாம்.',
       accountSetupStepOne:'படி 1 / 2 · உங்களைப் பற்றி',
       accountSetupStepTwo:'படி 2 / 2 · உங்கள் உள்ளூர் சுயவிவரம்',
       accountSetupName:'காட்டப்படும் பெயர்',
@@ -391,6 +410,23 @@
       saveAndContinueSeller:'விற்பனையாளர் விண்ணப்பத்திற்குச் செல்லவும்',
       accountSetupSaved:'உங்கள் சுயவிவரம் தயாராக உள்ளது.',
       shopperAccountIntro:'உங்கள் வாடிக்கையாளர் கணக்கு தயாராக உள்ளது. விரும்பும்போது விற்பனைக்காக விண்ணப்பிக்கலாம்.',
+      accountSetupCancel:'பிறகு தொடருங்கள்',
+      accountSetupResume:'சுயவிவர அமைப்பை முடிக்கவும்',
+      accountSetupReminder:'தயாரானதும் உங்கள் சுயவிவரத்தை முடிக்கலாம்.',
+      shopShareTitle:'கடையைப் பகிருங்கள்',
+      shopShareIntro:'வாடிக்கையாளர்களுக்கான ஒரே இணைப்பு.',
+      shopCopyLink:'கடை இணைப்பை நகலெடு',
+      shopCopied:'கடை இணைப்பு நகலெடுக்கப்பட்டது.',
+      shopQrDownload:'QR பதிவிறக்கம்',
+      shopPrintFlyer:'கடை விளம்பரத்தை அச்சிடு',
+      shopQrAlt:'இந்தப் பொதுக் கடைப் பக்கத்திற்கான QR குறியீடு',
+      shopPublicLabel:'அதிகாரப்பூர்வ கடைப் பக்கம்',
+      shopBrowse:'பொருட்களைப் பாருங்கள்',
+      shopPageTitle:'அருகிலுள்ள உள்ளூர் கடை.',
+      shopPageNotFound:'இந்தக் கடைப் பக்கம் கிடைக்கவில்லை.',
+      shopDeliveryNote:'விநியோகப் பகுதியை விற்பனையாளரே குறிப்பிட்டுள்ளார். உங்கள் இருப்பிடத்தை கடையிடம் உறுதிப்படுத்துங்கள்.',
+      shopGoDiscover:'கண்டறிதலுக்குத் திரும்பு',
+      shopQrUnavailable:'கடை QR உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
       scoreRules:'மதிப்பெண்: ஒவ்வொரு விருப்பத்திற்கும் பதிவிட்டவருக்கு +2; மறுபகிர்பவருக்கு +2; ஒவ்வொரு மறுபகிர்வுக்கும் அசல் பதிவாளருக்கு +1.',
       productsVideos:'பொருட்கள், வீடியோக்கள் மற்றும் ரீல்கள்',
       sellerDeliveryUnset:'விநியோகப் பகுதி அமைக்கப்படவில்லை',
@@ -670,7 +706,8 @@
   const seed = { user:null, products:[], following:[], saved:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null };
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
-  let state = { ...seed, cart:savedCart };
+  let state = { ...seed, cart:savedCart, publicShop:null };
+  let accountSetupDraft=null;
   let phoneAuthMethods = { phone_auth_enabled:false, whatsapp_auth_enabled:false };
   state.sellerApplication = null;
   if(PREVIEW_MODE)categories=previewCategories;
@@ -1353,8 +1390,8 @@
     target.innerHTML=users.length?users.map((user)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(user.display_name)}</h3><span>${user.is_superadmin?'Superadmin':user.is_admin?'Admin':'No admin access'}</span></div><p>${escapeHtml(user.email)}</p>${user.is_superadmin?'<p class="faint">Superadmin access is managed separately.</p>':`<button class="${user.is_admin?'text-button':'button-dark'}" data-action="${user.is_admin?'revoke-admin':'grant-admin'}" data-id="${escapeHtml(user.id)}">${user.is_admin?'Remove admin access':'Grant admin access'}</button>`}</article>`).join(''):'<div class="empty-state"><h2>No verified accounts found.</h2><p>Employees must create an account and verify their email before admin access can be granted.</p></div>';
   }
   function renderPage(page) {
-    const titles={home:'Discover',explore:'Explore',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
-    const tamilTitles={home:'கண்டறியுங்கள்',explore:'தேடுங்கள்',ideas:'யோசனைகள்',following:'மக்களும் பலகைகளும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'};
+    const titles={home:'Discover',shop:'Shop profile',explore:'Explore',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
+    const tamilTitles={home:'கண்டறியுங்கள்',shop:'கடை விவரம்',explore:'தேடுங்கள்',ideas:'யோசனைகள்',following:'மக்களும் பலகைகளும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'};
     $$('.page-view').forEach((section)=>section.classList.add('hidden'));
     const section=$(`#view-${page}`); if(section)section.classList.remove('hidden');
     $('#crumbLabel').textContent=(currentLanguage==='ta'?tamilTitles[page]:titles[page])||(currentLanguage==='ta'?'கண்டறியுங்கள்':'Discover');
@@ -1364,11 +1401,19 @@
     if(page==='following')renderFollowing();
     if(page==='ideas')renderCommunity();
     if(page==='messages')renderMessages();
-    if(page==='profile'){section.innerHTML=profilePage();const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='shop')renderPublicShop();
+    if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!state.user.profileSetupComplete)section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder"><div><b>${text('accountSetupReminder')}</b><p>${text('accountSetupIntro')}</p></div><button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
     if(page==='profile'&&state.user&&!PREVIEW_MODE&&!['admin','superadmin','rider'].includes(state.user.role)){
       const profileHeader=section.querySelector('.profile-header');
       if(profileHeader){
         let insertAfter=profileHeader;
+        if(state.user.role==='seller'&&state.user.sellerStatus==='active'){
+          const shareSection=document.createElement('section');
+          shareSection.className='dashboard-section seller-share-section';
+          shareSection.innerHTML=`<div><h3>${text('shopShareTitle')}</h3><p class="faint">${text('shopShareIntro')}</p></div><button class="button-dark" data-action="share-shop">${text('shopShareTitle')} <span>↗</span></button>`;
+          insertAfter.insertAdjacentElement('afterend',shareSection);
+          insertAfter=shareSection;
+        }
         if(state.user.role==='seller'){
           const sellerSection=document.createElement('section');
           sellerSection.className='dashboard-section';
@@ -1378,7 +1423,7 @@
             ?currentLanguage==='ta'?'உங்கள் கடையில் வெளியிடப்பட்ட படங்கள் மற்றும் வீடியோக்கள். புதிய பட்டியலைச் சேர்க்க அல்லது இருப்பை நிர்வகிக்கவும்.':'Your published shop photos and videos. Add a listing or manage its inventory.'
             :currentLanguage==='ta'?'கடை அங்கீகரிக்கப்பட்ட பிறகு உங்கள் பொருட்களின் படங்களும் வீடியோக்களும் இங்கே தோன்றும்.':'Your product photos and videos will appear here after your shop is approved.';
           sellerSection.innerHTML=`<div class="dashboard-section-head"><h3>${currentLanguage==='ta'?'உங்கள் பொருள் பதிவேற்றங்கள்':'Your product uploads'}</h3>${state.user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Upload a product</button>':''}</div><p class="faint">${sellerContext}</p><div class="creator-post-grid seller-upload-grid">${products.map(sellerUploadMarkup).join('')||`<p class="faint">${currentLanguage==='ta'?'வெளியிடப்பட்ட பொருட்கள் இன்னும் இல்லை.':'No published product uploads yet.'}</p>`}</div>`;
-          profileHeader.insertAdjacentElement('afterend',sellerSection);
+          insertAfter.insertAdjacentElement('afterend',sellerSection);
           insertAfter=sellerSection;
         }
         if(COMMUNITY_FEATURES_ENABLED){
@@ -1422,8 +1467,19 @@
     applyLanguage();
   }
   function closeModal() {
-    if(state.user&&!state.user.profileSetupComplete&&$('#accountSetupForm'))return;
     $('#modalBackdrop').classList.add('hidden');
+    const form=$('#accountSetupForm');
+    if(state.user&&!state.user.profileSetupComplete&&form){
+      const values=Object.fromEntries(new FormData(form));
+      accountSetupDraft={userId:state.user.id,step:Number(form.dataset.step)||1,values:{
+        display_name:values.display_name,
+        username:values.username,
+        location:values.location,
+        bio:values.bio,
+        store_name:values.store_name,
+      }};
+      showOnboardingReminder();
+    }else if(state.user?.profileSetupComplete)accountSetupDraft=null;
   }
   function attachUsernameField(form, initialValue='') {
     if(!form)return;
@@ -1574,26 +1630,37 @@
     if(!result)return;
     await continueAfterAuthentication(result,'Signed in with Google.');
   }
+  function showOnboardingReminder() {
+    $('#onboardingReminder')?.classList.toggle('hidden',!state.user||state.user.profileSetupComplete);
+  }
   function accountSetupModal(user=state.user) {
     if(!user)return;
+    const draft=accountSetupDraft?.userId===user.id?accountSetupDraft:null;
+    const draftValues=draft?.values||{};
     const seller=user.role==='seller';
-    const name=user.name||user.display_name||'';
-    const username=user.username||'';
-    const location=user.profileDistrict||user.shopping_district_name||'';
-    const storeName=user.storeName||user.seller_memberships?.[0]?.seller_name||'';
+    const name=draftValues.display_name??user.name??user.display_name??'';
+    const username=draftValues.username??user.username??'';
+    const location=draftValues.location??user.profileDistrict??user.shopping_district_name??'';
+    const storeName=draftValues.store_name??user.storeName??user.seller_memberships?.[0]?.seller_name??'';
+    const bio=draftValues.bio??user.bio??'';
     const options=districts.map((district)=>`<option value="${escapeHtml(district)}" ${location===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
-    showModal(`<div class="modal-kicker">ACCOUNT SETUP</div><h2 id="modalTitle">${text('accountSetupTitle')}</h2><p>${text('accountSetupIntro')}</p><div class="onboarding-progress" id="accountSetupProgress">${text('accountSetupStepOne')}</div><form class="modal-form" id="accountSetupForm" data-step="1">
+    $('#onboardingReminder')?.classList.add('hidden');
+    showModal(`<div class="modal-kicker">${text('accountSetupStepOne')}</div><h2 id="modalTitle">${text('accountSetupTitle')}</h2><p>${text('accountSetupIntro')}</p><div class="onboarding-progress" id="accountSetupProgress" role="progressbar" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1" aria-label="${text('accountSetupStepOne')}"><span class="active"></span><span></span></div><form class="modal-form" id="accountSetupForm" data-step="1">
       <section class="onboarding-step" data-step-content="1"><div class="field"><label for="onboardingName">${text('accountSetupName')}</label><input id="onboardingName" name="display_name" autocomplete="name" value="${escapeHtml(name)}" minlength="2" maxlength="120" required></div></section>
-      <section class="onboarding-step hidden" data-step-content="2"><p class="onboarding-privacy-note">${text('accountSetupPrivacyNotice')}</p><div class="field"><label for="onboardingDistrict">${text('accountSetupDistrict')}</label><select id="onboardingDistrict" name="location" required><option value="">${text('accountSetupDistrict')}</option>${options}</select></div><div class="field"><label for="onboardingBio">${text('accountSetupBio')}</label><textarea id="onboardingBio" name="bio" maxlength="500">${escapeHtml(user.bio||'')}</textarea></div>${seller?`<div class="field"><label for="onboardingStoreName">${text('accountSetupStoreName')}</label><input id="onboardingStoreName" name="store_name" value="${escapeHtml(storeName)}" minlength="2" maxlength="160" required></div>`:''}<div class="field"><label for="onboardingPhoto">${text('accountSetupPhoto')}</label><input id="onboardingPhoto" name="file" type="file" accept="image/jpeg,image/png,image/webp"></div><p class="field-hint">JPEG, PNG, or WebP · up to 5 MB. This photo is private to your account.</p></section>
-      <div class="onboarding-actions"><button type="button" class="text-button hidden" data-action="account-setup-back">${text('accountSetupBack')}</button><button type="button" class="button-dark" data-action="account-setup-next">${text('accountSetupNext')} <span>↗</span></button><button type="submit" class="button-dark hidden" id="accountSetupFinish">${text('accountSetupFinish')} <span>↗</span></button></div><button type="button" class="text-button onboarding-signout" data-action="logout">${currentLanguage==='ta'?'வெளியேறு':'Sign out'}</button></form>`);
+      <section class="onboarding-step hidden" data-step-content="2"><p class="onboarding-privacy-note">${text('accountSetupPrivacyNotice')}</p><div class="field"><label for="onboardingDistrict">${text('accountSetupDistrict')}</label><select id="onboardingDistrict" name="location" required><option value="">${text('accountSetupDistrict')}</option>${options}</select></div><div class="field"><label for="onboardingBio">${text('accountSetupBio')}</label><textarea id="onboardingBio" name="bio" maxlength="500">${escapeHtml(bio)}</textarea></div>${seller?`<div class="field"><label for="onboardingStoreName">${text('accountSetupStoreName')}</label><input id="onboardingStoreName" name="store_name" value="${escapeHtml(storeName)}" minlength="2" maxlength="160" required></div>`:''}<div class="field"><label for="onboardingPhoto">${text('accountSetupPhoto')}</label><input id="onboardingPhoto" name="file" type="file" accept="image/jpeg,image/png,image/webp"></div><p class="field-hint">JPEG, PNG, or WebP · up to 5 MB. This photo is private to your account.</p></section>
+      <div class="onboarding-actions"><button type="button" class="text-button hidden" data-action="account-setup-back">${text('accountSetupBack')}</button><button type="button" class="button-dark" data-action="account-setup-next">${text('accountSetupNext')} <span>↗</span></button><button type="submit" class="button-dark hidden" id="accountSetupFinish">${text('accountSetupFinish')} <span>↗</span></button></div><button type="button" class="text-button onboarding-signout" data-action="close-modal">${text('accountSetupCancel')}</button></form>`);
     attachUsernameField($('#accountSetupForm'),username);
+    $('#onboardingName').closest('.field').after($('#accountUsername').closest('.username-field'));
+    if(draft)setAccountSetupStep(draft.step);
   }
   function setAccountSetupStep(step) {
     const form=$('#accountSetupForm');
     if(!form)return;
     form.dataset.step=String(step);
     $$('.onboarding-step',form).forEach((section)=>section.classList.toggle('hidden',section.dataset.stepContent!==String(step)));
-    $('#accountSetupProgress').textContent=text(step===1?'accountSetupStepOne':'accountSetupStepTwo');
+    $('#accountSetupProgress').setAttribute('aria-label',text(step===1?'accountSetupStepOne':'accountSetupStepTwo'));
+    $('#accountSetupProgress').setAttribute('aria-valuenow',String(step));
+    $('#accountSetupProgress').innerHTML=`<span class="${step===1?'active':''}"></span><span class="${step===2?'active':''}"></span>`;
     $('[data-action="account-setup-back"]',form).classList.toggle('hidden',step===1);
     $('[data-action="account-setup-next"]',form).classList.toggle('hidden',step===2);
     $('#accountSetupFinish').classList.toggle('hidden',step===1);
@@ -1662,15 +1729,79 @@
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
     return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,sellerSlug:item.seller.slug,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,deliveryRadiusKm:Number(item.seller.delivery_radius_km||0),deliveryOver30:item.seller.delivery_over_30===true,sellerContactEnabled:item.seller.contact_enabled===true,followerCount:Number(item.seller.follower_count||0),name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likeCount:Number(item.like_count||0),liked:false};
   }
-  async function openSellerProfile(slug) {
-    if(!slug)return;
+  async function openSellerProfile(slug,{pushHistory=true}={}) {
+    if(!slug||!API_BASE_URL)return;
+    closeModal();
+    if(pushHistory){
+      const routeUrl=new URL('/',window.location.origin);
+      routeUrl.hash=`shop/${encodeURIComponent(slug)}`;
+      window.history.pushState({},'',routeUrl);
+    }
+    state.publicShop=null;
+    renderPage('shop');
     const result=await apiRequest(`/sellers/${encodeURIComponent(slug)}`,{}, {silent:true});
-    if(!result?.seller){toast('This shop profile could not be loaded.');return;}
-    const seller=result.seller;
+    if(!result?.seller){
+      state.publicShop={unavailable:true};
+      renderPublicShop();
+      return;
+    }
+    state.publicShop={...result,sellerSlug:slug};
+    renderPublicShop();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function renderPublicShop() {
+    const target=$('#view-shop');
+    if(!target)return;
+    const data=state.publicShop;
+    if(!data){
+      target.innerHTML=`<div class="public-shop-loading"><span class="eyebrow">${text('profileRoleSeller')}</span><h1>${text('shopPageTitle')}</h1><p class="faint">Loading shop…</p></div>`;
+      return;
+    }
+    if(data.unavailable||!data.seller){
+      target.innerHTML=`<div class="empty-state public-shop-empty"><span>⌂</span><h1>${text('shopPageNotFound')}</h1><button class="button-dark" data-page="home">${text('shopGoDiscover')} <span>↗</span></button></div>`;
+      return;
+    }
+    const {seller}=data;
+    const products=(data.products||[]).map(adaptApiProduct);
     const delivery=seller.delivery_over_30?text('delivery30Plus'):seller.delivery_radius_km?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
-    const followed=state.following.includes(seller.id);
-    const map=result.map_url?`<a class="text-link" href="${escapeHtml(result.map_url)}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:'';
-    showModal(`<div class="modal-kicker">${escapeHtml(districtLabel(seller.district||'TAMIL NADU'))} · ${text('profileRoleSeller')}</div><h2 id="modalTitle">${escapeHtml(seller.display_name)}</h2><p>@${escapeHtml(seller.owner_username)} · ${Number(seller.follower_count)} ${text(Number(seller.follower_count)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(seller.innovate_score)}</p><p>${escapeHtml(seller.business_description||'')}</p><p class="faint">${escapeHtml(delivery)}</p><div class="profile-actions">${map}${seller.contact_enabled?`<button class="button-dark" data-action="message-maker" data-id="${escapeHtml(seller.id)}">${text('messageSeller')} ↗</button>`:''}<button class="follow-button ${followed?'following':''}" data-action="follow" data-id="${escapeHtml(seller.id)}" aria-pressed="${followed}">${followed?'Following':'Follow +'}</button></div><h3>${text('productsVideos')}</h3><div class="product-grid">${(result.products||[]).map(adaptApiProduct).map(productCard).join('')||`<p class="faint">${currentLanguage==='ta'?'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.':'No products have been published by this shop yet.'}</p>`}</div>`);
+    const map=data.map_url?`<a class="text-link" href="${escapeHtml(data.map_url)}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:'';
+    const message=seller.contact_enabled?`<button class="button-dark" data-action="message-maker" data-id="${escapeHtml(seller.id)}">${text('messageSeller')} <span>↗</span></button>`:'';
+    target.innerHTML=`<article class="public-shop-page">
+      <div class="public-shop-ad">
+        <div class="public-shop-brand"><span class="eyebrow">${text('shopPublicLabel')}</span><span class="shop-district">${escapeHtml(districtLabel(seller.district||'TAMIL NADU'))} · ${text('profileRoleSeller')}</span></div>
+        <div class="public-shop-intro">${profileAvatar({name:seller.display_name},'S',seller.avatar_url)}<div><h1>${escapeHtml(seller.display_name)}</h1><p class="shop-owner">${escapeHtml(seller.owner_name||'')} ${seller.owner_username?`· @${escapeHtml(seller.owner_username)}`:''}</p></div></div>
+        <p class="public-shop-description">${escapeHtml(seller.business_description||seller.bio||text('shopPageTitle'))}</p>
+        <div class="public-shop-stats"><span>${Number(seller.follower_count||0)} ${text(Number(seller.follower_count||0)===1?'follower':'followers')}</span><span>${text('innovatorScore')} ${Number(seller.innovate_score||0)}</span><span>${escapeHtml(delivery)}</span></div>
+        <div class="profile-actions"><button class="button-dark" data-action="shop-products">${text('shopBrowse')} <span>↓</span></button>${message}${map}</div>
+        <p class="public-shop-note">${text('shopDeliveryNote')}</p>
+      </div>
+      <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>${text('productsVideos')}</h2></div><button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div>
+        <div class="product-grid">${products.map(productCard).join('')||`<p class="faint">${currentLanguage==='ta'?'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.':'This shop is getting ready to publish its first products.'}</p>`}</div>
+      </section>
+    </article>`;
+  }
+  function sellerShopUrl(slug) {
+    const url=new URL('/',window.location.origin);
+    url.hash=`shop/${encodeURIComponent(slug)}`;
+    return url.toString();
+  }
+  async function openShopShare(slug) {
+    if(!slug)return;
+    const link=sellerShopUrl(slug);
+    const publicSeller=state.publicShop?.seller?.slug===slug?state.publicShop.seller:null;
+    const shopName=publicSeller?.display_name||state.user?.storeName||'';
+    const shopDistrict=districtLabel(publicSeller?.district||state.user?.profileDistrict||state.user?.location||'Tamil Nadu');
+    showModal(`<div class="shop-share-layout"><div class="modal-kicker">${text('shopShareTitle')}</div><h2 id="modalTitle">${text('shopShareTitle')}</h2><p>${text('shopShareIntro')}</p><div class="shop-ad-poster" id="shopAdPoster"><span class="eyebrow">${text('shopPublicLabel')}</span><h3>${escapeHtml(shopName)}</h3><p>${escapeHtml(shopDistrict)}</p><img id="shopShareQr" alt="${text('shopQrAlt')}" width="224" height="224"><small>${escapeHtml(link)}</small><b>MakeLifeEasy Product Store · Tamil Nadu</b></div><label class="field shop-share-link"><span class="field-hint">${text('shopShareTitle')}</span><input id="shopShareUrl" readonly value="${escapeHtml(link)}"></label><div class="shop-share-actions"><button class="button-dark" data-action="copy-shop-link">${text('shopCopyLink')}</button><a class="text-link" id="downloadShopQr" download="${escapeHtml(slug)}-shop-qr.png">${text('shopQrDownload')}</a><button class="text-link" data-action="print-shop-flyer">${text('shopPrintFlyer')}</button></div></div>`);
+    try {
+      const image=await QRCode.toDataURL(link,{errorCorrectionLevel:'Q',margin:2,width:448,color:{dark:'#182118',light:'#ffffff'}});
+      const qr=$('#shopShareQr');
+      if(qr&&$('#shopShareUrl')?.value===link)qr.src=image;
+      const download=$('#downloadShopQr');
+      if(download&&$('#shopShareUrl')?.value===link)download.href=image;
+    } catch(error) {
+      console.error('Could not generate shop QR code.',error);
+      toast(text('shopQrUnavailable'));
+    }
   }
   async function openCommunityProfile(userId) {
     if(!userId)return;
@@ -1685,6 +1816,8 @@
   async function processAccountLink() {
     if(!API_BASE_URL)return;
     const url=new URL(window.location.href);const linkParams=new URLSearchParams(url.hash.slice(1));const verifyToken=linkParams.get('verify_token');const resetToken=linkParams.get('reset_token');
+    const shopRoute=url.hash.match(/^#shop\/([a-z0-9-]{1,100})$/i);
+    if(shopRoute){await openSellerProfile(decodeURIComponent(shopRoute[1]),{pushHistory:false});return;}
     if(verifyToken){url.hash='';window.history.replaceState({},'',url);const result=await apiRequest('/auth/verify-email',{method:'POST',body:JSON.stringify({token:verifyToken})});if(result?.email_verified){if(state.user)state.user.emailVerified=true;persist();renderPage('profile');toast('Your email is verified.');}return;}
     if(resetToken){url.hash='';window.history.replaceState({},'',url);passwordResetModal(resetToken);}
   }
@@ -1746,12 +1879,15 @@
   }
   async function continueAfterAuthentication(result,message) {
     csrfToken=result.csrf_token;
-    state.user=adaptApiUser(result.user);
+    const authenticatedUser=adaptApiUser(result.user);
+    if(accountSetupDraft?.userId!==authenticatedUser.id)accountSetupDraft=null;
+    state.user=authenticatedUser;
     await loadPreferences();
     await loadSellerApplication();
     pendingPlanId=null;
     persist();syncUser();
     if(!state.user.profileSetupComplete){accountSetupModal(state.user);return;}
+    showOnboardingReminder();
     closeModal();renderPage('profile');toast(message);
   }
   async function submitAuth(form) {
@@ -1772,7 +1908,7 @@
   }
   async function logout() {
     if(API_BASE_URL){const result=await apiRequest('/auth/logout',{method:'POST',body:'{}'});if(result===null)return;}
-    csrfToken=null;state.user=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();closeModal();renderPage('profile');toast('You’re signed out.');
+    csrfToken=null;state.user=null;accountSetupDraft=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();$('#onboardingReminder')?.classList.add('hidden');closeModal();renderPage('profile');toast('You’re signed out.');
   }
   function syncLocation() {
     const label=`${districtLabel(state.district)}, ${currentLanguage==='ta'?'தமிழ்நாடு':'Tamil Nadu'}`;
@@ -1917,6 +2053,24 @@
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='seller-profile'){event.preventDefault();openSellerProfile(id);return;}
+    if(action==='resume-onboarding'){accountSetupModal();return;}
+    if(action==='share-shop'){openShopShare(state.user?.sellerSlug);return;}
+    if(action==='share-public-shop'){openShopShare(id);return;}
+    if(action==='copy-shop-link'){
+      const input=$('#shopShareUrl');
+      if(!input)return;
+      try {
+        await navigator.clipboard.writeText(input.value);
+        toast(text('shopCopied'));
+      } catch(error) {
+        input.select();
+        console.error('Clipboard access was unavailable for the shop link.',error);
+        toast(currentLanguage==='ta'?'இணைப்பைத் தேர்ந்தெடுத்து நகலெடுக்கவும்.':'Select and copy the shop link.');
+      }
+      return;
+    }
+    if(action==='print-shop-flyer'){window.print();return;}
+    if(action==='shop-products'){$('#publicShopListings')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
     if(action==='community-profile'){openCommunityProfile(id);return;}
     if(action==='view-orders'){openOrders(button.dataset.mode==='seller');return;}
     if(action==='migrate-phone-data'){
@@ -2151,6 +2305,7 @@
         state.user.avatarUrl=`${API_BASE_URL}/users/me/avatar`;
       }
       await loadSellerApplication();
+      accountSetupDraft=null;
       persist();syncUser();closeModal();renderPage('profile');
       toast(state.user.role==='seller'&&state.user.sellerStatus==='pending'
         ?'Profile ready. Complete your seller application below.'
@@ -2280,6 +2435,11 @@
   $('#exploreButton').addEventListener('click',()=>renderPage('explore'));
   $('#viewAll').addEventListener('click',()=>{state.selectedCategory='All';state.search='';$('#searchInput').value='';renderHomeGrid();$('#productGrid').scrollIntoView({behavior:'smooth'});});
   $('#allMakers').addEventListener('click',()=>renderPage('following'));
+  window.addEventListener('popstate',()=>{
+    const route=window.location.hash.match(/^#shop\/([a-z0-9-]{1,100})$/i);
+    if(route){openSellerProfile(decodeURIComponent(route[1]),{pushHistory:false});return;}
+    if(!$('#view-shop').classList.contains('hidden')){state.publicShop=null;renderPage('home');}
+  });
   document.addEventListener('keydown',(event)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#searchInput').focus();}if(event.key==='Escape')closeModal();});
   applyTheme(currentTheme);
   initializeMotion();

@@ -43,6 +43,8 @@ function mockEnv({
   communityFeaturesEnabled = false,
   calls = [],
   usernamesInUse = [],
+  publicSellerRow = null,
+  publicSellerProducts = [productRow],
 } = {}) {
   const db = {
     prepare(sql) {
@@ -56,6 +58,7 @@ function mockEnv({
         },
         async first() {
           if (sql.includes('RETURNING request_count')) return { request_count: 1 };
+          if (sql.includes('FROM sellers s') && sql.includes('JOIN seller_members sm')) return publicSellerRow;
           if (sql.includes('SELECT COUNT(*) AS account_count FROM users WHERE account_type = ?')) {
             return { account_count: accountCountsByType[values[0]] || 0 };
           }
@@ -77,7 +80,7 @@ function mockEnv({
         },
         async all() {
           if (sql.includes('FROM sellers s')) return { results: [] };
-          return sql.includes('FROM products') ? { results: [productRow] } : { results: [] };
+          return sql.includes('FROM products') ? { results: publicSellerProducts } : { results: [] };
         },
         async run() {
           const changes = sql.includes('INSERT INTO users') ? signupInsertChanges
@@ -1663,6 +1666,7 @@ test('private order and admin routes reject anonymous requests', async () => {
       request: new Request(`https://store.example${path}`, { method, headers }),
       env: mockEnv(),
     });
+
     assert.equal(response.status, path.includes('/admin/') ? 403 : 401, path);
   }
 });
@@ -1710,4 +1714,50 @@ test('admin seller review is unavailable to authenticated shoppers', async () =>
     env: superadmin.env,
   });
   assert.equal(superadminResponse.status, 200);
+});
+
+test('public seller pages expose only active shop details and approved products', async () => {
+  const sellerRow = {
+    id: 'seller-id',
+    slug: 'local-maker',
+    display_name: 'Local Maker',
+    bio: 'Made locally',
+    avatar_media_id: null,
+    delivery_radius_km: 12,
+    delivery_over_30: 0,
+    district: 'Chennai',
+    business_description: 'Small-batch goods',
+    owner_name: 'Maker Name',
+    owner_username: 'maker.name',
+    innovate_score: 25,
+    contact_enabled: 0,
+    follower_count: 4,
+  };
+  const calls = [];
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/sellers/local-maker'),
+    env: mockEnv({ calls, publicSellerRow: sellerRow }),
+  });
+
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.seller.slug, 'local-maker');
+  assert.equal(result.seller.bio, 'Made locally');
+  assert.equal(result.seller.owner_name, 'Maker Name');
+  assert.equal(result.seller.delivery_radius_km, 12);
+  assert.equal(result.products[0].name, 'Filter coffee');
+  assert.equal(Object.hasOwn(result.seller, 'owner_user_id'), false);
+  assert.equal(Object.hasOwn(result.seller, 'contact_phone'), false);
+  assert.equal(Object.hasOwn(result.seller, 'email'), false);
+  assert.match(calls[0], /s\.status = 'active'/);
+  assert.match(calls[1], /p\.status = 'active'/);
+});
+
+test('public seller pages do not resolve inactive or missing shops', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/sellers/inactive-shop'),
+    env: mockEnv(),
+  });
+
+  assert.equal(response.status, 404);
 });

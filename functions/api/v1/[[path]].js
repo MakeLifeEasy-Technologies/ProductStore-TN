@@ -960,9 +960,9 @@ async function sellerApplication(db, env, userId) {
 }
 
 async function publicSellerProfile(db, slug) {
-  const seller = await db.prepare(`SELECT s.id, s.slug, s.display_name, s.avatar_media_id,
+  const seller = await db.prepare(`SELECT s.id, s.slug, s.display_name, s.bio, s.avatar_media_id,
       s.delivery_radius_km, s.delivery_over_30, d.name_en AS district,
-      sa.business_description, owner.id AS owner_user_id, owner.username AS owner_username,
+      sa.business_description, owner.display_name AS owner_name, owner.username AS owner_username,
       owner.innovate_score,
       s.contact_enabled AS contact_enabled,
       (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count
