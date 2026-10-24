@@ -40,6 +40,8 @@ const contentHash = (content) => createHash('sha256').update(content).digest('he
 const brandLogoPath = '/branding/product-store-animated-logo.svg';
 const brandLogoUrl = `${brandLogoPath}?v=${contentHash(readFileSync(join(root, 'branding/product-store-animated-logo.svg')))}`;
 const indexHtml = readFileSync(join(root, 'index.html'), 'utf8')
+  .replace('href="/styles.css"', `href="/styles.css?v=${contentHash(readFileSync(join(output, 'styles.css')))}"`)
+  .replace('href="/media.css"', `href="/media.css?v=${contentHash(readFileSync(join(output, 'media.css')))}"`)
   .replace('src="/runtime-config.js"', `src="/runtime-config.js?v=${contentHash(runtimeConfig)}"`)
   .replaceAll(brandLogoPath, brandLogoUrl)
   .replace('src="/app.js"', `src="/app.js?v=${contentHash(readFileSync(join(output, 'app.js')))}"`);
