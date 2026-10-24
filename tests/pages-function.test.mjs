@@ -118,7 +118,6 @@ function authenticatedEnv({
   sellerStatus = 'active',
   memberRole = 'owner',
   superadmin = false,
-  chatKeyReady = false,
   sellerContactEnabled = true,
   followsSeller = false,
   productCount = 0,
@@ -129,6 +128,7 @@ function authenticatedEnv({
   adminGrantChanges = 1,
   legacyPhoneUsers = [],
   legacySellerContacts = [],
+  chatMessages = [],
 } = {}) {
   const userId = '00000000-0000-4000-8000-000000000001';
   const sellerId = 'seller-id';
@@ -155,7 +155,6 @@ function authenticatedEnv({
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_video_assets')) return { asset_count: communityVideoMediaCount };
           if (sql.includes('SELECT id FROM community_video_assets WHERE id =')) return { id: call.values[0] };
           if (sql.includes('SELECT id FROM categories WHERE code =')) return { id: 'category-id' };
-          if (sql.includes('SELECT 1 FROM user_chat_keys')) return chatKeyReady ? { value: 1 } : null;
           if (sql.includes('SELECT public_key_jwk FROM user_chat_keys')) return { public_key_jwk: '{"kty":"EC","crv":"P-256","x":"x","y":"y"}' };
           if (sql.includes('FROM sellers s JOIN seller_members sm')) return { id: sellerId, display_name: 'Test Shop', owner_id: 'seller-owner-id', contact_enabled: sellerContactEnabled ? 1 : 0 };
           if (sql.includes('FROM conversations c JOIN sellers s')) return { id: 'conversation-id', buyer_id: userId, seller_id: sellerId, contact_enabled: sellerContactEnabled ? 1 : 0, is_buyer: accountType === 'buyer' ? 1 : 0 };
@@ -193,6 +192,7 @@ function authenticatedEnv({
           }));
         },
         async all() {
+          if (sql.includes('FROM chat_messages m')) return { results: chatMessages };
           if (sql.includes('SELECT id, phone_number FROM users')) return { results: legacyPhoneUsers };
           if (sql.includes('SELECT id, contact_phone FROM seller_applications')) return { results: legacySellerContacts };
           if (sql.includes('FROM user_roles')) return { results: superadmin && call.values[0] === userId ? [{ role_code: 'superadmin' }] : [] };
@@ -635,30 +635,8 @@ test('active seller delivery settings accept 30+ only at the 30 km slider maximu
   assert.equal(auth.calls.some((call) => call.sql.includes('UPDATE sellers SET delivery_radius_km')), false);
 });
 
-test('active sellers must have an encrypted chat key before enabling shopper messages', async () => {
-  const auth = authenticatedEnv({ chatKeyReady: false });
-  const session = await sessionCookie('seller-contact-without-key');
-  const response = await onRequest({
-    request: new Request('https://store.example/api/v1/seller/contact', {
-      method: 'PATCH',
-      headers: {
-        Origin: 'https://store.example',
-        Cookie: session.cookie,
-        'X-CSRF-Token': auth.csrfToken,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ contact_enabled: true }),
-    }),
-    env: auth.env,
-  });
-
-  assert.equal(response.status, 409);
-  assert.match((await response.json()).error.message, /set up your encrypted chat key/i);
-  assert.equal(auth.calls.some((call) => call.sql.includes('UPDATE sellers SET contact_enabled')), false);
-});
-
-test('active sellers can enable shopper messages after setting up an encrypted chat key', async () => {
-  const auth = authenticatedEnv({ chatKeyReady: true });
+test('active sellers can enable shopper messages without setting up a chat key', async () => {
+  const auth = authenticatedEnv();
   const session = await sessionCookie('seller-contact-enabled');
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/seller/contact', {
@@ -677,6 +655,7 @@ test('active sellers can enable shopper messages after setting up an encrypted c
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { contact_enabled: true });
   assert.equal(auth.calls.some((call) => call.sql.includes('UPDATE sellers SET contact_enabled')), true);
+  assert.equal(auth.calls.some((call) => call.sql.includes('user_chat_keys')), false);
 });
 
 test('community endpoints remain unavailable until the pilot feature flag is enabled', async () => {
@@ -786,7 +765,7 @@ test('buyers can read and send messages in an existing seller chat without follo
   });
   assert.equal(getResponse.status, 200);
 
-  const postAuth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true, followsSeller: false });
+  const postAuth = authenticatedEnv({ accountType: 'buyer', followsSeller: false });
   const postSession = await sessionCookie('unfollowed-chat-send');
   const postResponse = await onRequest({
     request: new Request('https://store.example/api/v1/conversations/00000000-0000-4000-8000-000000000002/messages', {
@@ -797,15 +776,68 @@ test('buyers can read and send messages in an existing seller chat without follo
         'X-CSRF-Token': postAuth.csrfToken,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ ciphertext: 'Y'.repeat(24), nonce: 'N'.repeat(16), salt: 'S'.repeat(22) }),
+      body: JSON.stringify({ message_text: 'Is this available for delivery in Chennai?' }),
     }),
     env: postAuth.env,
   });
   assert.equal(postResponse.status, 201);
+  const insert = postAuth.calls.find((call) => call.sql.includes('INSERT INTO chat_messages'));
+  assert.match(insert.sql, /message_text/);
+  assert.doesNotMatch(insert.sql, /ciphertext/);
+  assert.equal(insert.values[3], 'Is this available for delivery in Chennai?');
+});
+
+test('chat history returns readable text without exposing legacy ciphertext or key data', async () => {
+  const auth = authenticatedEnv({
+    accountType: 'buyer',
+    chatMessages: [
+      { id: 'plain-message', sender_id: 'buyer-id', message_text: 'Hello', created_at: '2026-10-24T00:00:00Z', legacy_encrypted: 0 },
+      { id: 'legacy-message', sender_id: 'seller-id', message_text: null, created_at: '2026-10-23T00:00:00Z', legacy_encrypted: 1 },
+    ],
+  });
+  const session = await sessionCookie('chat-history-data');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/conversations/00000000-0000-4000-8000-000000000002/messages', {
+      headers: { Cookie: session.cookie },
+    }),
+    env: auth.env,
+  });
+
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.items[0].message_text, 'Hello');
+  assert.equal(result.items[1].legacy_encrypted, 1);
+  assert.equal(JSON.stringify(result).includes('ciphertext'), false);
+  assert.equal(auth.calls.some((call) => call.sql.includes('user_chat_keys')), false);
+});
+
+test('server-stored chat rejects empty, oversized, and legacy encrypted message payloads', async () => {
+  const session = await sessionCookie('invalid-server-chat-message');
+  for (const body of [
+    { message_text: '   ' },
+    { message_text: 'x'.repeat(2001) },
+    { ciphertext: 'Y'.repeat(24), nonce: 'N'.repeat(16), salt: 'S'.repeat(22) },
+  ]) {
+    const auth = authenticatedEnv({ accountType: 'buyer' });
+    const response = await onRequest({
+      request: new Request('https://store.example/api/v1/conversations/00000000-0000-4000-8000-000000000002/messages', {
+        method: 'POST',
+        headers: {
+          Origin: 'https://store.example',
+          Cookie: session.cookie,
+          'X-CSRF-Token': auth.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      }),
+      env: auth.env,
+    });
+    assert.equal(response.status, 422);
+  }
 });
 
 test('buyers can start a seller chat without following the approved seller', async () => {
-  const auth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true });
+  const auth = authenticatedEnv({ accountType: 'buyer' });
   const { cookie } = await sessionCookie('follow-gated-chat');
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/conversations', {
@@ -821,10 +853,13 @@ test('buyers can start a seller chat without following the approved seller', asy
     env: auth.env,
   });
   assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal('peer_public_key_jwk' in result, false);
+  assert.equal(auth.calls.some((call) => call.sql.includes('user_chat_keys')), false);
 });
 
 test('buyers cannot start a seller chat when shopper messages are disabled', async () => {
-  const auth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true, sellerContactEnabled: false });
+  const auth = authenticatedEnv({ accountType: 'buyer', sellerContactEnabled: false });
   const { cookie } = await sessionCookie('disabled-shopper-chat');
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/conversations', {
@@ -855,7 +890,7 @@ test('sellers cannot send messages in an existing chat after disabling shopper m
         'X-CSRF-Token': auth.csrfToken,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ ciphertext: 'Y'.repeat(24), nonce: 'N'.repeat(16), salt: 'S'.repeat(22) }),
+      body: JSON.stringify({ message_text: 'Please contact me about this order.' }),
     }),
     env: auth.env,
   });
@@ -865,7 +900,7 @@ test('sellers cannot send messages in an existing chat after disabling shopper m
 });
 
 test('buyers who follow an approved seller can start a conversation', async () => {
-  const auth = authenticatedEnv({ accountType: 'buyer', chatKeyReady: true, followsSeller: true });
+  const auth = authenticatedEnv({ accountType: 'buyer', followsSeller: true });
   const { cookie } = await sessionCookie('followed-seller-chat');
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/conversations', {
@@ -881,7 +916,10 @@ test('buyers who follow an approved seller can start a conversation', async () =
     env: auth.env,
   });
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).id, 'conversation-id');
+  const result = await response.json();
+  assert.equal(result.id, 'conversation-id');
+  assert.equal('peer_public_key_jwk' in result, false);
+  assert.equal(auth.calls.some((call) => call.sql.includes('user_chat_keys')), false);
 });
 
 test('approved sellers can upload supported product photos to R2', async () => {

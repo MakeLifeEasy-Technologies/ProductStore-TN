@@ -45,6 +45,19 @@ def main() -> None:
                     "INSERT INTO users (id, email, display_name, google_subject, account_type) VALUES (?, ?, ?, ?, ?)",
                     ("00000000-0000-4000-8000-000000000001", "legacy@example.com", "Legacy Member", "legacy-subject", "buyer"),
                 )
+            if migration.name == "0022_server_stored_chat.sql":
+                db.execute(
+                    "INSERT INTO sellers (id, slug, display_name) VALUES (?, ?, ?)",
+                    ("legacy-chat-seller", "legacy-chat-seller", "Legacy Chat Seller"),
+                )
+                db.execute(
+                    "INSERT INTO conversations (id, buyer_id, seller_id) VALUES (?, ?, ?)",
+                    ("legacy-chat-conversation", "00000000-0000-4000-8000-000000000001", "legacy-chat-seller"),
+                )
+                db.execute(
+                    "INSERT INTO chat_messages (id, conversation_id, sender_id, ciphertext, nonce, salt) VALUES (?, ?, ?, ?, ?, ?)",
+                    ("legacy-encrypted-message", "legacy-chat-conversation", "00000000-0000-4000-8000-000000000001", "Y" * 24, "N" * 16, "S" * 22),
+                )
             db.executescript(migration.read_text(encoding="utf-8"))
             print(f"PASS {migration.name}")
 
@@ -63,6 +76,34 @@ def main() -> None:
             raise SystemExit("Missing community video attachment column")
         print(f"PASS expected tables present ({len(EXPECTED_TABLES)})")
         print("PASS email OTP purpose column present")
+        chat_message_columns = {row[1] for row in db.execute("PRAGMA table_info('chat_messages')")}
+        if "message_text" not in chat_message_columns:
+            raise SystemExit("Missing server-stored chat message column")
+        legacy_message = db.execute(
+            "SELECT ciphertext, message_text FROM chat_messages WHERE id = ?",
+            ("legacy-encrypted-message",),
+        ).fetchone()
+        if legacy_message != ("Y" * 24, None):
+            raise SystemExit("Legacy encrypted chat messages were not preserved")
+        db.execute(
+            "INSERT INTO chat_messages (id, conversation_id, sender_id, message_text) VALUES (?, ?, ?, ?)",
+            ("server-chat-message", "legacy-chat-conversation", "00000000-0000-4000-8000-000000000001", "Hello from the new chat"),
+        )
+        if db.execute(
+            "SELECT message_text FROM chat_messages WHERE id = ?",
+            ("server-chat-message",),
+        ).fetchone()[0] != "Hello from the new chat":
+            raise SystemExit("Could not store a server-readable chat message")
+        try:
+            db.execute(
+                "INSERT INTO chat_messages (id, conversation_id, sender_id, message_text, ciphertext, nonce, salt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("mixed-chat-message", "legacy-chat-conversation", "00000000-0000-4000-8000-000000000001", "Hello", "Y" * 24, "N" * 16, "S" * 22),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            raise SystemExit("Chat schema accepted mixed plaintext and encrypted message fields")
+        print("PASS server-stored messages and preserved legacy encrypted messages")
         user_columns = {row[1] for row in db.execute("PRAGMA table_info('users')")}
         if not {"phone_number", "phone_number_hash", "phone_verified_at"}.issubset(user_columns):
             raise SystemExit("Missing verified phone account columns")

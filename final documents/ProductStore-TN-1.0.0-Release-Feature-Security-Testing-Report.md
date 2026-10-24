@@ -3,7 +3,7 @@
 **Product:** MakeLifeEasy Product Store for Tamil Nadu
 **Release:** 1.0.0
 **Report date:** 24 October 2026
-**Production database migration:** `0021_community_video_posts.sql`
+**Production database migrations:** `0021_community_video_posts.sql`, `0022_server_stored_chat.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `849d0dc`
@@ -23,6 +23,13 @@ ProductStore TN brings local sellers and shoppers together through product disco
 - The API accepts only the `cash_on_delivery` payment method; other payment-method values are rejected. Checkout also requires a signed-in buyer, a valid delivery address, and seller delivery-area confirmation.
 
 ## Features and behavior
+
+### Shopper and seller messaging
+
+- Shoppers can start a conversation with an approved seller when the seller enables contact. No chat key or recovery phrase is required.
+- New messages are stored as readable text by the marketplace service; they are **not end-to-end encrypted**. Authorized service personnel may be able to access message contents. The UI and privacy notice warn users not to share passwords, payment details, or sensitive personal information.
+- Conversation access remains restricted to the participating shopper and seller, and sending remains subject to the seller's contact setting and the existing session/CSRF protections.
+- Messages created under the previous encrypted-chat format are retained in the database but cannot be displayed in this version's chat interface. Existing encrypted key-backup records have not been deleted.
 
 ### Innovate public posts
 
@@ -88,14 +95,14 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 
 | Check | Result |
 |---|---|
-| Full automated test suite | **68 passed, 0 failed** |
+| Full automated test suite | **69 passed, 0 failed** |
 | Pages build | **Passed** (`npm run build:pages`) |
-| D1 migration chain | **Passed** (`python3 scripts/verify_d1_migrations.py`), including migration 0021 and the 40 MB video bound |
+| D1 migration chain | **Passed** (`python3 scripts/verify_d1_migrations.py`), including migration 0022's server-stored message constraint and preservation of legacy encrypted messages |
 | Community/discovery SQL | **7 statements compiled and executed** against the migrated SQLite schema across feed, seller discovery, leaderboards, and public profiles |
 | JavaScript syntax | **Passed** for `app.js` and the Pages API module |
 | Diff whitespace check | **Passed** |
 | Browser smoke check | The local Pages build rendered the storefront home page. The local preview was not connected to production data, so the authenticated profile galleries and live Innovate feeds were not browser-validated against production records. |
-| Production D1 migration | **Applied**: `0021_community_video_posts.sql` |
+| Production D1 migration | **Applied**: `0022_server_stored_chat.sql`; existing encrypted message rows and key-backup records were retained |
 | Production Pages rollout | **Released** to the `production` branch and served at the deployment URL above. |
 | Production HTTP smoke check | Home, readiness, anonymous community feed, and featured-seller endpoint returned **HTTP 200**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |

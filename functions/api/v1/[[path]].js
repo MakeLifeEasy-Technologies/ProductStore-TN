@@ -902,7 +902,7 @@ async function publicSellerProfile(db, slug) {
       s.delivery_radius_km, s.delivery_over_30, d.name_en AS district,
       sa.business_description, owner.id AS owner_user_id, owner.username AS owner_username,
       owner.innovate_score,
-      (s.contact_enabled = 1 AND EXISTS (SELECT 1 FROM user_chat_keys ck WHERE ck.user_id = owner.id)) AS contact_enabled,
+      s.contact_enabled AS contact_enabled,
       (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count
     FROM sellers s
     LEFT JOIN districts d ON d.id = s.home_district_id
@@ -1085,10 +1085,6 @@ async function updateSellerContact(request, db, auth) {
   if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
   const body = await readJson(request);
   if (typeof body.contact_enabled !== 'boolean') throw new HttpError(422, 'Choose whether shoppers may contact your shop.');
-  if (body.contact_enabled) {
-    const chatKey = await db.prepare('SELECT 1 FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
-    if (!chatKey) throw new HttpError(409, 'Set up your encrypted chat key before enabling shopper messages.');
-  }
   await db.prepare('UPDATE sellers SET contact_enabled = ? WHERE id = ?')
     .bind(body.contact_enabled ? 1 : 0, seller.id).run();
   return json({ contact_enabled: body.contact_enabled });
@@ -1302,10 +1298,7 @@ const PRODUCT_SELECT = `
   SELECT p.id, p.seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
          s.status AS seller_status, s.avatar_media_id AS seller_avatar_media_id,
          s.delivery_radius_km, s.delivery_over_30,
-         EXISTS (SELECT 1 FROM seller_members contact_member
-           JOIN user_chat_keys contact_key ON contact_key.user_id = contact_member.user_id
-           WHERE contact_member.seller_id = s.id AND contact_member.role = 'owner'
-             AND contact_member.status = 'active' AND s.contact_enabled = 1) AS seller_contact_enabled,
+         s.contact_enabled AS seller_contact_enabled,
          (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS seller_follower_count,
          d.name_en AS seller_district,
          p.name, p.description, p.status, p.media_url,
@@ -1932,8 +1925,6 @@ async function saveChatKey(request, db, auth) {
 }
 
 async function createConversation(request, db, auth) {
-  const ownKey = await db.prepare('SELECT 1 FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
-  if (!ownKey) throw new HttpError(409, 'Set up your encrypted chat key before starting a conversation.');
   const body = await readJson(request);
   if (typeof body.seller_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.seller_id)) {
     throw new HttpError(422, 'A valid seller is required.');
@@ -1944,30 +1935,26 @@ async function createConversation(request, db, auth) {
   if (!seller) throw new HttpError(404, 'Approved seller was not found.');
   if (seller.owner_id === auth.user.id) throw new HttpError(422, 'You cannot start a chat with your own shop.');
   if (!seller.contact_enabled) throw new HttpError(403, 'This seller has not enabled shopper messages.');
-  const peerKey = await db.prepare('SELECT public_key_jwk FROM user_chat_keys WHERE user_id = ?').bind(seller.owner_id).first();
-  if (!peerKey) throw new HttpError(409, 'This seller has not set up an encrypted chat key yet.');
   const id = uuid();
   await db.prepare('INSERT OR IGNORE INTO conversations (id, buyer_id, seller_id) VALUES (?, ?, ?)')
     .bind(id, auth.user.id, seller.id).run();
   const conversation = await db.prepare('SELECT id FROM conversations WHERE buyer_id = ? AND seller_id = ?')
     .bind(auth.user.id, seller.id).first();
-  return json({ id: conversation.id, seller_id: seller.id, peer_user_id: seller.owner_id, peer_name: seller.display_name, peer_public_key_jwk: peerKey.public_key_jwk });
+  return json({ id: conversation.id, seller_id: seller.id, peer_user_id: seller.owner_id, peer_name: seller.display_name });
 }
 
 async function listConversations(db, auth) {
   const result = await db.prepare(`SELECT c.id, c.seller_id, c.buyer_id, c.updated_at,
       CASE WHEN c.buyer_id = ? THEN owner.id ELSE buyer.id END AS peer_user_id,
-      CASE WHEN c.buyer_id = ? THEN owner.display_name ELSE buyer.display_name END AS peer_name,
-      peer_key.public_key_jwk AS peer_public_key_jwk
+      CASE WHEN c.buyer_id = ? THEN owner.display_name ELSE buyer.display_name END AS peer_name
     FROM conversations c
     JOIN sellers s ON s.id = c.seller_id AND s.status = 'active'
     JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
     JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
     JOIN users buyer ON buyer.id = c.buyer_id AND buyer.status = 'active'
-    LEFT JOIN user_chat_keys peer_key ON peer_key.user_id = CASE WHEN c.buyer_id = ? THEN owner.id ELSE buyer.id END
     WHERE c.buyer_id = ? OR sm.user_id = ?
     ORDER BY c.updated_at DESC LIMIT 100`)
-    .bind(auth.user.id, auth.user.id, auth.user.id, auth.user.id, auth.user.id).all();
+    .bind(auth.user.id, auth.user.id, auth.user.id, auth.user.id).all();
   return json({ items: result.results });
 }
 
@@ -1985,9 +1972,9 @@ async function chatConversationForUser(db, conversationId, userId) {
 async function getConversationMessages(db, auth, conversationId) {
   const conversation = await chatConversationForUser(db, conversationId, auth.user.id);
   if (!conversation) throw new HttpError(404, 'Conversation was not found.');
-  const result = await db.prepare(`SELECT m.id, m.sender_id, m.ciphertext, m.nonce, m.salt, m.created_at,
-      k.public_key_jwk AS sender_public_key_jwk
-    FROM chat_messages m LEFT JOIN user_chat_keys k ON k.user_id = m.sender_id
+  const result = await db.prepare(`SELECT m.id, m.sender_id, m.message_text, m.created_at,
+      CASE WHEN m.message_text IS NULL THEN 1 ELSE 0 END AS legacy_encrypted
+    FROM chat_messages m
     WHERE m.conversation_id = ? ORDER BY m.created_at, m.id LIMIT 200`)
     .bind(conversationId).all();
   return json({ items: result.results });
@@ -1998,15 +1985,13 @@ async function sendConversationMessage(request, db, auth, conversationId) {
   if (!conversation) throw new HttpError(404, 'Conversation was not found.');
   if (!conversation.contact_enabled) throw new HttpError(403, 'This seller has disabled shopper messages.');
   const body = await readJson(request);
-  if (!validBase64Url(body.ciphertext, 24, 16384) || !validBase64Url(body.nonce, 16, 16) || !validBase64Url(body.salt, 22, 22)) {
-    throw new HttpError(422, 'Only a valid encrypted message can be sent.');
+  if (typeof body.message_text !== 'string' || !body.message_text.trim() || body.message_text.length > 2000) {
+    throw new HttpError(422, 'Message must contain 1 to 2000 characters.');
   }
-  const key = await db.prepare('SELECT 1 FROM user_chat_keys WHERE user_id = ?').bind(auth.user.id).first();
-  if (!key) throw new HttpError(409, 'Set up your encrypted chat key before sending a message.');
   const id = uuid();
   await db.batch([
-    db.prepare('INSERT INTO chat_messages (id, conversation_id, sender_id, ciphertext, nonce, salt) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(id, conversationId, auth.user.id, body.ciphertext, body.nonce, body.salt),
+    db.prepare('INSERT INTO chat_messages (id, conversation_id, sender_id, message_text) VALUES (?, ?, ?, ?)')
+      .bind(id, conversationId, auth.user.id, body.message_text.trim()),
     db.prepare("UPDATE conversations SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
       .bind(conversationId),
   ]);

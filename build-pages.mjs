@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const output = join(root, 'dist');
-const files = ['index.html', 'app.js', 'chat-crypto.mjs', 'styles.css', 'media.css', 'favicon.svg'];
+const files = ['index.html', 'app.js', 'styles.css', 'media.css', 'favicon.svg'];
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
