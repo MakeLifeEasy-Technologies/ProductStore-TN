@@ -154,7 +154,7 @@ Automated validation: **84 tests passed, 0 failed**; JavaScript syntax checks, m
 
 Production smoke checks: health live/ready, categories, and catalog returned HTTP 200; the catalog is empty. Browser review confirmed application-password/email-code sign-in and no Google sign-in option. The Google API returned HTTP 410 as configured. The superadmin Cloudflare D1/R2 usage panel loaded. `DISABLE_CHECKOUT=false` is present in the deployed runtime configuration.
 
-**Remaining acceptance limits:** The empty production catalog prevented a live COD order and end-to-end order-notification test. Phone OTP delivery has not been verified. Cloudflare size reporting is on-demand and not a billing meter or quota editor. This is encryption at rest; authorized application services can decrypt data when needed. No independent security audit or certification was performed.
+**Remaining acceptance limits:** The empty production catalog prevented a live COD order, seller-profile/QR test, and end-to-end order-notification test. Production email and phone OTP delivery have not been independently verified; a successful provider/API response does not prove inbox or handset delivery. Cloudflare size reporting is on-demand and not a billing meter or quota editor. This is encryption at rest; authorized application services can decrypt data when needed. No independent security audit or certification was performed.
 
 ## Operational follow-up
 
