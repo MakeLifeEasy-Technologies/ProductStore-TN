@@ -403,6 +403,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 :root[data-theme=dark] .shop-ad-poster h3{color:#e3e9df}
 :root[data-theme=dark] .shop-ad-poster img{background:#fff}
 @media(max-width:600px){.onboarding-reminder{align-items:flex-start;flex-direction:column;gap:5px}.onboarding-profile-reminder{align-items:flex-start;flex-direction:column}.seller-share-section{align-items:flex-start;flex-direction:column}.public-shop-page{margin-top:12px}.public-shop-brand{align-items:flex-start;flex-direction:column;gap:6px}.public-shop-intro .profile-avatar{width:58px;height:58px}.public-shop-stats{gap:7px}.shop-share-actions{justify-content:flex-start}}
+.account-menu{position:fixed;top:72px;right:18px;z-index:20;display:grid;gap:3px;width:min(240px,calc(100vw - 24px));padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--white);box-shadow:0 14px 38px #20251d24}
+.account-menu-heading{display:grid;gap:3px;padding:9px 10px 11px;border-bottom:1px solid var(--line)}
+.account-menu-heading b{font-size:12px;font-weight:600}
+.account-menu-heading small{color:var(--muted);font-size:10px}
+.account-menu button{width:100%;padding:10px;border:0;border-radius:5px;background:transparent;text-align:left;color:var(--ink);font-size:11px}
+.account-menu button:hover,.account-menu button:focus-visible{outline:0;background:#f1f4ed}
+:root[data-theme=dark] .account-menu{border-color:#394638;background:#232a23}
+:root[data-theme=dark] .account-menu-heading{border-color:#394638}
+:root[data-theme=dark] .account-menu button{color:#e2e7df}
+:root[data-theme=dark] .account-menu button:hover,:root[data-theme=dark] .account-menu button:focus-visible{background:#303a30}
+@media(max-width:600px){.account-menu{top:62px;right:10px}}
 @media print{body *{visibility:hidden!important}#modalBackdrop{display:block!important;position:static!important;padding:0!important;background:transparent!important}.modal{position:static!important;max-height:none!important;overflow:visible!important;padding:0!important;border:0!important;box-shadow:none!important}.modal-close,.modal-language-toggle,.shop-share-layout>h2,.shop-share-layout>p,.shop-share-link,.shop-share-actions{display:none!important}.shop-ad-poster,.shop-ad-poster *{visibility:visible!important}.shop-ad-poster{position:fixed!important;inset:0!important;display:grid!important;align-content:center!important;width:180mm!important;height:250mm!important;max-width:none!important;margin:auto!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}.shop-ad-poster h3{font-size:38pt!important}.shop-ad-poster img{width:90mm!important;height:90mm!important}.shop-ad-poster small{font-size:10pt!important}.shop-ad-poster>b{font-size:13pt!important}}
 @keyframes sun-breathe{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.035);opacity:.78}}
 :root[data-theme=dark] .theme-toggle:hover{background:#354235;color:#eff6e9}

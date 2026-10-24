@@ -92,19 +92,24 @@ import QRCode from 'qrcode';
       },
       signIn:'Sign in',
       createAccount:'Create account',
-      authLoginTab:'Log in to existing account',
-      authCreateTab:'Create a new account',
-      authLoginTitle:'Log in to your account',
+      authLoginTab:'Sign in',
+      authCreateTab:'Create account',
+      authLoginTitle:'Welcome back',
       authCreateTitle:'Create your account',
-      authLoginButton:'Log in',
+      authLoginButton:'Sign in',
       authCreateButton:'Create account',
-      googleContinueHint:'Returning members will log in. New members will be guided through account setup.',
-      authMethodDivider:'Or use email',
+      googleContinueHint:'Existing accounts sign in; new accounts complete a short setup.',
+      authEmailSignupDivider:'Or create an account with email',
+      authPasswordLoginDivider:'Or use your username and password',
+      authMessageSellerTitle:'Sign in to message this seller.',
+      authMessageSellerHelp:'Sign in to contact the shop.',
       emailCode:'Email me a one-time sign-in code',
-      welcomeBack:'Welcome back',
-      signInHelp:'Log in with your username and password, or request a one-time code by email.',
-      createAccountHelp:'Create an account to discover local shops or bring your own shop online.',
-      accountSecurity:'Keep your password and sign-in codes private. We will never ask you to share them.',
+      signInHelp:'Use your username and password, or get a one-time email code.',
+      createAccountHelp:'Shop local or open a seller account.',
+      accountSecurity:'Keep your password and codes private. We will never ask you to send them.',
+      accountMenuTitle:'Your account',
+      accountProfile:'My profile',
+      accountSignOut:'Sign out',
       readPrivacy:'Read the privacy notice',
       shopper:'Shopper',
       seller:'Seller',
@@ -119,7 +124,7 @@ import QRCode from 'qrcode';
       passwordHint:'Use at least 12 characters. A memorable phrase is a good choice.',
       signInButton:'Sign in',
       createAccountButton:'Create account',
-      pilotNote:'Signup is limited to 50 accounts total (up to 40 shoppers and 10 sellers, including staff accounts). Existing users can still sign in.',
+      pilotNote:'Limited pilot: 50 accounts. Existing members can still sign in.',
       contactSupport:'Questions? Email info@makelifeeasy.co.in',
       exploreTitle:'Explore Tamil Nadu',
       exploreDescription:'Search products and shops across districts. Seller delivery ranges are self-reported; confirm your PIN code before ordering.',
@@ -138,7 +143,7 @@ import QRCode from 'qrcode';
       productPhotoVideoCaps:'Pilot limits: 20 products and up to 20 media files per shop. Photos up to 10 MB; videos up to 40 MB. Uploads are saved only after cloud storage and database checks succeed.',
       communityMediaLimit:'Per account: up to 5 photos (10 MB each) and 5 MP4/WebM videos (40 MB each). Uploads are saved only after cloud and database checks succeed.',
       forgotPassword:'Forgot your password?',
-      googleOrMobile:'Use Google to log in to an existing account or continue account setup if you are new.',
+      googleOrMobile:'Use Google to sign in. New members complete a short setup.',
       googleSignup:'Choose shopper or seller, then continue with Google to create your account.',
       noEmailPassword:'Passwords are not available in this mode. Use Google or request a one-time email code.',
       mobileSignup:'Create account with mobile number',
@@ -304,18 +309,23 @@ import QRCode from 'qrcode';
       },
       signIn:'உள்நுழைய',
       createAccount:'கணக்கை உருவாக்கு',
-      authLoginTab:'ஏற்கெனவே உள்ள கணக்கில் உள்நுழைய',
-      authCreateTab:'புதிய கணக்கை உருவாக்கு',
-      authLoginTitle:'உங்கள் கணக்கில் உள்நுழையுங்கள்',
+      authLoginTab:'உள்நுழை',
+      authCreateTab:'கணக்கை உருவாக்கு',
+      authLoginTitle:'மீண்டும் வரவேற்கிறோம்',
       authCreateTitle:'உங்கள் கணக்கை உருவாக்குங்கள்',
-      authLoginButton:'உள்நுழைய',
+      authLoginButton:'உள்நுழை',
       authCreateButton:'கணக்கை உருவாக்கு',
-      googleContinueHint:'ஏற்கெனவே உள்ளவர்கள் உள்நுழைவார்கள். புதியவர்கள் கணக்கு அமைப்புக்கு வழிநடத்தப்படுவார்கள்.',
-      authMethodDivider:'அல்லது மின்னஞ்சலைப் பயன்படுத்தவும்',
-      welcomeBack:'மீண்டும் வரவேற்கிறோம்',
-      signInHelp:'பயனர் பெயர் மற்றும் கடவுச்சொல் மூலம் உள்நுழையுங்கள் அல்லது மின்னஞ்சலில் ஒருமுறை குறியீட்டைப் பெறுங்கள்.',
-      createAccountHelp:'உள்ளூர் கடைகளைப் பார்க்க அல்லது உங்கள் கடையை அறிமுகப்படுத்த கணக்கை உருவாக்குங்கள்.',
-      accountSecurity:'உங்கள் கடவுச்சொல்லையும் உள்நுழைவுக் குறியீடுகளையும் ரகசியமாக வைத்திருங்கள். அவற்றை எங்களிடம் பகிரச் சொல்லமாட்டோம்.',
+      googleContinueHint:'ஏற்கெனவே உள்ள கணக்கில் உள்நுழையலாம்; புதிய கணக்கிற்கு சிறிய அமைப்பு படிகள் உள்ளன.',
+      authEmailSignupDivider:'அல்லது மின்னஞ்சலில் கணக்கை உருவாக்குங்கள்',
+      authPasswordLoginDivider:'அல்லது பயனர் பெயர் மற்றும் கடவுச்சொல்லைப் பயன்படுத்துங்கள்',
+      authMessageSellerTitle:'இந்த விற்பனையாளருக்கு செய்தி அனுப்ப உள்நுழையுங்கள்.',
+      authMessageSellerHelp:'இந்தக் கடையுடன் தொடர்புகொள்ள உள்நுழையுங்கள்.',
+      signInHelp:'பயனர் பெயர் மற்றும் கடவுச்சொல்லைப் பயன்படுத்துங்கள் அல்லது மின்னஞ்சல் குறியீட்டைப் பெறுங்கள்.',
+      createAccountHelp:'உள்ளூர் கடைகளை வாங்குங்கள் அல்லது விற்பனையாளர் கணக்கைத் தொடங்குங்கள்.',
+      accountSecurity:'கடவுச்சொல் மற்றும் குறியீடுகளை ரகசியமாக வைத்திருங்கள். அவற்றை எங்களுக்கு அனுப்பச் சொல்லமாட்டோம்.',
+      accountMenuTitle:'உங்கள் கணக்கு',
+      accountProfile:'என் சுயவிவரம்',
+      accountSignOut:'வெளியேறு',
       readPrivacy:'தனியுரிமை விவரங்களைப் பாருங்கள்',
       shopper:'வாடிக்கையாளர்',
       seller:'விற்பனையாளர்',
@@ -330,7 +340,7 @@ import QRCode from 'qrcode';
       passwordHint:'குறைந்தது 12 எழுத்துகள் பயன்படுத்துங்கள். நினைவில் வைக்க எளிதான சொற்றொடரைத் தேர்ந்தெடுக்கலாம்.',
       signInButton:'உள்நுழைய',
       createAccountButton:'கணக்கை உருவாக்கு',
-      pilotNote:'கணக்கு உருவாக்கம் மொத்தம் 50 கணக்குகளுக்கு மட்டுமே (அதிகபட்சம் 40 வாடிக்கையாளர்கள், 10 விற்பனையாளர்கள்; பணியாளர் கணக்குகளும் இதில் அடங்கும்). ஏற்கெனவே உள்ளவர்கள் உள்நுழையலாம்.',
+      pilotNote:'கணக்குத் தொடக்கம் 50 கணக்குகளுக்கு மட்டுமே. ஏற்கெனவே உள்ளவர்கள் உள்நுழையலாம்.',
       contactSupport:'கேள்விகளுக்கு info@makelifeeasy.co.in-க்கு மின்னஞ்சல் அனுப்புங்கள்',
       exploreTitle:'தமிழ்நாடு முழுவதும் தேடுங்கள்',
       exploreDescription:'மாவட்டங்களைக் கடந்து பொருட்களையும் கடைகளையும் தேடுங்கள். விநியோக வரம்பை விற்பனையாளரே குறிப்பிட்டுள்ளார்; ஆர்டர் செய்வதற்கு முன் உங்கள் அஞ்சல் குறியீட்டிற்கு விநியோகம் உள்ளதா என உறுதிப்படுத்துங்கள்.',
@@ -350,7 +360,7 @@ import QRCode from 'qrcode';
       communityMediaLimit:'ஒரு கணக்கிற்கு 5 படங்கள் (ஒவ்வொன்றும் 10 MB வரை), 5 MP4/WebM வீடியோக்கள் (ஒவ்வொன்றும் 40 MB வரை). கிளவுட் சேமிப்பகமும் தரவுத்தளமும் ஏற்றுக்கொண்ட பிறகே பதிவேற்றம் சேமிக்கப்படும்.',
       forgotPassword:'கடவுச்சொல் மறந்துவிட்டதா?',
       emailCode:'ஒருமுறை உள்நுழைவுக் குறியீட்டை மின்னஞ்சலில் பெறுங்கள்',
-      googleOrMobile:'ஏற்கெனவே உள்ள கணக்கில் உள்நுழைய அல்லது புதிய கணக்கு அமைப்பைத் தொடர Google-ஐப் பயன்படுத்துங்கள்.',
+      googleOrMobile:'Google மூலம் உள்நுழையுங்கள். புதியவர்கள் சில அமைப்பு படிகளை முடிக்க வேண்டும்.',
       googleSignup:'வாடிக்கையாளர் அல்லது விற்பனையாளரைத் தேர்ந்தெடுத்து Google மூலம் கணக்கை உருவாக்குங்கள்.',
       noEmailPassword:'இந்த முறையில் கடவுச்சொல் பயன்படுத்த முடியாது. Google அல்லது ஒருமுறை மின்னஞ்சல் குறியீட்டைப் பயன்படுத்துங்கள்.',
       mobileSignup:'கைபேசி எண்ணால் கணக்கைத் தொடங்கு',
@@ -1225,7 +1235,7 @@ import QRCode from 'qrcode';
   }
   async function renderServerMessages() {
     const target=$('#view-messages');
-    if(!state.user){target.innerHTML='<div class="empty-state"><span>↗</span><h2>Sign in to message a maker.</h2><button class="button-dark" data-action="auth-login">Sign in <span>↗</span></button></div>';return;}
+    if(!state.user){target.innerHTML=`<div class="empty-state"><span>↗</span><h2>${text('authMessageSellerTitle')}</h2><button class="button-dark" data-action="auth-message-seller">${text('signIn')} <span>↗</span></button></div>`;return;}
     target.innerHTML='<div class="empty-state"><span>↗</span><h2>Loading your messages…</h2></div>';
     const [result,people]=await Promise.all([
       apiRequest('/conversations',{}, {silent:true}),
@@ -1250,7 +1260,7 @@ import QRCode from 'qrcode';
     showModal(`<div class="modal-kicker">CHAT WITH ${escapeHtml((conversation.peer_name||'MAKER').toUpperCase())}</div><h2 id="modalTitle">A note to ${escapeHtml(conversation.peer_name)}.</h2><p>${text('Messages are stored in readable form by the marketplace service, not end-to-end encrypted. Do not send passwords, payment details, or sensitive personal information.')}</p><div class="chat-history" style="height:200px;overflow:auto;border:1px solid #eee;padding:9px;border-radius:4px">${messages.join('')||'<p class="faint">Your conversation starts here.</p>'}</div><form class="modal-form" id="serverMessageForm" data-id="${escapeHtml(conversation.id)}"><div class="field"><label for="serverMessageText">${text('Your message')}</label><textarea id="serverMessageText" name="message_text" required maxlength="2000"></textarea></div><button class="button-dark form-button">${text('Send message')} <span>↗</span></button></form>`);
   }
   async function startServerConversation(sellerId) {
-    if(!state.user){authModal('login');return;}
+    if(!state.user){authModal('login','buyer','message-seller');return;}
     const conversation=await apiRequest('/conversations',{method:'POST',body:JSON.stringify({seller_id:sellerId})});
     if(conversation)await openServerConversation(conversation);
   }
@@ -1390,6 +1400,7 @@ import QRCode from 'qrcode';
     target.innerHTML=users.length?users.map((user)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(user.display_name)}</h3><span>${user.is_superadmin?'Superadmin':user.is_admin?'Admin':'No admin access'}</span></div><p>${escapeHtml(user.email)}</p>${user.is_superadmin?'<p class="faint">Superadmin access is managed separately.</p>':`<button class="${user.is_admin?'text-button':'button-dark'}" data-action="${user.is_admin?'revoke-admin':'grant-admin'}" data-id="${escapeHtml(user.id)}">${user.is_admin?'Remove admin access':'Grant admin access'}</button>`}</article>`).join(''):'<div class="empty-state"><h2>No verified accounts found.</h2><p>Employees must create an account and verify their email before admin access can be granted.</p></div>';
   }
   function renderPage(page) {
+    closeAccountMenu();
     const titles={home:'Discover',shop:'Shop profile',explore:'Explore',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
     const tamilTitles={home:'கண்டறியுங்கள்',shop:'கடை விவரம்',explore:'தேடுங்கள்',ideas:'யோசனைகள்',following:'மக்களும் பலகைகளும்',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'};
     $$('.page-view').forEach((section)=>section.classList.add('hidden'));
@@ -1453,6 +1464,7 @@ import QRCode from 'qrcode';
     applyLanguage();
   }
   function showModal(content, className='') {
+    closeAccountMenu();
     $('#modalBody').innerHTML=`${PREVIEW_MODE?'<div class="preview-notice"><b>UI preview</b><span>Backend integration is in progress.</span></div>':''}${content}`;
     const modal=$('.modal');
     if(!modal.querySelector('.modal-language-toggle')){
@@ -1534,21 +1546,23 @@ import QRCode from 'qrcode';
     input.addEventListener('input',()=>{input.dataset.edited='true';});
     if(initialValue)checkAvailability();
   }
-  function authModal(mode='login', presetRole='buyer') {
+  function authModal(mode='login', presetRole='buyer', purpose='') {
     if(!API_BASE_URL&&!PREVIEW_MODE){showModal('<div class="modal-kicker">ACCOUNT SERVICES</div><h2 id="modalTitle">Sign-in is not available yet.</h2><p>This site is not connected to its account service. No account can be created or accessed right now.</p><button class="button-dark" data-action="close-modal">Close</button>');return;}
     const signup=mode==='signup';
     const authSwitch=`<div class="auth-switch"><button class="${!signup?'selected':''}" data-action="auth-mode" data-mode="login" data-i18n="authLoginTab">${text('authLoginTab')}</button><button class="${signup?'selected':''}" data-action="auth-mode" data-mode="signup" data-i18n="authCreateTab">${text('authCreateTab')}</button></div>`;
-    const authTitleKey=signup?'authCreateTitle':'authLoginTitle';
+    const authTitleKey=purpose==='message-seller'?'authMessageSellerTitle':signup?'authCreateTitle':'authLoginTitle';
+    const introKey=purpose==='message-seller'?'authMessageSellerHelp':signup?'createAccountHelp':'signInHelp';
     const signupCapNote=signup&&API_BASE_URL&&!PREVIEW_MODE?`<p class="pilot-cap-note">${text('pilotNote')} <a href="mailto:info@makelifeeasy.co.in">${text('contactSupport')}</a></p>`:'';
     const securityNote=`<p class="security-note"><strong data-i18n="accountSecurity">${text('accountSecurity')}</strong> <a href="/privacy" target="_blank" rel="noopener" data-i18n="readPrivacy">${text('readPrivacy')}</a>.</p>`;
     if(GOOGLE_ONLY_AUTH){
-      showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'googleSignup':'googleOrMobile'}">${text(signup?'googleSignup':'googleOrMobile')}</p>${authSwitch}${signupCapNote}${securityNote}<p class="auth-mode-note" data-i18n="noEmailPassword">${text('noEmailPassword')}</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field ${presetRole==='seller'?'':'hidden'}"><label for="storeName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" ${presetRole==='seller'?'':'disabled'}></div>`:''}<p class="google-auth-hint" data-i18n="googleContinueHint">${text('googleContinueHint')}</p><div class="google-signin"><div id="googleSignInButton"></div></div></form>`:''}${!signup?`<button type="button" class="text-button email-code-option" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button>`:''}<button type="button" class="text-button mobile-auth-option hidden" data-action="${signup?'phone-otp-signup':'phone-otp-login'}" data-i18n="${signup?'mobileSignup':'mobileSignin'}">${text(signup?'mobileSignup':'mobileSignin')}</button><div class="signup-help"><span>${currentLanguage==='ta'?'உதவி வேண்டுமா?':'Need help?'}</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div>`);
+      showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${purpose==='message-seller'?'authMessageSellerHelp':signup?'googleSignup':'googleOrMobile'}">${purpose==='message-seller'?text('authMessageSellerHelp'):text(signup?'googleSignup':'googleOrMobile')}</p>${authSwitch}${signupCapNote}${securityNote}<p class="auth-mode-note" data-i18n="noEmailPassword">${text('noEmailPassword')}</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field ${presetRole==='seller'?'':'hidden'}"><label for="storeName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" ${presetRole==='seller'?'':'disabled'}></div>`:''}<p class="google-auth-hint" data-i18n="googleContinueHint">${text('googleContinueHint')}</p><div class="google-signin"><div id="googleSignInButton"></div></div></form>`:''}${!signup?`<button type="button" class="text-button email-code-option" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button>`:''}<button type="button" class="text-button mobile-auth-option hidden" data-action="${signup?'phone-otp-signup':'phone-otp-login'}" data-i18n="${signup?'mobileSignup':'mobileSignin'}">${text(signup?'mobileSignup':'mobileSignin')}</button><div class="signup-help"><span>${currentLanguage==='ta'?'உதவி வேண்டுமா?':'Need help?'}</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div>`);
       refreshPhoneAuthOption();
       if(GOOGLE_CLIENT_ID)renderGoogleButton();
       return;
     }
-    const formTitle=signup?text('createAccountHelp'):text('signInHelp');
-    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'createAccountHelp':'signInHelp'}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}${API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><p class="google-auth-hint" data-i18n="googleContinueHint">${text('googleContinueHint')}</p><div id="googleSignInButton"></div><p class="auth-divider" data-i18n="authMethodDivider">${text('authMethodDivider')}</p></div>`:''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>${presetRole==='seller'?`<div class="field"><label for="storeName" data-i18n="shopName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" data-i18n-placeholder="shopName" required></div>`:''}`:''}${signup?`<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field"><label for="authUsername" data-i18n="loginUsername">${text('loginUsername')}</label><input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'authCreateButton':'authLoginButton'}">${text(signup?'authCreateButton':'authLoginButton')} <span>↗</span></button>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>`);
+    const formTitle=text(introKey);
+    const dividerKey=signup?'authEmailSignupDivider':'authPasswordLoginDivider';
+    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${introKey}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}${API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><p class="google-auth-hint" data-i18n="googleContinueHint">${text('googleContinueHint')}</p><div id="googleSignInButton"></div><p class="auth-divider" data-i18n="${dividerKey}">${text(dividerKey)}</p></div>`:''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>${presetRole==='seller'?`<div class="field"><label for="storeName" data-i18n="shopName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" data-i18n-placeholder="shopName" required></div>`:''}`:''}${signup?`<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field"><label for="authUsername" data-i18n="loginUsername">${text('loginUsername')}</label><input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'authCreateButton':'authLoginButton'}">${text(signup?'authCreateButton':'authLoginButton')} <span>↗</span></button>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>`);
     if(signup)attachUsernameField($('#authForm'));
     refreshPhoneAuthOption();
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();
@@ -1901,14 +1915,31 @@ import QRCode from 'qrcode';
     await continueAfterAuthentication(apiUser,signup?'Account created. Check your email to verify it.':'Signed in successfully.');
   }
   function randomId() { return Math.random().toString(36).slice(2,10); }
+  function closeAccountMenu() {
+    $('#accountMenu')?.classList.add('hidden');
+    $('#accountButton')?.setAttribute('aria-expanded','false');
+  }
+  function toggleAccountMenu() {
+    const menu=$('#accountMenu');
+    if(!menu||!state.user)return;
+    if(!menu.classList.contains('hidden')){closeAccountMenu();return;}
+    menu.setAttribute('aria-label',text('accountMenuTitle'));
+    menu.innerHTML=`<div class="account-menu-heading"><b>${escapeHtml(state.user.name||text('accountMenuTitle'))}</b>${state.user.username?`<small>@${escapeHtml(state.user.username)}</small>`:''}</div><button type="button" role="menuitem" data-action="account-profile">${text('accountProfile')}</button><button type="button" role="menuitem" data-action="logout">${text('accountSignOut')}</button>`;
+    menu.classList.remove('hidden');
+    $('#accountButton').setAttribute('aria-expanded','true');
+    menu.querySelector('[data-action="account-profile"]')?.focus();
+  }
   function syncUser() {
     const user=state.user;$('#topAvatar').textContent=user?(user.name||user.storeName||'Y').slice(0,1).toUpperCase():'G';
-    $('#accountButton').title=user?`${user.name} · ${user.role}`:'Sign in or create an account';
+    $('#accountButton').title=user?`${user.name} · ${user.role}`:`${text('signIn')} / ${text('createAccount')}`;
+    $('#accountButton').setAttribute('aria-label',user?`${text('accountMenuTitle')}: ${user.name}`:text('signIn'));
+    $('#accountButton').setAttribute('aria-haspopup',user?'menu':'dialog');
+    $('#accountButton').setAttribute('aria-expanded','false');
     $('#sellerCta').textContent=user?.role==='seller'?'Seller dashboard':'Open your store';
   }
   async function logout() {
     if(API_BASE_URL){const result=await apiRequest('/auth/logout',{method:'POST',body:'{}'});if(result===null)return;}
-    csrfToken=null;state.user=null;accountSetupDraft=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();$('#onboardingReminder')?.classList.add('hidden');closeModal();renderPage('profile');toast('You’re signed out.');
+    closeAccountMenu();csrfToken=null;state.user=null;accountSetupDraft=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();$('#onboardingReminder')?.classList.add('hidden');closeModal();renderPage('profile');toast('You’re signed out.');
   }
   function syncLocation() {
     const label=`${districtLabel(state.district)}, ${currentLanguage==='ta'?'தமிழ்நாடு':'Tamil Nadu'}`;
@@ -1945,7 +1976,7 @@ import QRCode from 'qrcode';
     const sellerInteraction=API_BASE_URL
       ?product.sellerContactEnabled?`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">${text('messageSeller')} ↗</button>`:''
       :state.following.includes(maker.id)
-        ?`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">Message seller ↗</button>`
+        ?`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">${text('messageSeller')} ↗</button>`
         :`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow seller to chat</button>`;
     showModal(`<div class="modal-kicker">${escapeHtml(maker.place||'TAMIL NADU')} · LOCAL MAKER</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><p>From <b>${escapeHtml(maker.name)}</b> · ${escapeHtml(product.category||'Made close to home')}</p>${media}<div style="display:flex;align-items:center;justify-content:space-between;margin:13px 0"><span class="price" style="font-size:16px">${money(product.price)} <span class="unit">/ ${escapeHtml(product.unit||'1 piece')}</span></span>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}">${product.liked?'♥':'♡'} ${product.likeCount||0}</button>`:''}</div><p>${escapeHtml(product.description||maker.note||'Thoughtfully made by a local seller in Tamil Nadu.')}</p><p class="faint">${escapeHtml(delivery)}</p><div class="profile-actions">${product.sellerSlug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug)}">${text('shopProfile')} ↗</button>`:''}${mapUrl?`<a class="text-link" href="${mapUrl}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:''}</div>${PREVIEW_MODE||API_BASE_URL?`<div style="display:flex;gap:9px"><button class="button-dark" style="flex:1" data-action="add-cart" data-id="${escapeHtml(id)}" ${product.availableQuantity===0||API_BASE_URL&&!deliveryAvailable?'disabled':''}>${product.availableQuantity===0?'Out of stock':API_BASE_URL&&!deliveryAvailable?text('sellerDeliveryUnset'):'Add to bag'} <span>＋</span></button>${API_BASE_URL?sellerInteraction:''}</div>`:'<p class="faint">Ordering and seller messaging are not available yet. Payments are not accepted through this site.</p>'}`);
   }
@@ -1967,7 +1998,7 @@ import QRCode from 'qrcode';
   }
   function openChat(sellerId) {
     if(API_BASE_URL){startServerConversation(sellerId);return;}
-    if(!state.user){authModal('login');return;}
+    if(!state.user){authModal('login','buyer','message-seller');return;}
     const maker=getMaker(sellerId);let conversation=state.conversations.find((item)=>item.sellerId===sellerId);if(!conversation){conversation={sellerId,messages:[]};state.conversations.push(conversation);persist();}
     showModal(`<div class="modal-kicker">A NOTE TO ${escapeHtml(maker.name.toUpperCase())}</div><h2 id="modalTitle">Say hello.</h2><p>Ask about a product, how it’s made, or what’s coming next.</p><div class="chat-history" style="height:140px;overflow:auto;border:1px solid #eee;padding:9px;border-radius:4px">${conversation.messages.length?conversation.messages.map((message)=>`<p style="background:#f1f3ed;border-radius:5px;padding:8px;font-size:10px">${escapeHtml(message.text)}</p>`).join(''):`<p class="faint">Your conversation with ${escapeHtml(maker.name)} starts here.</p>`}</div><form class="modal-form" id="messageForm" data-id="${escapeHtml(sellerId)}"><div class="field"><label for="messageText">Your message</label><textarea id="messageText" name="text" required maxlength="1000" placeholder="Hi! I’d love to know more about..."></textarea></div><button class="button-dark form-button">Send message <span>↗</span></button></form>`);
   }
@@ -2049,10 +2080,13 @@ import QRCode from 'qrcode';
     showModal(`<div class="modal-kicker">SELLER INVENTORY</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><form class="modal-form" id="inventoryForm" data-id="${escapeHtml(product.id)}"><div class="field"><label>Price (₹)</label><input name="price" type="number" min="0.01" step="0.01" required value="${product.price}"></div><div class="field"><label>Available quantity (${escapeHtml(product.unit||'units')})</label><input name="quantity" type="number" min="0" max="10000000" required value="${product.availableQuantity??0}"></div><button class="button-dark form-button">Save product <span>↗</span></button></form>`);
   }
   async function handleClick(event) {
+    if(!event.target.closest('#accountMenu,#accountButton'))closeAccountMenu();
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='seller-profile'){event.preventDefault();openSellerProfile(id);return;}
+    if(action==='account-profile'){closeAccountMenu();renderPage('profile');return;}
+    if(action==='auth-message-seller'){authModal('login','buyer','message-seller');return;}
     if(action==='resume-onboarding'){accountSetupModal();return;}
     if(action==='share-shop'){openShopShare(state.user?.sellerSlug);return;}
     if(action==='share-public-shop'){openShopShare(id);return;}
@@ -2429,7 +2463,7 @@ import QRCode from 'qrcode';
   $('#sellerCta').addEventListener('click',()=>state.user?.role==='seller'?renderPage('profile'):authModal('signup','seller'));
   $('#helpButton')?.addEventListener('click',supportInfoModal);
   $('#locationSwitch').addEventListener('click',openDistrictPicker);$('#topLocation').addEventListener('click',openDistrictPicker);
-  $('#accountButton').addEventListener('click',()=>state.user?renderPage('profile'):authModal('login'));
+  $('#accountButton').addEventListener('click',()=>state.user?toggleAccountMenu():authModal('login'));
   $('#topMessages').addEventListener('click',()=>{renderPage('messages');});
   $('#cartButton').addEventListener('click',openCart);
   $('#exploreButton').addEventListener('click',()=>renderPage('explore'));
@@ -2440,7 +2474,19 @@ import QRCode from 'qrcode';
     if(route){openSellerProfile(decodeURIComponent(route[1]),{pushHistory:false});return;}
     if(!$('#view-shop').classList.contains('hidden')){state.publicShop=null;renderPage('home');}
   });
-  document.addEventListener('keydown',(event)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#searchInput').focus();}if(event.key==='Escape')closeModal();});
+  document.addEventListener('keydown',(event)=>{
+    if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#searchInput').focus();}
+    const menu=$('#accountMenu');
+    if(event.key==='Escape'&&!menu.classList.contains('hidden')){closeAccountMenu();$('#accountButton').focus();event.preventDefault();return;}
+    if(!menu.classList.contains('hidden')&&['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
+      const items=$$('[role="menuitem"]',menu);
+      const current=items.indexOf(document.activeElement);
+      const next=event.key==='Home'?0:event.key==='End'?items.length-1:event.key==='ArrowDown'?(current+1)%items.length:(current-1+items.length)%items.length;
+      items[next]?.focus();event.preventDefault();return;
+    }
+    if(event.key==='Escape')closeModal();
+    if(event.key==='Tab'&&!menu.classList.contains('hidden'))closeAccountMenu();
+  });
   applyTheme(currentTheme);
   initializeMotion();
   $('#themeToggle').addEventListener('click',toggleTheme);
