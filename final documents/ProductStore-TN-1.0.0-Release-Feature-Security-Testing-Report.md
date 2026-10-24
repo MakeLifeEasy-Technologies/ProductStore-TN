@@ -7,7 +7,8 @@
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d`
-**Cloudflare Pages deployment:** https://84d233ba.productstoretn-mvp.pages.dev
+**Latest production follow-up commit:** `b0746f9`
+**Latest Cloudflare Pages deployment:** https://0fcb63e7.productstoretn-mvp.pages.dev
 **Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
@@ -95,15 +96,15 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 
 | Check | Result |
 |---|---|
-| Full automated test suite | **69 passed, 0 failed** |
+| Full automated test suite | **74 passed, 0 failed** |
 | Pages build | **Passed** (`npm run build:pages`) |
-| D1 migration chain | **Passed** (`python3 scripts/verify_d1_migrations.py`), including migration 0022's server-stored message constraint and preservation of legacy encrypted messages |
+| D1 migration chain | **Passed** (`python3 scripts/verify_d1_migrations.py`), including migration 0022's server-stored message constraint, preserved legacy encrypted messages, and migration 0023's profile-setup marker |
 | Community/discovery SQL | **7 statements compiled and executed** against the migrated SQLite schema across feed, seller discovery, leaderboards, and public profiles |
 | JavaScript syntax | **Passed** for `app.js` and the Pages API module |
 | Diff whitespace check | **Passed** |
 | Browser smoke check | The local Pages build rendered the storefront home page. The local preview was not connected to production data, so the authenticated profile galleries and live Innovate feeds were not browser-validated against production records. |
-| Production D1 migration | **Applied**: `0022_server_stored_chat.sql`; existing encrypted message rows and key-backup records were retained |
-| Production Pages rollout | **Released** to the `production` branch and served at the deployment URL above. |
+| Production D1 migration | **Applied**: `0022_server_stored_chat.sql` and `0023_account_profile_setup.sql`; existing encrypted message rows and key-backup records were retained |
+| Production Pages rollout | **Released** at commit `b0746f9` to the `production` branch and served at the deployment URL above. |
 | Production HTTP smoke check | Home, readiness, catalog, and anonymous community feed returned **HTTP 200**; unauthenticated conversations correctly returned **HTTP 401**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |
 | Production browser smoke check | After full initialization, Home rendered without the service-unavailable notice. The Messages page required sign-in and showed no chat-key setup prompt. Authenticated message exchange and seller/shopper profile galleries could not be verified in-browser without a signed-in test account. |
@@ -119,7 +120,7 @@ This post-release follow-up is deployed to production. It adds a resumable two-s
 - Sign-in choices are explicitly labeled **Log in to existing account** and **Create a new account**. A single **Continue with Google** action handles both cases: existing members log in, and new members proceed through the same profile setup. Email OTP remains an optional passwordless route, labeled **Email me a one-time sign-in code**.
 - Seller signups complete the profile and then land at the existing seller application. The shop name chosen during Google seller setup is saved to the seller profile. Shopper profiles receive a green Shopper Member badge and a protected action to start a seller application without creating duplicate seller memberships.
 - `0023_account_profile_setup.sql` stores setup completion and backfills previously verified accounts so existing members are not unexpectedly forced through onboarding.
-- Migration `0023_account_profile_setup.sql` is applied to production. Local verification for this follow-up: **74 tests passed, 0 failed**, Pages build passed, migration-chain verification passed, and JavaScript syntax/whitespace checks passed.
+- Migration `0023_account_profile_setup.sql` is applied to production. Local verification for this follow-up: **74 tests passed, 0 failed**, Pages build passed, migration-chain verification passed, and JavaScript syntax/whitespace checks passed. Production storefront and readiness endpoint returned HTTP 200; public catalog, category, and district endpoints also returned HTTP 200.
 
 ## Operational follow-up
 
