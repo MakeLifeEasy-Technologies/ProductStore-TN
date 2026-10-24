@@ -12,7 +12,7 @@ This is the practical handover for operating the current release. Read it togeth
 
 The storefront is deployed and the automated suite passes (**76 passed, 0 failed**). The readiness endpoint and storefront API respond successfully. Checkout is enabled for cash on delivery, community and seller video features are enabled.
 
-**Google sign-in is not ready to rely on in production:** the live browser reports that `https://store.makelifeeasy.co.in` is not authorized for the Google client ID currently delivered to the page. Fix and test the OAuth configuration described under [Google sign-in is rejected](#why-is-google-sign-in-not-working) before announcing Google sign-in as a working option.
+Google sign-in was previously rejected for the production origin; the operator has since confirmed a successful Google sign-in on the live site. The latest UI follow-up makes the signed-out button generic and prevents automatic account selection after logout. Retest after deployment to confirm the updated logout presentation.
 
 The production catalog currently has no items and no active seller listing. As a result, there is no live seller page or QR advertisement to scan-test.
 
@@ -24,9 +24,9 @@ The same account dialog offers **Sign in** and **Create account**. Returning mem
 
 New accounts continue through a guided setup for name, username, district, and account type. A seller account continues into the seller application and must receive the required approval before publishing products. An existing shopper can start a seller application from their account without creating a second shopper account.
 
-### Why is Google sign-in not working?
+### What if Google sign-in is rejected?
 
-The live site returned Google Identity Services' “The given origin is not allowed for the given client ID” error during the production browser check. This is an OAuth configuration issue outside the code repository.
+An earlier production browser check returned Google Identity Services' “The given origin is not allowed for the given client ID” error. Google sign-in subsequently succeeded in the operator's live test. If the error returns, it is an OAuth configuration issue outside the code repository.
 
 1. In Google Cloud Console, open the OAuth 2.0 web client used by the app.
 2. Add `https://store.makelifeeasy.co.in` to **Authorized JavaScript origins** and save.
@@ -67,6 +67,8 @@ Yes. The user can close setup and resume it from the in-app reminder. Typed text
 ### How do users sign out?
 
 Signed-in users have an account menu in the app header with **My profile** and **Sign out**. The profile page also retains its sign-out action. Verify the session is cleared by checking that the sign-in action returns and protected pages require authentication.
+
+Signing out ends the Product Store session; it does not sign the user out of Google in their browser. The app uses a standard, non-personalized Google button so the previous account name is not shown on the signed-out screen, and tells Google not to auto-select that account after Product Store logout. If the user chooses Google again, Google may still offer accounts already signed into that browser.
 
 ### What is the Innovate score or featured ranking?
 
@@ -126,7 +128,7 @@ Use `python3 scripts/verify_d1_migrations.py` when reviewing migration changes. 
 
 ## Known verification limits
 
-- **Google OAuth:** production origin rejection is confirmed; external OAuth configuration and real Google login remain unverified.
+- **Google OAuth:** the operator reports that Google sign-in now succeeds on the production origin. The post-logout Google button changes still need deployment/browser confirmation.
 - **Live shop/QR:** no active production seller or listing was available for an end-to-end scan test.
 - **Authenticated production user paths:** account menu behavior was checked with a mocked browser session; no real production account was used for seller/shopper galleries or message exchange.
 - **Security assurance:** tests and application controls are not an independent penetration test, legal opinion, or certification.

@@ -1632,7 +1632,7 @@ import QRCode from 'qrcode';
       }
       const buttonWidth=Math.max(200,Math.min(320,Math.floor(container.getBoundingClientRect().width)));
       container.replaceChildren();
-      window.google.accounts.id.renderButton(container,{theme:currentTheme==='dark'?'filled_black':'outline',size:'large',text:'continue_with',shape:'rectangular',width:buttonWidth});
+      window.google.accounts.id.renderButton(container,{theme:currentTheme==='dark'?'filled_black':'outline',size:'medium',text:'signin_with',shape:'rectangular',width:buttonWidth});
     } catch(error) {
       googleScriptPromise=null;
       toast(GOOGLE_ONLY_AUTH?'Google sign-in could not load. Please try again later.':'Google sign-in could not load. Please use email and password.');
@@ -1943,6 +1943,7 @@ import QRCode from 'qrcode';
   }
   async function logout() {
     if(API_BASE_URL){const result=await apiRequest('/auth/logout',{method:'POST',body:'{}'});if(result===null)return;}
+    window.google?.accounts?.id?.disableAutoSelect();
     closeAccountMenu();csrfToken=null;state.user=null;accountSetupDraft=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();$('#onboardingReminder')?.classList.add('hidden');closeModal();renderPage('profile');toast('You’re signed out.');
   }
   function syncLocation() {

@@ -108,7 +108,7 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 | Production Pages rollout | **Released** at commit `38bddb2` to the `production` branch and served at the deployment URL above. |
 | Production HTTP smoke check | Home, readiness, catalog, and anonymous community feed returned **HTTP 200**; unauthenticated conversations correctly returned **HTTP 401**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |
-| Production browser smoke check | After initialization, Home rendered and the Messages page required sign-in without a chat-key setup prompt. Authenticated message exchange and live seller/shopper galleries could not be checked without a signed-in test account. Google Identity Services reported that the production origin is not allowed for the configured client ID. |
+| Production browser smoke check | After initialization, Home rendered and the Messages page required sign-in without a chat-key setup prompt. Authenticated message exchange and live seller/shopper galleries could not be checked without a signed-in test account. An earlier Google Identity Services origin rejection was later followed by the operator's successful Google sign-in test. |
 | Current production endpoints | Storefront, readiness (`{"status":"ready","database":"ok"}`), and catalog returned **HTTP 200**. The catalog is empty (`items: []`). |
 | Latest runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`; authentication mode is email with Google offered as an additional option. |
 
@@ -133,12 +133,13 @@ The latest follow-up is deployed at the URL shown above:
 - Account setup can be dismissed and resumed from the in-app reminder. Entered text is held in page memory only; it is not a durable draft across reloads, and a selected image must be selected again after closing setup.
 - Sign-in uses consistent **Sign in**, **Create account**, and **seller** wording. A top-right account menu exposes Profile and Sign out across the app. The seller-specific prompt says “Sign in to message this seller.”
 - Google Identity Services initialization is now performed once per page, avoiding repeated-initialization warnings when the button is refreshed. This does not resolve the separate OAuth origin configuration below.
+- The Google sign-in control uses a standard, non-personalized button and a stacked layout so a previously used Google account name is not displayed on the Product Store signed-out screen. Product Store logout also disables Google automatic account selection; it does not sign the user out of Google itself.
 
-**Production limitation and action required:** a browser check on `https://store.makelifeeasy.co.in` returned Google Identity Services error “The given origin is not allowed for the given client ID.” Google sign-in/signup cannot be considered production-verified until the OAuth client used by the deployed app authorizes `https://store.makelifeeasy.co.in` as a JavaScript origin, and the same client ID is accepted by the backend token-verification configuration. Configure this in Google Cloud Console; do not place a client secret in browser code or commit one. The Pages preview origin is also not authorized, which is expected unless separately configured.
+**OAuth verification note:** an earlier browser check on `https://store.makelifeeasy.co.in` returned “The given origin is not allowed for the given client ID.” The operator later confirmed a successful Google sign-in on production, indicating the origin configuration was corrected. The Google OAuth flow has not been independently re-run in this follow-up. The Pages preview origin may remain unauthorized unless separately configured.
 
 Production currently has **no products and no active seller listings**. The public-shop API and local QR generation have been tested, but there has not been a real production seller page or QR scan to validate end to end.
 
-Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, and `git diff --check` passed. The readiness and catalog endpoints returned HTTP 200. Google OAuth remains blocked on the external origin/client configuration above.
+Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, and `git diff --check` passed. The readiness and catalog endpoints returned HTTP 200. The Google button/logout presentation changes in this follow-up still require production browser confirmation after deployment.
 
 ## Operational follow-up
 
