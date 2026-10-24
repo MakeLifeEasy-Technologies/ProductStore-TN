@@ -2,25 +2,23 @@
 
 **Last updated:** 24 October 2026  
 **Production branch:** `production`  
-**Latest application-code commit:** `b9de764`
-**Latest Cloudflare Pages deployment:** https://e89cb713.productstoretn-mvp.pages.dev
 **Custom storefront:** https://store.makelifeeasy.co.in
 
 This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
 
 ## Release status at handover
 
-The storefront is deployed and the automated suite passes (**76 passed, 0 failed**). The readiness endpoint and catalog returned HTTP 200 in the latest check; the catalog is currently empty. Checkout is enabled for cash on delivery, community and seller video features are enabled.
+The 1.0.0 release is deployed to production. The automated suite passes (**84 passed, 0 failed**); D1 migrations `0024`–`0026` are applied; the API readiness and liveness endpoints, categories, and catalog returned HTTP 200. The catalog currently has no products, so a real checkout/order cannot yet be completed. The production runtime config reports checkout enabled (`DISABLE_CHECKOUT=false`), community and seller video features enabled.
 
-Google sign-in was previously rejected for the production origin; the operator has since confirmed a successful Google sign-in on the live site. The deployed UI now shows a generic Google sign-in button after logout, with no previous account name, and prevents automatic account selection after logout.
+Google sign-in is disabled in the deployed UI and API. The sign-in UI offers username/password and email one-time codes; the API rejects Google sign-in with HTTP 410. The superadmin Cloudflare usage panel loaded successfully. Legacy data backfill completed; count-only verification found zero pending account-email, order-address, and seller-address records.
 
 The production catalog currently has no items and no active seller listing. As a result, there is no live seller page or QR advertisement to scan-test.
 
-## Current 1.0.0 release status
+## 1.0.0 release status
 
-The 1.0.0 code candidate is in the working tree but has **not** been committed, pushed, or deployed. The production facts above describe the currently deployed application only. The candidate adds recipient-scoped notifications, order status alerts, admin announcements, superadmin-only Cloudflare D1/R2 usage reporting, and AES-GCM encryption for account emails, order delivery fields, and seller business addresses. It disables Google sign-in in both the UI and API by default; verified Google-only members can establish an application password through the email recovery flow.
+The release is pushed to the `production` branch and active on the custom storefront. It adds recipient-scoped notifications, order status alerts, admin announcements, superadmin-only Cloudflare D1/R2 usage reporting, and AES-GCM encryption for account emails, order delivery fields, and seller business addresses. It disables Google sign-in in both the UI and API; verified Google-only members can establish an application password through the email recovery flow.
 
-Validation currently passes: **84 tests**, JavaScript syntax checks, local migration verification through `0026`, and a production Pages build. The existing duplicate translation-key warning remains. Production migrations `0024`–`0026` are applied, and the encrypted secret names `PERSONAL_DATA_KEY` and `CLOUDFLARE_API_TOKEN` are present. Before release, confirm the encryption key has a secure backup; deploy the application; run and verify the legacy email/order/seller-address backfill; and complete production acceptance checks. Phone OTP delivery is not validated; last-four-digit phone recovery is not implemented; Cloudflare usage reporting is not billing-grade and cannot change quotas. See [the security notes](./ZERO-TRUST-AND-SECURITY.md) and [the release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md).
+Validation passes: **84 tests**, JavaScript syntax checks, local migration verification through `0026`, and a production Pages build. The existing duplicate translation-key warning remains. The operator confirmed the encryption key backup; production migrations `0024`–`0026` are applied; the superadmin backfill completed; and count-only checks report zero pending legacy personal data. Live readiness, catalog, sign-in UI, Google-disabled API behavior, and superadmin Cloudflare usage were checked. Phone OTP delivery is not validated; last-four-digit phone recovery is not implemented; Cloudflare usage reporting is not billing-grade and cannot change quotas. A live order/notification flow could not be tested because the production catalog has no products. See [the security notes](./ZERO-TRUST-AND-SECURITY.md) and [the release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md).
 
 ## Common questions
 

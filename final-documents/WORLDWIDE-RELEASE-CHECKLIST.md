@@ -11,7 +11,7 @@ Configure secrets in the Cloudflare Pages environment that uses them. Store secr
 - `TWILIO_API_KEY_SECRET`
 - `TWILIO_VERIFY_SERVICE_SID` — phone verification
 - `PHONE_DATA_KEY` — stable 32-byte hex key for phone encryption and keyed lookup; back it up securely and do not rotate without a data re-encryption plan
-- `PERSONAL_DATA_KEY` — stable 32-byte hex key for per-field encryption of order delivery data and seller business addresses; back it up securely, rehearse the backfill, and do not rotate without a data re-encryption plan
+- `PERSONAL_DATA_KEY` — stable 32-byte hex key for per-field encryption of account emails, order delivery data, and seller business addresses; back it up securely, rehearse the backfill, and do not rotate without a data re-encryption plan
 - `CLOUDFLARE_API_TOKEN` — server-side read-only API token with D1 Read permission for superadmin resource reporting; never expose it in frontend configuration
 - `TWILIO_WHATSAPP_ENABLED` — set to `true` only after the Verify WhatsApp channel, approved sender, and Messaging Service are configured and tested; default is `false`
 
@@ -43,7 +43,7 @@ Review `wrangler.toml`, Cloudflare Pages build settings, and the generated `dist
 - [ ] Have Tamil interface copy reviewed by Tamil Nadu shoppers and sellers, including phone-based users and people less familiar with online shopping. Current fixed English/Tamil interface strings live in the frontend and the language choice is browser-local; this pilot does not need a D1 language table.
 - [ ] Before expanding localization beyond the home and account screens, translate and test every customer-facing flow (including checkout, messages, seller tools, recovery, email/SMS, and error states) and choose an approach for language preference across devices.
 - [ ] Confirm support, account recovery, security-contact, and abuse-reporting paths.
-- [ ] Google sign-in is disabled in the current release-candidate UI and API by default. Verify the app offers only the intended application-password and email OTP paths, and confirm verified Google-only members can establish a password through email recovery.
+- [x] Google sign-in is disabled in the production UI and API. The sign-in UI offers application password and email-code paths; the Google API returned HTTP 410.
 - [ ] Test username uniqueness, actual email delivery, phone delivery if enabled, session revocation, and role changes in a non-production environment. Email requests returning HTTP 202 do not prove inbox delivery.
 - [ ] Before enabling phone OTP, verify that `0017_phone_data_protection.sql` is applied, the stable `PHONE_DATA_KEY` is configured, and the superadmin phone-data backfill is complete.
 - [ ] Resolve the currently failing SMS delivery before presenting phone signup as a dependable option.
@@ -51,8 +51,8 @@ Review `wrangler.toml`, Cloudflare Pages build settings, and the generated `dist
 - [ ] Confirm actual R2 bucket usage, billing limits, lifecycle/cleanup strategy, and backup/recovery expectations. The code limits do not impose a global R2 byte ceiling.
 - [ ] Review applied D1 migration history and rehearse any new migration on a copy or preview database before production. Take and verify an appropriate backup before applying.
 - [x] Apply production migrations `0024_notifications_and_order_events.sql`, `0025_order_pii_encryption.sql`, and `0026_account_email_encryption.sql`.
-- [ ] Securely back up `PERSONAL_DATA_KEY`, then run the superadmin legacy personal-data backfill and verify no plaintext account emails, order delivery fields, or seller business addresses remain.
-- [ ] Configure the least-privilege Cloudflare API token and identifiers, then verify superadmin-only D1 and R2 usage reporting. Confirm no regular admin or shopper can access it. Do not treat these measurements as billing data.
+- [x] Securely back up `PERSONAL_DATA_KEY`; run the superadmin legacy personal-data backfill and verify zero plaintext account emails, order delivery fields, or seller business addresses remain.
+- [x] Configure the least-privilege Cloudflare API token and identifiers; verify the superadmin D1/R2 usage panel. Automated tests confirm access is superadmin-only. Do not treat these measurements as billing data.
 - [ ] Run focused tests, production build, migration verification, and a preview smoke test. Confirm checkout's exact behavior and seller order handling.
 - [ ] Confirm the checkout disclosure: checkout creates an order for cash-on-delivery payment; the platform does not process online payments.
 - [ ] Set country-specific currency, language, time zone, address, delivery, seller onboarding, consumer protection, tax, privacy, retention, and payment requirements with qualified local advice.
@@ -61,10 +61,6 @@ Review `wrangler.toml`, Cloudflare Pages build settings, and the generated `dist
 - [ ] Confirm public claims about Zero Trust, encryption, payments, uptime, or security match the implemented controls; do not promise “hack-proof” protection.
 - [ ] Use a staged rollout with explicit feature flags and a rollback path; monitor the already-enabled seller video feature for cost, bandwidth, and moderation needs before increasing caps.
 
-## Before a production deployment
+## Production deployment record
 
-1. Review the branch diff and make sure no unrelated or sensitive files are included.
-2. Verify production and preview variables are aligned with the intended feature differences.
-3. Apply schema migrations only after rehearsing them; deploy compatible API code with the schema change.
-4. Smoke-test authentication, product listing, seller publishing, orders, media, admin access, and relevant feature flags.
-5. Check service/provider logs and resource usage after release. Do not interpret an HTTP success response from a third-party send request as proof that a user received the message.
+The 1.0.0 code is deployed to the custom production storefront. Health, categories, and catalog endpoints were smoke-tested. The production catalog is empty, so live seller publishing, COD checkout, and order notification acceptance remain unverified. This pilot checklist's wider localization, legal, operational, and support items remain open before expanding beyond the current Tamil Nadu scope.

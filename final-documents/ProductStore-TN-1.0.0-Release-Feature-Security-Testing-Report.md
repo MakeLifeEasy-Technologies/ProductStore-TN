@@ -142,18 +142,19 @@ Production currently has **no products and no active seller listings**. The publ
 
 Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, CSS content-hash generation, and `git diff --check` passed. In the latest deployment cycle, storefront readiness and catalog returned HTTP 200; the catalog was empty. Browser inspection confirmed username/password is first and Google is the final sign-in/signup option. Google automatic account selection is disabled after Product Store logout; this does not log the user out of Google itself.
 
-## Current 1.0.0 candidate — deployment pending
+## 1.0.0 production release record
 
-The following work is in the local working tree only and must not be confused with the currently deployed application:
+**Production branch:** `production`
 
-- Persistent recipient-scoped notifications cover order creation and lifecycle changes; admins can send audited in-app announcements.
-- Seller order tools expose the in-transit status; rejection is recorded separately from the legacy cancellation status.
-- Superadmins can view on-demand Cloudflare D1 database size and R2 object/byte totals. This is not billing data and does not provide in-app quota editing.
-- Account emails, new order delivery details, and seller business addresses are encrypted using `PERSONAL_DATA_KEY`; email lookup uses a keyed HMAC. Seller contact phones continue to use `PHONE_DATA_KEY`.
-- Google sign-in is disabled by default in both UI and API. Existing verified Google-only members can set an application password through account email recovery.
-- Legacy plaintext account emails, order details, and seller addresses still require the superadmin backfill after deployment. Phone OTP delivery remains unverified; no last-four-digit recovery is implemented. Application operators can decrypt protected values as needed; this is encryption at rest, not end-to-end encryption.
+**Custom domain:** https://store.makelifeeasy.co.in
 
-Candidate validation: **84 tests passed, 0 failed**; JavaScript syntax checks, migration-chain verification through `0026`, `git diff --check`, and the production Pages build passed. The build emits the existing duplicate translation-key warning at [app.js](../app.js) lines 516 and 549. Production migrations `0024`–`0026` are applied and the required encrypted secret names are configured. Application deployment, legacy-data backfill, live Cloudflare usage, and end-to-end production notification/order acceptance have not yet been verified.
+The release is pushed to the production branch and active. Production D1 migrations `0024`–`0026` are applied. `PERSONAL_DATA_KEY` and the least-privilege Cloudflare D1 reporting token are configured as encrypted secrets; the operator confirmed secure backup of the encryption key. The superadmin personal-data backfill ran successfully. Count-only checks confirmed **0 pending legacy account emails, 0 order delivery records, and 0 seller business addresses**.
+
+Automated validation: **84 tests passed, 0 failed**; JavaScript syntax checks, migration-chain verification through `0026`, `git diff --check`, and the production Pages build passed. The build emits the existing duplicate translation-key warning at [app.js](../app.js) lines 516 and 549.
+
+Production smoke checks: health live/ready, categories, and catalog returned HTTP 200; the catalog is empty. Browser review confirmed application-password/email-code sign-in and no Google sign-in option. The Google API returned HTTP 410 as configured. The superadmin Cloudflare D1/R2 usage panel loaded. `DISABLE_CHECKOUT=false` is present in the deployed runtime configuration.
+
+**Remaining acceptance limits:** The empty production catalog prevented a live COD order and end-to-end order-notification test. Phone OTP delivery has not been verified. Cloudflare size reporting is on-demand and not a billing meter or quota editor. This is encryption at rest; authorized application services can decrypt data when needed. No independent security audit or certification was performed.
 
 ## Operational follow-up
 

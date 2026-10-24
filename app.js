@@ -1474,7 +1474,7 @@ import QRCode from 'qrcode';
     if(page==='profile'&&state.user?.role==='superadmin'&&API_BASE_URL){
       const resourceSection=document.createElement('section');
       resourceSection.className='dashboard-section';
-      resourceSection.innerHTML='<div class="dashboard-section-head"><h3>Cloud resource usage</h3><button class="text-link" data-action="cloud-usage">Refresh metrics ↻</button></div><div id="cloudResourceUsage"><p class="faint">Usage metrics are requested only when a superadmin opens this panel.</p></div><p class="faint">This view is read-only. Adjust application caps through the protected deployment configuration after reviewing usage and a rollback plan.</p><button class="text-button" data-action="encrypt-personal-data">Encrypt legacy order and seller addresses</button>';
+      resourceSection.innerHTML='<div class="dashboard-section-head"><h3>Cloud resource usage</h3><button class="text-link" data-action="cloud-usage">Refresh metrics ↻</button></div><div id="cloudResourceUsage"><p class="faint">Usage metrics are requested only when a superadmin opens this panel.</p></div><p class="faint">This view is read-only. Adjust application caps through the protected deployment configuration after reviewing usage and a rollback plan.</p><button class="text-button" data-action="encrypt-personal-data">Encrypt legacy personal data</button>';
       section.insertBefore(resourceSection,section.querySelector('#adminSellerList'));
     }
     if(page==='profile'&&state.user&&!PREVIEW_MODE&&!['admin','superadmin','rider'].includes(state.user.role)){

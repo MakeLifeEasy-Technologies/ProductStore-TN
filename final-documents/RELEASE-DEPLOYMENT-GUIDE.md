@@ -1,6 +1,6 @@
 # ProductStore TN 1.0.0 — secure deployment guide
 
-**Status:** 1.0.0 has not been released. The current production site is an earlier pre-release deployment. Production secrets are configured and migrations `0024`–`0026` have been applied; application deployment, the legacy data backfill, and release acceptance remain.
+**Status:** 1.0.0 is deployed to production at https://store.makelifeeasy.co.in. Production migrations `0024`–`0026` are applied, the encryption-key backup is confirmed, and the superadmin legacy personal-data backfill has been verified complete.
 
 Do not send secret values through chat, email, source control, screenshots, or this document. Enter secrets only in Cloudflare's encrypted Pages secret settings. Keep a secure offline/password-manager backup of encryption keys before encrypting production data.
 
@@ -83,7 +83,7 @@ Record the resulting deployment URL and commit identifier in the release handove
 
 ## 6. Encrypt existing order and seller-address data
 
-After the new API is deployed and `PERSONAL_DATA_KEY` is available, sign in as the superadmin and use the **Encrypt legacy personal data** action in the superadmin security/data-protection panel. Repeat the action until the UI reports there is no more legacy data. The endpoint processes bounded batches and covers account emails, order delivery details, and seller business addresses. Verify API responses and use count-only database queries to confirm no legacy plaintext remains before announcing the release.
+The superadmin used **Encrypt legacy personal data** after deployment. It processes bounded batches across account emails, order delivery details, and seller business addresses. A count-only production query confirmed zero pending legacy records in all three categories. Repeat this action after any future migration that introduces legacy plaintext personal data, and re-run count-only verification.
 
 Keep the key backed up and access-limited. If backfill stops, inspect the surfaced error and resume; do not delete old data or rotate the key to work around a failure.
 
