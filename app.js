@@ -647,6 +647,7 @@ import QRCode from 'qrcode';
   let currentTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   let csrfToken = null;
   let googleScriptPromise = null;
+  let googleIdentityInitialized = false;
   let categories = [];
   const categoryIcons = { food:'◒', textiles:'▧', home:'⌂', fresh:'❋', bike:iconSvg('arrowUpRight'), beauty:'✿', 'wall-art':'▤', 'fan-art':iconSvg('star') };
   const categoryCodeByType = { Food:'food', Textiles:'textiles', Home:'home', Fresh:'fresh', Bike:'bike', Beauty:'beauty', 'Wall art':'wall-art', 'Fan art':'fan-art' };
@@ -1625,7 +1626,10 @@ import QRCode from 'qrcode';
       await googleScriptPromise;
       const container=$('#googleSignInButton');
       if(!container||!window.google?.accounts?.id)return;
-      window.google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleGoogleCredential,locale:currentLanguage==='ta'?'ta':'en'});
+      if(!googleIdentityInitialized){
+        window.google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleGoogleCredential,locale:currentLanguage==='ta'?'ta':'en'});
+        googleIdentityInitialized=true;
+      }
       const buttonWidth=Math.max(200,Math.min(320,Math.floor(container.getBoundingClientRect().width)));
       container.replaceChildren();
       window.google.accounts.id.renderButton(container,{theme:currentTheme==='dark'?'filled_black':'outline',size:'large',text:'continue_with',shape:'rectangular',width:buttonWidth});
