@@ -6,7 +6,7 @@ import { buildSync } from 'esbuild';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const output = join(root, 'dist');
-const files = ['index.html', 'app.js', 'styles.css', 'media.css', 'favicon.svg'];
+const files = ['index.html', 'app.js', 'styles.css', 'media.css', 'landing.css', 'favicon.svg'];
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
@@ -42,6 +42,7 @@ const brandLogoUrl = `${brandLogoPath}?v=${contentHash(readFileSync(join(root, '
 const indexHtml = readFileSync(join(root, 'index.html'), 'utf8')
   .replace('href="/styles.css"', `href="/styles.css?v=${contentHash(readFileSync(join(output, 'styles.css')))}"`)
   .replace('href="/media.css"', `href="/media.css?v=${contentHash(readFileSync(join(output, 'media.css')))}"`)
+  .replace('href="/landing.css"', `href="/landing.css?v=${contentHash(readFileSync(join(output, 'landing.css')))}"`)
   .replace('src="/runtime-config.js"', `src="/runtime-config.js?v=${contentHash(runtimeConfig)}"`)
   .replaceAll(brandLogoPath, brandLogoUrl)
   .replace('src="/app.js"', `src="/app.js?v=${contentHash(readFileSync(join(output, 'app.js')))}"`);

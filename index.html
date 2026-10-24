@@ -3,10 +3,58 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f8f8f5"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
   <title>Product Store — MakeLifeEasy</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/media.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/media.css"><link rel="stylesheet" href="/landing.css">
 </head>
 <body>
-  <div class="app-shell">
+  <main class="welcome-screen" id="welcomeScreen" aria-labelledby="welcomeTitle">
+    <div class="welcome-shell">
+      <header class="welcome-topbar">
+        <div class="welcome-brand">
+          <img src="/branding/product-store-animated-logo.svg" alt="">
+          <span>make<span>life</span>easy<small>PRODUCT STORE</small></span>
+        </a>
+        <div class="welcome-top-actions">
+          <button class="welcome-language-toggle" id="welcomeLanguageToggle" type="button" aria-label="Switch language to Tamil">தமிழ்</button>
+        </div>
+      </header>
+      <section class="welcome-content">
+        <div class="welcome-intro">
+          <div class="eyebrow"><span></span><span id="welcomeKicker">MADE WITH CARE IN TAMIL NADU</span></div>
+          <h1 id="welcomeTitle">Discover local.<br><em>Support local.</em></h1>
+          <p id="welcomeDescription">Find something made nearby, or bring your shop online.</p>
+        </div>
+        <div class="welcome-paths">
+          <article class="welcome-path-card welcome-shopper">
+            <span class="welcome-card-icon" aria-hidden="true">⌕</span>
+            <div class="journey-card-kicker" id="shopperPathKicker">FOR SHOPPERS</div>
+            <h2 id="shopperPathTitle">Find something made nearby.</h2>
+            <p id="shopperPathDescription">Browse freely. Create an account when you’re ready to order.</p>
+            <ol>
+              <li id="shopperStepOne">Explore local finds</li>
+              <li id="shopperStepTwo">Choose a local shop</li>
+              <li id="shopperStepThree">Pay cash on delivery</li>
+            </ol>
+            <button class="button-dark" type="button" data-action="welcome-signup" data-role="buyer" id="welcomeExploreButton">Explore local finds <span>↘</span></button>
+          </article>
+          <article class="welcome-path-card welcome-seller">
+            <span class="welcome-card-icon" aria-hidden="true">↗</span>
+            <div class="journey-card-kicker" id="sellerPathKicker">FOR SELLERS</div>
+            <h2 id="sellerPathTitle">Bring your shop online.</h2>
+            <p id="sellerPathDescription">A few simple steps to reach local customers.</p>
+            <ol>
+              <li id="sellerStepOne">Create your account</li>
+              <li id="sellerStepTwo">Submit your shop for review</li>
+              <li id="sellerStepThree">Publish after approval</li>
+            </ol>
+            <button class="button-dark" type="button" data-action="welcome-signup" data-role="seller" id="welcomeSellerButton">Start selling <span>↗</span></button>
+          </article>
+        </div>
+        <p class="welcome-signin-prompt"><span id="welcomeExistingAccountText">Already have an account?</span> <button type="button" data-action="welcome-signin" id="welcomeSigninButton">Sign in</button></p>
+      </section>
+      <div class="welcome-decoration" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+  </main>
+  <div class="app-shell hidden">
     <aside class="sidebar">
       <div class="sidebar-brand-row"><a class="brand" href="#home" aria-label="Product Store home"><img class="brand-mark" src="/branding/product-store-animated-logo.svg" alt=""><span class="brand-word">make<span>life</span>easy<small>PRODUCT STORE</small></span></a><button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7"></path></svg></button></div>
       <button class="location-switch" id="locationSwitch" type="button" aria-label="Choose shopping district"><span class="pin">⌖</span><span><small>SHOPPING IN</small><strong id="locationName">Chennai, Tamil Nadu</strong></span><span class="chev">⌄</span></button>
@@ -59,7 +107,7 @@
       </footer>
     </main>
   </div>
-  <nav class="mobile-nav"><button class="selected" data-page="home"><span>⌂</span>Discover</button><button data-page="explore"><span>⌕</span>Explore</button><button data-page="ideas"><span>✳</span>Innovate</button><button data-page="following"><span>◎</span>People</button><button data-page="messages"><span>✉</span>Messages</button><button data-page="profile"><span>◉</span>You</button></nav>
+  <nav class="mobile-nav hidden"><button class="selected" data-page="home"><span>⌂</span>Discover</button><button data-page="explore"><span>⌕</span>Explore</button><button data-page="ideas"><span>✳</span>Innovate</button><button data-page="following"><span>◎</span>People</button><button data-page="messages"><span>✉</span>Messages</button><button data-page="profile"><span>◉</span>You</button></nav>
   <div class="modal-backdrop hidden" id="modalBackdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div id="modalBody"></div></section></div>
   <script src="/runtime-config.js"></script><script src="/app.js" type="module"></script>
 </body>

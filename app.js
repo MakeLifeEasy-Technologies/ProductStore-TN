@@ -6,6 +6,7 @@ import QRCode from 'qrcode';
   const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
   const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
   const LANGUAGE_KEY = 'mle-product-store-language';
+  const WELCOME_KEY = 'mle-product-store-welcome-seen';
   const copy = {
     en: {
       languageLabel:'EN',
@@ -16,7 +17,29 @@ import QRCode from 'qrcode';
       heroTitle:'Find your kind<br>of <em>local.</em>',
       heroDescription:'Discover independent shops and products from across Tamil Nadu, all in one place.',
       explore:'Explore the store',
+      startSelling:'Start selling',
       heroTrust:'A marketplace for local businesses.',
+      welcomeKicker:'MADE WITH CARE IN TAMIL NADU',
+      welcomeTitle:'Discover local.<br><em>Support local.</em>',
+      welcomeDescription:'Find something made nearby, or bring your shop online.',
+      welcomeExplore:'Explore local finds',
+      welcomeSeller:'Start selling',
+      welcomeExistingAccount:'Already have an account?',
+      welcomeHowItWorks:'How it works',
+      journeyKicker:'MADE FOR TAMIL NADU',
+      journeyTitle:'A local marketplace for everyone.',
+      shopperPathKicker:'FOR SHOPPERS',
+      shopperPathTitle:'Find something made nearby.',
+      shopperPathDescription:'Browse freely. Create an account when you’re ready to order.',
+      shopperStepOne:'Explore local finds',
+      shopperStepTwo:'Choose a local shop',
+      shopperStepThree:'Pay cash on delivery',
+      sellerPathKicker:'FOR SELLERS',
+      sellerPathTitle:'Bring your shop online.',
+      sellerPathDescription:'A few simple steps to reach local customers.',
+      sellerStepOne:'Create your account',
+      sellerStepTwo:'Submit your shop for review',
+      sellerStepThree:'Publish after approval',
       localEdit:'THE LOCAL EDIT',
       sellerHere:'Your shop<br>could be here.',
       sellerOpen:'Seller onboarding is open',
@@ -107,7 +130,7 @@ import QRCode from 'qrcode';
       createAccountHelp:'Shop local or open a seller account.',
       accountSecurity:'Keep your password and codes private. We will never ask you to send them.',
       accountMenuTitle:'Your account',
-      accountProfile:'My profile',
+      accountProfile:'See profile',
       accountSignOut:'Sign out',
       readPrivacy:'Read the privacy notice',
       shopper:'Shopper',
@@ -253,7 +276,29 @@ import QRCode from 'qrcode';
       heroTitle:'உள்ளூரில் உருவான<br><em>அருமையானவை.</em>',
       heroDescription:'தமிழ்நாட்டின் உள்ளூர் கடைகளையும் தயாரிப்புகளையும் ஒரே இடத்தில் கண்டறியுங்கள்.',
       explore:'கடைகளைப் பாருங்கள்',
+      startSelling:'விற்பனையைத் தொடங்குங்கள்',
       heroTrust:'உள்ளூர் வணிகங்களுக்கான சந்தை.',
+      welcomeKicker:'தமிழ்நாட்டின் அன்புடன் உருவாக்கப்பட்டது',
+      welcomeTitle:'உள்ளூரைக் கண்டறியுங்கள்.<br><em>உள்ளூரை ஆதரியுங்கள்.</em>',
+      welcomeDescription:'அருகில் உருவான பொருட்களைப் பாருங்கள் அல்லது உங்கள் கடையை இணையத்தில் தொடங்குங்கள்.',
+      welcomeExplore:'உள்ளூர் பொருட்களைப் பாருங்கள்',
+      welcomeSeller:'விற்பனையைத் தொடங்குங்கள்',
+      welcomeExistingAccount:'ஏற்கெனவே கணக்கு உள்ளதா?',
+      welcomeHowItWorks:'எப்படிச் செயல்படுகிறது',
+      journeyKicker:'தமிழ்நாட்டிற்காக உருவான சந்தை',
+      journeyTitle:'அனைவருக்கும் உள்ளூர் சந்தை.',
+      shopperPathKicker:'வாடிக்கையாளர்களுக்கு',
+      shopperPathTitle:'அருகிலுள்ள பொருட்களைக் கண்டறியுங்கள்.',
+      shopperPathDescription:'சுதந்திரமாகப் பாருங்கள். ஆர்டர் செய்யும்போது கணக்கை உருவாக்குங்கள்.',
+      shopperStepOne:'உள்ளூர் பொருட்களைப் பாருங்கள்',
+      shopperStepTwo:'உள்ளூர் கடையைத் தேர்ந்தெடுங்கள்',
+      shopperStepThree:'பொருள் வரும்போது பணம் செலுத்துங்கள்',
+      sellerPathKicker:'விற்பனையாளர்களுக்கு',
+      sellerPathTitle:'உங்கள் கடையை இணையத்தில் தொடங்குங்கள்.',
+      sellerPathDescription:'உள்ளூர் வாடிக்கையாளர்களைச் சென்றடைய சில எளிய படிகள்.',
+      sellerStepOne:'கணக்கை உருவாக்குங்கள்',
+      sellerStepTwo:'கடை விவரங்களைச் சமர்ப்பியுங்கள்',
+      sellerStepThree:'ஒப்புதல் கிடைத்ததும் பொருட்களைப் பதிவிடுங்கள்',
       localEdit:'உள்ளூர் சிறப்புகள்',
       sellerHere:'உங்கள் கடையும்<br>இங்கே இருக்கலாம்.',
       sellerOpen:'விற்பனையாளர் பதிவு திறந்துள்ளது',
@@ -343,7 +388,7 @@ import QRCode from 'qrcode';
       createAccountHelp:'உள்ளூர் கடைகளை வாங்குங்கள் அல்லது விற்பனையாளர் கணக்கைத் தொடங்குங்கள்.',
       accountSecurity:'கடவுச்சொல் மற்றும் குறியீடுகளை ரகசியமாக வைத்திருங்கள். அவற்றை எங்களுக்கு அனுப்பச் சொல்லமாட்டோம்.',
       accountMenuTitle:'உங்கள் கணக்கு',
-      accountProfile:'என் சுயவிவரம்',
+      accountProfile:'சுயவிவரத்தைப் பாருங்கள்',
       accountSignOut:'வெளியேறு',
       readPrivacy:'தனியுரிமை விவரங்களைப் பாருங்கள்',
       shopper:'வாடிக்கையாளர்',
@@ -853,6 +898,36 @@ import QRCode from 'qrcode';
       languageToggle.title=text('languageAction');
       languageToggle.setAttribute('aria-label',text('languageAction'));
     });
+    const welcomeLanguageToggle=$('#welcomeLanguageToggle');
+    if(welcomeLanguageToggle){
+      welcomeLanguageToggle.textContent=currentLanguage==='en'?'தமிழ்':'EN';
+      welcomeLanguageToggle.title=text('languageAction');
+      welcomeLanguageToggle.setAttribute('aria-label',text('languageAction'));
+    }
+    const welcomeSet=(selector,value,html=false)=>{
+      const element=$(selector);
+      if(element){if(html)element.innerHTML=value;else element.textContent=value;}
+    };
+    welcomeSet('#welcomeKicker',text('welcomeKicker'));
+    welcomeSet('#welcomeTitle',text('welcomeTitle'),true);
+    welcomeSet('#welcomeDescription',text('welcomeDescription'));
+    welcomeSet('#shopperPathKicker',text('shopperPathKicker'));
+    welcomeSet('#shopperPathTitle',text('shopperPathTitle'));
+    welcomeSet('#shopperPathDescription',text('shopperPathDescription'));
+    welcomeSet('#shopperStepOne',text('shopperStepOne'));
+    welcomeSet('#shopperStepTwo',text('shopperStepTwo'));
+    welcomeSet('#shopperStepThree',text('shopperStepThree'));
+    welcomeSet('#welcomeExploreButton',`${text('welcomeExplore')} <span>↘</span>`,true);
+    welcomeSet('#sellerPathKicker',text('sellerPathKicker'));
+    welcomeSet('#sellerPathTitle',text('sellerPathTitle'));
+    welcomeSet('#sellerPathDescription',text('sellerPathDescription'));
+    welcomeSet('#sellerStepOne',text('sellerStepOne'));
+    welcomeSet('#sellerStepTwo',text('sellerStepTwo'));
+    welcomeSet('#sellerStepThree',text('sellerStepThree'));
+    welcomeSet('#welcomeSellerButton',`${text('welcomeSeller')} <span>↗</span>`,true);
+    welcomeSet('#welcomeExistingAccountText',text('welcomeExistingAccount'));
+    welcomeSet('#welcomeSigninButton',text('signIn'));
+    welcomeSet('#welcomeReopenButton',text('welcomeHowItWorks'));
     applyTheme(currentTheme);
     const home=$('#view-home');
     if(home){
@@ -865,10 +940,6 @@ import QRCode from 'qrcode';
       set('.hero-copy>p',text('heroDescription'));
       set('#exploreButton',`${text('explore')} <span>↘</span>`,true);
       set('.hero-trust',`<b>✳</b> ${text('heroTrust')}`,true);
-      set('.hero-art-kicker',text('localEdit'));
-      set('.hero-empty-art>strong',text('sellerHere'),true);
-      set('.hero-art-caption',text('sellerOpen'));
-      set('.hero-seller-link',`${text('sellerSignup')} <b>↗</b>`,true);
       set('.category-intro small',text('categoryIntro'));
       set('.category-intro b',text('categoryHeading'));
       const hasCatalog=PREVIEW_MODE||state.products.length>0;
@@ -1456,6 +1527,22 @@ import QRCode from 'qrcode';
     if(!usage)return;
     target.innerHTML=`<div class="dashboard-metrics"><div class="dashboard-metric"><b>${escapeHtml(formatResourceBytes(usage.d1.file_size_bytes))}</b><span>D1 database size</span></div><div class="dashboard-metric"><b>${Number(usage.d1.table_count)}</b><span>D1 tables</span></div><div class="dashboard-metric"><b>${Number(usage.r2.object_count)}</b><span>R2 objects</span></div><div class="dashboard-metric"><b>${escapeHtml(formatResourceBytes(usage.r2.stored_bytes))}</b><span>R2 stored object bytes</span></div></div><p class="faint">${escapeHtml(usage.note)} Measured ${new Date(usage.measured_at).toLocaleString()}.</p>`;
   }
+  function showWelcome() {
+    $('.app-shell').classList.add('hidden');
+    $('.mobile-nav').classList.add('hidden');
+    $('#welcomeScreen').classList.remove('hidden');
+    window.scrollTo({top:0});
+    $('#welcomeExploreButton').focus();
+  }
+  function dismissWelcome(page='home') {
+    localStorage.setItem(WELCOME_KEY,'seen');
+    $('#welcomeScreen').classList.add('hidden');
+    $('.app-shell').classList.remove('hidden');
+    $('.mobile-nav').classList.remove('hidden');
+    if(page)renderPage(page);
+    window.scrollTo({top:0});
+    (page==='explore'?$('#searchInput'):$('#exploreButton')).focus();
+  }
   function renderPage(page) {
     closeAccountMenu();
     const titles={home:'Discover',shop:'Shop profile',explore:'Explore',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
@@ -1990,7 +2077,7 @@ import QRCode from 'qrcode';
     if(!menu||!state.user)return;
     if(!menu.classList.contains('hidden')){closeAccountMenu();return;}
     menu.setAttribute('aria-label',text('accountMenuTitle'));
-    menu.innerHTML=`<div class="account-menu-heading"><b>${escapeHtml(state.user.name||text('accountMenuTitle'))}</b>${state.user.username?`<small>@${escapeHtml(state.user.username)}</small>`:''}</div><button type="button" role="menuitem" data-action="account-profile">${text('accountProfile')}</button><button type="button" role="menuitem" data-action="logout">${text('accountSignOut')}</button>`;
+    menu.innerHTML=`<div class="account-menu-heading"><b>${escapeHtml(state.user.name||text('accountMenuTitle'))}</b>${state.user.username?`<small>@${escapeHtml(state.user.username)}</small>`:''}</div><button type="button" role="menuitem" data-action="account-profile">${text('accountProfile')}</button><button type="button" class="account-menu-signout" role="menuitem" data-action="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"></path><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path></svg>${text('accountSignOut')}</button>`;
     menu.classList.remove('hidden');
     $('#accountButton').setAttribute('aria-expanded','true');
     menu.querySelector('[data-action="account-profile"]')?.focus();
@@ -1998,7 +2085,7 @@ import QRCode from 'qrcode';
   function syncUser() {
     const user=state.user;$('#topAvatar').textContent=user?(user.name||user.storeName||'Y').slice(0,1).toUpperCase():'G';
     $('#accountButton').title=user?`${user.name} · ${user.role}`:`${text('signIn')} / ${text('createAccount')}`;
-    $('#accountButton').setAttribute('aria-label',user?`${text('accountMenuTitle')}: ${user.name}`:text('signIn'));
+    $('#accountButton').setAttribute('aria-label',user?text('accountProfile'):text('signIn'));
     $('#accountButton').setAttribute('aria-haspopup',user?'menu':'dialog');
     $('#accountButton').setAttribute('aria-expanded','false');
     $('#sellerCta').textContent=user?.role==='seller'?'Seller dashboard':'Open your store';
@@ -2164,6 +2251,9 @@ import QRCode from 'qrcode';
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
+    if(action==='welcome-signup'){dismissWelcome(null);authModal('signup',button.dataset.role==='seller'?'seller':'buyer');return;}
+    if(action==='welcome-signin'){dismissWelcome(null);authModal('login');return;}
+    if(action==='welcome-open'){showWelcome();return;}
     if(action==='cloud-usage'){renderCloudResourceUsage();return;}
     if(action==='encrypt-personal-data'){
       if(!window.confirm('Encrypt legacy order delivery details, account emails, and seller business addresses now? Confirm PERSONAL_DATA_KEY is configured and securely backed up first.'))return;
@@ -2543,6 +2633,13 @@ import QRCode from 'qrcode';
   languageToggle.setAttribute('aria-label','Switch language to Tamil');
   $('#themeToggle').before(languageToggle);
   languageToggle.addEventListener('click',()=>applyLanguage(currentLanguage==='en'?'ta':'en'));
+  const welcomeReopenButton=document.createElement('button');
+  welcomeReopenButton.type='button';
+  welcomeReopenButton.className='welcome-reopen-button';
+  welcomeReopenButton.id='welcomeReopenButton';
+  welcomeReopenButton.dataset.action='welcome-open';
+  $('#themeToggle').before(welcomeReopenButton);
+  $('#welcomeLanguageToggle').addEventListener('click',()=>applyLanguage(currentLanguage==='en'?'ta':'en'));
   $('#sidebarToggle')?.addEventListener('click',()=>{
     const shell=$('.app-shell');
     const mediumViewport=window.matchMedia('(min-width: 901px) and (max-width: 1100px)').matches;
@@ -2600,5 +2697,8 @@ import QRCode from 'qrcode';
   applyTheme(currentTheme);
   initializeMotion();
   $('#themeToggle').addEventListener('click',toggleTheme);
-  $('#cartCount').textContent=state.cart.length;syncUser();syncLocation();renderHomeGrid();renderPage('home');applyLanguage();bootstrapApi();processAccountLink();
+  $('#cartCount').textContent=state.cart.length;syncUser();syncLocation();renderHomeGrid();renderPage('home');applyLanguage();
+  if(localStorage.getItem(WELCOME_KEY)!=='seen'&&['','#home'].includes(window.location.hash))showWelcome();
+  else{$('#welcomeScreen').classList.add('hidden');$('.app-shell').classList.remove('hidden');$('.mobile-nav').classList.remove('hidden');}
+  bootstrapApi();processAccountLink();
 })();

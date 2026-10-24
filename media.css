@@ -410,10 +410,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .account-menu-heading small{color:var(--muted);font-size:10px}
 .account-menu button{width:100%;padding:10px;border:0;border-radius:5px;background:transparent;text-align:left;color:var(--ink);font-size:11px}
 .account-menu button:hover,.account-menu button:focus-visible{outline:0;background:#f1f4ed}
+.account-menu .account-menu-signout{display:flex;align-items:center;gap:8px;margin-top:3px;padding:8px 10px;border-top:1px solid var(--line);border-radius:0 0 5px 5px;color:var(--muted);font-size:10px}
+.account-menu .account-menu-signout svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.account-menu .account-menu-signout:hover,.account-menu .account-menu-signout:focus-visible{background:#f8f1ef;color:#8a4f45}
 :root[data-theme=dark] .account-menu{border-color:#394638;background:#232a23}
 :root[data-theme=dark] .account-menu-heading{border-color:#394638}
 :root[data-theme=dark] .account-menu button{color:#e2e7df}
 :root[data-theme=dark] .account-menu button:hover,:root[data-theme=dark] .account-menu button:focus-visible{background:#303a30}
+:root[data-theme=dark] .account-menu .account-menu-signout{border-color:#394638;color:#bac2b5}
+:root[data-theme=dark] .account-menu .account-menu-signout:hover,:root[data-theme=dark] .account-menu .account-menu-signout:focus-visible{background:#3a2d2b;color:#f0b4a8}
 @media(max-width:600px){.account-menu{top:62px;right:10px}}
 @media print{body *{visibility:hidden!important}#modalBackdrop{display:block!important;position:static!important;padding:0!important;background:transparent!important}.modal{position:static!important;max-height:none!important;overflow:visible!important;padding:0!important;border:0!important;box-shadow:none!important}.modal-close,.modal-language-toggle,.shop-share-layout>h2,.shop-share-layout>p,.shop-share-link,.shop-share-actions{display:none!important}.shop-ad-poster,.shop-ad-poster *{visibility:visible!important}.shop-ad-poster{position:fixed!important;inset:0!important;display:grid!important;align-content:center!important;width:180mm!important;height:250mm!important;max-width:none!important;margin:auto!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}.shop-ad-poster h3{font-size:38pt!important}.shop-ad-poster img{width:90mm!important;height:90mm!important}.shop-ad-poster small{font-size:10pt!important}.shop-ad-poster>b{font-size:13pt!important}}
 @keyframes sun-breathe{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.035);opacity:.78}}
