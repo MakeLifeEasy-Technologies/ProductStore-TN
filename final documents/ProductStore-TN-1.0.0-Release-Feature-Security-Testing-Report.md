@@ -110,6 +110,16 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 
 The automated checks validate application behavior and schema/query compatibility; they do not replace production monitoring, privacy review, legal review, or an independent security assessment.
 
+## Follow-up implementation: guided account setup
+
+This is a post-release follow-up and is **not yet deployed**. It adds a resumable two-step setup for newly verified or otherwise incomplete accounts across email/password, Google, and phone authentication:
+
+- Required display name, unique username, and Tamil Nadu district; optional short bio and private account photo.
+- A clear privacy notice explains that the selected district appears on the public profile and community profiles/posts are public.
+- Seller signups complete the profile and then land at the existing seller application. Shopper profiles receive a green Shopper Member badge and a protected action to start a seller application without creating duplicate seller memberships.
+- `0023_account_profile_setup.sql` stores setup completion and backfills previously verified accounts so existing members are not unexpectedly forced through onboarding.
+- Local verification for this follow-up: **73 tests passed, 0 failed**, Pages build passed, and JavaScript syntax/whitespace checks passed. Migration `0023` has not been applied to production; deploy the code and migration together before enabling this flow.
+
 ## Operational follow-up
 
 1. Monitor R2 usage and failed media uploads as the community grows; pilot limits are application limits, not a guarantee of available storage.

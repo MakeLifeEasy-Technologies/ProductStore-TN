@@ -730,7 +730,7 @@ async function userOutput(db, userId) {
               u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at, u.innovate_score,
               (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
               u.avatar_media_id IS NOT NULL AS has_avatar,
-              u.shopping_district_id, d.name_en AS shopping_district_name, u.created_at
+              u.shopping_district_id, d.name_en AS shopping_district_name, u.profile_setup_completed_at, u.created_at
        FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id WHERE u.id = ?`,
     )
     .bind(userId)
@@ -756,6 +756,7 @@ async function userOutput(db, userId) {
     phone_number: null,
     phone_verified: Boolean(user.phone_verified_at),
     email_verified: Boolean(user.email_verified_at || user.phone_verified_at),
+    profile_setup_complete: Boolean(user.profile_setup_completed_at),
     is_admin: roles.results.some((role) => role.role_code === 'admin'),
     is_superadmin: roles.results.some((role) => role.role_code === 'superadmin'),
     seller_memberships: memberships.results,
@@ -873,6 +874,63 @@ async function createSeller(db, env, user, storeName, location) {
   if (!result[0]?.meta?.changes) {
     throw new HttpError(409, `This pilot has reached its ${sellerLimit}-seller account limit. Email info@makelifeeasy.co.in to ask about availability.`);
   }
+}
+
+async function completeAccountProfile(request, env, active) {
+  const body = await readJson(request);
+  const name = String(body.display_name || '').trim();
+  const username = await requireAvailableUsername(env.DB, body.username, active.user.id);
+  const bio = String(body.bio || '').trim();
+  const location = String(body.location || '').trim();
+  if (name.length < 2 || name.length > 120 || bio.length > 500) {
+    throw new HttpError(422, 'Profile name or bio is invalid.');
+  }
+  if (!location) throw new HttpError(422, 'Choose your district to continue.');
+  const district = await env.DB
+    .prepare('SELECT id FROM districts WHERE is_active = 1 AND name_en = ? COLLATE NOCASE')
+    .bind(location)
+    .first();
+  if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
+
+  await updateUserUsername(env.DB, active.user.id, username);
+  await env.DB.prepare('UPDATE users SET display_name = ?, bio = ?, shopping_district_id = ? WHERE id = ?')
+    .bind(name, bio, district.id, active.user.id)
+    .run();
+
+  if (active.user.account_type === 'seller') {
+    const seller = await sellerForUser(env.DB, active.user.id);
+    if (seller) {
+      await env.DB.prepare('UPDATE sellers SET home_district_id = ? WHERE id = ?')
+        .bind(district.id, seller.id)
+        .run();
+    } else {
+      await createSeller(env.DB, env, { ...active.user, display_name: name }, body.store_name, location);
+    }
+  }
+
+  await env.DB.prepare(`UPDATE users SET profile_setup_completed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE id = ? AND profile_setup_completed_at IS NULL`)
+    .bind(active.user.id)
+    .run();
+  return json({ user: await userOutput(env.DB, active.user.id), csrf_token: active.session.csrf_token });
+}
+
+async function upgradeShopperToSeller(request, env, active) {
+  if (active.user.account_type !== 'buyer') {
+    throw new HttpError(409, 'This account already has seller access.');
+  }
+  if (await sellerForUser(env.DB, active.user.id)) {
+    throw new HttpError(409, 'This account already has a seller profile.');
+  }
+  const body = await readJson(request);
+  const storeName = String(body.store_name || '').trim();
+  if (storeName.length < 2 || storeName.length > 160) {
+    throw new HttpError(422, 'Store name must have between 2 and 160 characters.');
+  }
+  const district = String(body.location || active.user.shopping_district_name || '').trim();
+  if (!district) throw new HttpError(422, 'Choose your district to continue.');
+  await createSeller(env.DB, env, active.user, storeName, district);
+  return json({ user: await userOutput(env.DB, active.user.id), csrf_token: active.session.csrf_token }, 201);
 }
 
 async function sellerApplication(db, env, userId) {
@@ -2575,6 +2633,14 @@ async function handleRequest(request, env) {
   if (method === 'PUT' && path === '/api/v1/seller/application') {
     const active = await requireMutation(request, env.DB);
     return submitSellerApplication(request, env, active);
+  }
+  if (method === 'POST' && path === '/api/v1/users/me/onboarding') {
+    const active = await requireMutation(request, env.DB);
+    return completeAccountProfile(request, env, active);
+  }
+  if (method === 'POST' && path === '/api/v1/users/me/seller-upgrade') {
+    const active = await requireMutation(request, env.DB);
+    return upgradeShopperToSeller(request, env, active);
   }
   if (method === 'PATCH' && path === '/api/v1/seller/delivery') {
     const active = await requireMutation(request, env.DB);

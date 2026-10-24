@@ -343,6 +343,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @keyframes orbit-drift{to{transform:rotate(360deg)}}
 @keyframes leaf-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
 @keyframes stamp-float{0%,100%{transform:translateY(0) rotate(8deg)}50%{transform:translateY(-5px) rotate(5deg)}}
+.member-role-tag{display:inline-flex;align-items:center;width:max-content;margin-top:4px;padding:4px 8px;border-radius:999px;background:#e7f5e9;color:#24733b;font-size:9px;font-weight:800;letter-spacing:.08em}
+.onboarding-progress{margin:18px 0 14px;padding:9px 11px;border-radius:5px;background:#f1f4ed;color:#52654d;font-size:10px;font-weight:700}
+.onboarding-privacy-note{margin:8px 0;padding:10px 11px;border-left:3px solid #72866a;background:#f7f8f4;color:#656b60;font-size:10px;line-height:1.6}
+.onboarding-step{display:grid;gap:3px}
+.onboarding-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.onboarding-actions .button-dark{margin-left:auto}
+:root[data-theme=dark] .shopper-member-tag{background:#1f3d2c;color:#9fe2ad}
+:root[data-theme=dark] .onboarding-progress{background:#292e38;color:#c4d1ba}
+:root[data-theme=dark] .onboarding-privacy-note{background:#292e38;color:#c4cbd7}
+@media(max-width:600px){.onboarding-actions{position:sticky;bottom:0;padding-top:10px;background:var(--white)}.onboarding-actions .button-dark{max-width:70%}}
 @keyframes sun-breathe{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.035);opacity:.78}}
 :root[data-theme=dark] .theme-toggle:hover{background:#354235;color:#eff6e9}
 :root[data-theme=dark] .button-dark:hover{background:#71896a}

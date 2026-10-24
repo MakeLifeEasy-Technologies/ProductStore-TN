@@ -117,6 +117,7 @@ function authenticatedEnv({
   accountType = 'seller',
   sellerStatus = 'active',
   memberRole = 'owner',
+  sellerMembershipExists = true,
   superadmin = false,
   sellerContactEnabled = true,
   followsSeller = false,
@@ -135,6 +136,7 @@ function authenticatedEnv({
   const csrfToken = 'csrf-token';
   const calls = [];
   const batchStatements = [];
+  let profileSetupCompleted = false;
   const db = {
     prepare(sql) {
       const call = { sql, values: [] };
@@ -170,16 +172,18 @@ function authenticatedEnv({
           if (sql.includes('FROM users u')) {
             return {
               id: userId, username: 'test.user', display_name: 'Test User', email: 'test@example.com', bio: '',
-              account_type: accountType, status: 'active', email_verified_at: '2026-10-22T00:00:00Z', shopping_district_id: null,
+              account_type: accountType, status: 'active', email_verified_at: '2026-10-22T00:00:00Z',
+              profile_setup_completed_at: profileSetupCompleted ? '2026-10-22T00:00:00Z' : null, shopping_district_id: null,
             };
           }
           if (sql.includes('FROM seller_members sm JOIN sellers s')) {
-            if (!sql.includes("sm.role = 'owner'") || memberRole !== 'owner') return null;
+            if (accountType === 'buyer' || !sellerMembershipExists || !sql.includes("sm.role = 'owner'") || memberRole !== 'owner') return null;
             return { id: sellerId, display_name: 'Test Shop', slug: 'test-shop', status: sellerStatus };
           }
           return null;
         },
         async run() {
+          if (sql.includes('UPDATE users SET profile_setup_completed_at')) profileSetupCompleted = true;
           return { meta: { changes: sql.includes('INSERT INTO users') ? signupInsertChanges : 1 } };
         },
         async batch(statements) {
@@ -1158,6 +1162,102 @@ test('pending sellers can submit a business application for review', async () =>
   assert.equal(response.status, 201);
   assert.equal((await response.json()).status, 'submitted');
   assert.ok(auth.calls.some((call) => call.sql.includes('INSERT INTO seller_applications')));
+});
+
+test('authenticated shoppers can complete required account onboarding', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  const session = await sessionCookie('account-onboarding-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/onboarding', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        display_name: 'Local Shopper',
+        username: 'local.shopper',
+        location: 'Chennai',
+        bio: 'Finding local favorites.',
+      }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).user.profile_setup_complete, true);
+  assert.ok(auth.calls.some((call) => call.sql.includes('UPDATE users SET profile_setup_completed_at')));
+  assert.ok(auth.calls.some((call) => call.sql.includes('UPDATE users SET display_name = ?, bio = ?, shopping_district_id = ?')));
+});
+
+test('seller account setup creates its seller profile before showing the application', async () => {
+  const auth = authenticatedEnv({ accountType: 'seller', sellerMembershipExists: false });
+  const session = await sessionCookie('seller-account-onboarding-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/onboarding', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        display_name: 'Local Maker',
+        username: 'local.maker',
+        location: 'Chennai',
+        store_name: 'Local Maker Shop',
+      }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.ok(auth.batchStatements.some((statements) => statements.some((statement) => statement.sql.includes('INSERT INTO sellers'))));
+});
+
+test('authenticated shoppers can start a seller application without duplicate seller membership', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  const session = await sessionCookie('shopper-seller-upgrade-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/seller-upgrade', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ store_name: 'Local Shop', location: 'Chennai' }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 201);
+  assert.ok(auth.batchStatements.some((statements) => statements.some((statement) => statement.sql.includes('INSERT INTO sellers'))));
+});
+
+test('account onboarding rejects missing district instead of marking setup complete', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  const session = await sessionCookie('account-onboarding-no-district-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/onboarding', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ display_name: 'Local Shopper', username: 'local.shopper', location: '' }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 422);
+  assert.equal(auth.calls.some((call) => call.sql.includes('UPDATE users SET profile_setup_completed_at')), false);
 });
 
 test('superadmin phone-data backfill encrypts legacy numbers and returns counts only', async () => {
