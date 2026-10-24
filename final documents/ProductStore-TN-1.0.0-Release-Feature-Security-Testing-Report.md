@@ -3,12 +3,12 @@
 **Product:** MakeLifeEasy Product Store for Tamil Nadu
 **Release:** 1.0.0
 **Report date:** 24 October 2026
-**Production database migrations:** `0021_community_video_posts.sql`, `0022_server_stored_chat.sql`
+**Production database migrations:** `0021_community_video_posts.sql`, `0022_server_stored_chat.sql`, `0023_account_profile_setup.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d`
-**Latest production follow-up commit:** `b0746f9`
-**Latest Cloudflare Pages deployment:** https://0fcb63e7.productstoretn-mvp.pages.dev
+**Latest production follow-up commit:** `38bddb2`
+**Latest Cloudflare Pages deployment:** https://767c85a5.productstoretn-mvp.pages.dev
 **Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
@@ -96,31 +96,49 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 
 | Check | Result |
 |---|---|
-| Full automated test suite | **74 passed, 0 failed** |
-| Pages build | **Passed** (`npm run build:pages`) |
+| Original 1.0.0 release test suite | **74 passed, 0 failed** |
+| Latest post-follow-up automated suite | **76 passed, 0 failed** (`npm run test:pages`) |
+| Pages build | **Passed** (`npm run build:pages`) for release and latest production-config follow-up |
 | D1 migration chain | **Passed** (`python3 scripts/verify_d1_migrations.py`), including migration 0022's server-stored message constraint, preserved legacy encrypted messages, and migration 0023's profile-setup marker |
 | Community/discovery SQL | **7 statements compiled and executed** against the migrated SQLite schema across feed, seller discovery, leaderboards, and public profiles |
 | JavaScript syntax | **Passed** for `app.js` and the Pages API module |
 | Diff whitespace check | **Passed** |
-| Browser smoke check | The local Pages build rendered the storefront home page. The local preview was not connected to production data, so the authenticated profile galleries and live Innovate feeds were not browser-validated against production records. |
+| Browser smoke check | Production storefront and sign-in dialog rendered. English/Tamil wording and the account-menu/logout flow were checked; authenticated account behavior used a mocked session. No active seller or catalog listing was available for a real shop/QR check. Google Identity Services currently rejects the production origin for the deployed client ID; Google authentication is **not verified and requires OAuth configuration**, as detailed below. |
 | Production D1 migration | **Applied**: `0022_server_stored_chat.sql` and `0023_account_profile_setup.sql`; existing encrypted message rows and key-backup records were retained |
-| Production Pages rollout | **Released** at commit `b0746f9` to the `production` branch and served at the deployment URL above. |
+| Production Pages rollout | **Released** at commit `38bddb2` to the `production` branch and served at the deployment URL above. |
 | Production HTTP smoke check | Home, readiness, catalog, and anonymous community feed returned **HTTP 200**; unauthenticated conversations correctly returned **HTTP 401**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |
-| Production browser smoke check | After full initialization, Home rendered without the service-unavailable notice. The Messages page required sign-in and showed no chat-key setup prompt. Authenticated message exchange and seller/shopper profile galleries could not be verified in-browser without a signed-in test account. |
+| Production browser smoke check | After initialization, Home rendered and the Messages page required sign-in without a chat-key setup prompt. Authenticated message exchange and live seller/shopper galleries could not be checked without a signed-in test account. Google Identity Services reported that the production origin is not allowed for the configured client ID. |
+| Current production endpoints | Storefront, readiness (`{"status":"ready","database":"ok"}`), and catalog returned **HTTP 200**. The catalog is empty (`items: []`). |
+| Latest runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`; authentication mode is email with Google offered as an additional option. |
 
 The automated checks validate application behavior and schema/query compatibility; they do not replace production monitoring, privacy review, legal review, or an independent security assessment.
 
 ## Follow-up implementation: guided account setup
 
-This post-release follow-up is deployed to production. It adds a resumable two-step setup for newly verified or otherwise incomplete accounts across email/password, Google, and phone authentication:
+This post-release follow-up is deployed to production. It adds a resumable two-step setup for newly verified or otherwise incomplete accounts across email/password, Google sign-in, and email one-time-code authentication:
 
 - Required display name, unique username, and Tamil Nadu district; optional short bio and private account photo.
 - A clear privacy notice explains that the selected district appears on the public profile and community profiles/posts are public.
 - Sign-in choices are explicitly labeled **Log in to existing account** and **Create a new account**. A single **Continue with Google** action handles both cases: existing members log in, and new members proceed through the same profile setup. Email OTP remains an optional passwordless route, labeled **Email me a one-time sign-in code**.
 - Seller signups complete the profile and then land at the existing seller application. The shop name chosen during Google seller setup is saved to the seller profile. Shopper profiles receive a green Shopper Member badge and a protected action to start a seller application without creating duplicate seller memberships.
 - `0023_account_profile_setup.sql` stores setup completion and backfills previously verified accounts so existing members are not unexpectedly forced through onboarding.
-- Migration `0023_account_profile_setup.sql` is applied to production. Local verification for this follow-up: **74 tests passed, 0 failed**, Pages build passed, migration-chain verification passed, and JavaScript syntax/whitespace checks passed. Production storefront and readiness endpoint returned HTTP 200; public catalog, category, and district endpoints also returned HTTP 200.
+- Migration `0023_account_profile_setup.sql` is applied to production. At that follow-up, **74 tests passed, 0 failed**, the Pages build and migration-chain verification passed, and the storefront/readiness/catalog/category/district endpoints returned HTTP 200.
+
+## Post-release follow-up: public shops, sign-in, and account access
+
+The latest follow-up is deployed at the URL shown above:
+
+- Sellers can share a public shop page at `https://store.makelifeeasy.co.in/#shop/<slug>`. The page is rendered from public seller data and approved active listings; the public API does not expose seller phone or email. A QR code is generated locally in the browser, can be downloaded, and can be printed as a shop flyer without sending the URL to a QR vendor.
+- Account setup can be dismissed and resumed from the in-app reminder. Entered text is held in page memory only; it is not a durable draft across reloads, and a selected image must be selected again after closing setup.
+- Sign-in uses consistent **Sign in**, **Create account**, and **seller** wording. A top-right account menu exposes Profile and Sign out across the app. The seller-specific prompt says “Sign in to message this seller.”
+- Google Identity Services initialization is now performed once per page, avoiding repeated-initialization warnings when the button is refreshed. This does not resolve the separate OAuth origin configuration below.
+
+**Production limitation and action required:** a browser check on `https://store.makelifeeasy.co.in` returned Google Identity Services error “The given origin is not allowed for the given client ID.” Google sign-in/signup cannot be considered production-verified until the OAuth client used by the deployed app authorizes `https://store.makelifeeasy.co.in` as a JavaScript origin, and the same client ID is accepted by the backend token-verification configuration. Configure this in Google Cloud Console; do not place a client secret in browser code or commit one. The Pages preview origin is also not authorized, which is expected unless separately configured.
+
+Production currently has **no products and no active seller listings**. The public-shop API and local QR generation have been tested, but there has not been a real production seller page or QR scan to validate end to end.
+
+Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, and `git diff --check` passed. The readiness and catalog endpoints returned HTTP 200. Google OAuth remains blocked on the external origin/client configuration above.
 
 ## Operational follow-up
 
