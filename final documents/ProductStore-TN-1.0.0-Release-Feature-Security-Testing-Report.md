@@ -7,8 +7,8 @@
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d`
-**Latest production follow-up commit:** `38bddb2`
-**Latest Cloudflare Pages deployment:** https://767c85a5.productstoretn-mvp.pages.dev
+**Latest production follow-up commit:** `0ce8a4f`
+**Latest Cloudflare Pages deployment:** https://9a194aaf.productstoretn-mvp.pages.dev
 **Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
@@ -105,10 +105,10 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 | Diff whitespace check | **Passed** |
 | Browser smoke check | Production storefront and sign-in dialog rendered. English/Tamil wording and the account-menu/logout flow were checked; authenticated account behavior used a mocked session. No active seller or catalog listing was available for a real shop/QR check. Google Identity Services currently rejects the production origin for the deployed client ID; Google authentication is **not verified and requires OAuth configuration**, as detailed below. |
 | Production D1 migration | **Applied**: `0022_server_stored_chat.sql` and `0023_account_profile_setup.sql`; existing encrypted message rows and key-backup records were retained |
-| Production Pages rollout | **Released** at commit `38bddb2` to the `production` branch and served at the deployment URL above. |
+| Production Pages rollout | **Released** at commit `0ce8a4f` to the `production` branch and served at the deployment URL above. |
 | Production HTTP smoke check | Home, readiness, catalog, and anonymous community feed returned **HTTP 200**; unauthenticated conversations correctly returned **HTTP 401**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |
-| Production browser smoke check | After initialization, Home rendered and the Messages page required sign-in without a chat-key setup prompt. Authenticated message exchange and live seller/shopper galleries could not be checked without a signed-in test account. An earlier Google Identity Services origin rejection was later followed by the operator's successful Google sign-in test. |
+| Production browser smoke check | Home and sign-in rendered on the custom domain. The signed-out account control showed **Sign in**, and the Google control displayed generic “Sign in with Google” text without a prior account name. The Google button stacked correctly above the email/password divider. The operator reported successful Google sign-in followed by logout; the post-logout state was visually verified, but the credentialed auth exchange was not repeated in this browser session. |
 | Current production endpoints | Storefront, readiness (`{"status":"ready","database":"ok"}`), and catalog returned **HTTP 200**. The catalog is empty (`items: []`). |
 | Latest runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`; authentication mode is email with Google offered as an additional option. |
 
@@ -139,7 +139,7 @@ The latest follow-up is deployed at the URL shown above:
 
 Production currently has **no products and no active seller listings**. The public-shop API and local QR generation have been tested, but there has not been a real production seller page or QR scan to validate end to end.
 
-Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, and `git diff --check` passed. The readiness and catalog endpoints returned HTTP 200. The Google button/logout presentation changes in this follow-up still require production browser confirmation after deployment.
+Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, CSS content-hash generation, and `git diff --check` passed. The readiness endpoint returned HTTP 200. Browser inspection confirmed the deployed signed-out Google button is generic and the auth controls stack vertically. Google automatic account selection is disabled after Product Store logout; this does not log the user out of Google itself.
 
 ## Operational follow-up
 

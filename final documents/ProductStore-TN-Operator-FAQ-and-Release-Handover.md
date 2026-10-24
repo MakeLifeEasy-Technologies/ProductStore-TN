@@ -2,8 +2,8 @@
 
 **Last updated:** 24 October 2026  
 **Production branch:** `production`  
-**Latest code commit:** `38bddb2`  
-**Latest Cloudflare Pages deployment:** https://767c85a5.productstoretn-mvp.pages.dev  
+**Latest code commit:** `0ce8a4f`
+**Latest Cloudflare Pages deployment:** https://9a194aaf.productstoretn-mvp.pages.dev
 **Custom storefront:** https://store.makelifeeasy.co.in
 
 This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
@@ -12,7 +12,7 @@ This is the practical handover for operating the current release. Read it togeth
 
 The storefront is deployed and the automated suite passes (**76 passed, 0 failed**). The readiness endpoint and storefront API respond successfully. Checkout is enabled for cash on delivery, community and seller video features are enabled.
 
-Google sign-in was previously rejected for the production origin; the operator has since confirmed a successful Google sign-in on the live site. The latest UI follow-up makes the signed-out button generic and prevents automatic account selection after logout. Retest after deployment to confirm the updated logout presentation.
+Google sign-in was previously rejected for the production origin; the operator has since confirmed a successful Google sign-in on the live site. The deployed UI now shows a generic Google sign-in button after logout, with no previous account name, and prevents automatic account selection after logout.
 
 The production catalog currently has no items and no active seller listing. As a result, there is no live seller page or QR advertisement to scan-test.
 
