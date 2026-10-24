@@ -6,8 +6,8 @@
 **Production database migrations:** `0021_community_video_posts.sql`, `0022_server_stored_chat.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
-**Release commit:** `849d0dc`
-**Cloudflare Pages deployment:** https://51a33aad.productstoretn-mvp.pages.dev
+**Release commit:** `051fd5d`
+**Cloudflare Pages deployment:** https://84d233ba.productstoretn-mvp.pages.dev
 **Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
@@ -104,9 +104,9 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 | Browser smoke check | The local Pages build rendered the storefront home page. The local preview was not connected to production data, so the authenticated profile galleries and live Innovate feeds were not browser-validated against production records. |
 | Production D1 migration | **Applied**: `0022_server_stored_chat.sql`; existing encrypted message rows and key-backup records were retained |
 | Production Pages rollout | **Released** to the `production` branch and served at the deployment URL above. |
-| Production HTTP smoke check | Home, readiness, anonymous community feed, and featured-seller endpoint returned **HTTP 200**. |
+| Production HTTP smoke check | Home, readiness, catalog, and anonymous community feed returned **HTTP 200**; unauthenticated conversations correctly returned **HTTP 401**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |
-| Production browser smoke check | After full initialization, Home rendered without the service-unavailable notice. The anonymous Innovate feed, regional selector, community board, and public content rendered. Authenticated seller/shopper profile galleries could not be verified in-browser without a signed-in test account. |
+| Production browser smoke check | After full initialization, Home rendered without the service-unavailable notice. The Messages page required sign-in and showed no chat-key setup prompt. Authenticated message exchange and seller/shopper profile galleries could not be verified in-browser without a signed-in test account. |
 
 The automated checks validate application behavior and schema/query compatibility; they do not replace production monitoring, privacy review, legal review, or an independent security assessment.
 
