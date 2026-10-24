@@ -8,12 +8,12 @@ flowchart LR
     Static[Cloudflare Pages static frontend]
     Runtime[Generated public runtime config]
     Functions[Cloudflare Pages Functions<br/>/api/v1/*]
-    D1[(Cloudflare D1<br/>accounts, catalog, orders,<br/>roles, community, chat metadata)]
+    D1[(Cloudflare D1<br/>accounts, catalog, orders,<br/>roles, community, readable chat)]
     R2[(Cloudflare R2<br/>managed media objects)]
     Google[Google Identity Services]
     Resend[Resend email API]
     Twilio[Twilio Verify]
-    Delivery[Seller delivery<br/>cash or UPI at delivery]
+    Delivery[Seller delivery<br/>cash on delivery]
 
     Shopper --> Static
     Static --> Runtime
@@ -39,11 +39,13 @@ flowchart LR
 | Pages Functions (`functions/api/v1/[[path]].js`) | Authentication and authorization, validation, quotas, order/catalog logic, file handling, and API responses |
 | D1 | Persistent production relational data; schema changes are in `migrations/` |
 | R2 | Managed seller, community, profile, and shop image objects; the application stores object keys/metadata in D1 |
-| Google Identity Services | Browser sign-in credential; the API verifies the credential server-side |
+| Google Identity Services | Optional sign-in credential after the application username/password form; the API verifies the credential server-side |
 | Resend | Email verification, sign-in, and recovery messages |
-| Twilio Verify | Phone verification by SMS; WhatsApp is an optional user-selected channel and stays disabled until its sender and Messaging Service are configured. Live SMS delivery was not successful in the last check. |
+| Twilio Verify | Phone verification provider integration. Phone sign-in UI is currently disabled; do not advertise SMS/WhatsApp authentication until real delivery has been tested. WhatsApp is disabled. |
 | Phone data protection | A dedicated Cloudflare secret derives separate AES-GCM encryption and HMAC lookup keys. Phone identities and seller application contact numbers are encrypted before D1 writes; account lookups use a unique keyed HMAC index. |
-| Seller delivery/payment | The current checkout records an order; cash or UPI is paid to the seller at delivery. The platform has no online payment processor configured. |
+| Seller delivery/payment | The current checkout records an order for cash on delivery. The platform has no online payment processor configured. |
+
+Chat messages in the current release are stored as readable text by the service. They are not end-to-end encrypted, and no administrator-set or user-recovery chat key is used.
 
 The project also contains a FastAPI/PostgreSQL backend scaffold under `backend/`. It is not the deployed storefront API and does not currently implement the full production feature set.
 
@@ -54,7 +56,7 @@ The project also contains a FastAPI/PostgreSQL backend scaffold under `backend/`
 1. The browser submits a signup request to same-origin Pages Functions.
 2. The API validates input, checks existing identities and username uniqueness, and enforces configured account quotas.
 3. D1 conditional inserts enforce the total and account-type caps at write time.
-4. Email OTPs are delivered by Resend; phone codes are requested through Twilio Verify over the selected, enabled channel (SMS or configured WhatsApp).
+4. Email verification and sign-in codes are delivered by Resend. Phone OTP UI is disabled pending delivery validation.
 5. Successful authentication creates a server-side D1 session and returns an `HttpOnly`, `Secure`, `SameSite=Lax` cookie with a CSRF token for mutations.
 6. Google sign-in credentials are verified by the API before a session is issued.
 
@@ -72,13 +74,13 @@ Phone numbers are never used as plaintext D1 account identifiers after migration
 
 1. The browser submits the shipping/contact and payment-at-delivery choice.
 2. The API records the order and order items in D1 and applies inventory checks.
-3. The seller fulfills the order and collects cash or UPI directly at delivery.
+3. The seller fulfills the order and collects cash at delivery.
 4. The platform does not collect, tokenize, or process the buyer's payment. Online payment integration is not present.
 
 ## Deployment environments
 
-- **Production:** Cloudflare Pages project with production D1 and R2 bindings; checkout is enabled and community features are enabled. Videos are disabled.
-- **Preview:** Separate preview D1/R2 bindings; checkout and community features are disabled by the current configuration. Videos are disabled.
+- **Production:** Cloudflare Pages project with production D1 and R2 bindings; checkout (cash on delivery only), community features, and seller product videos are enabled.
+- **Preview:** Separate preview D1/R2 bindings; checkout and community features are disabled. Seller product video uploads are enabled by the current preview variable.
 - Keep environment-specific values and secrets in Cloudflare settings; do not copy production credentials into preview.
 
 ## Boundaries and operational notes

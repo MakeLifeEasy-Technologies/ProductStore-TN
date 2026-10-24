@@ -20,11 +20,11 @@ Public/build-time settings and bindings to review:
 - `API_BASE_URL` — production API base, normally `/api/v1`
 - `DISABLE_CHECKOUT` — current production build value is `false`; preview is `true`
 - `COMMUNITY_FEATURES_ENABLED` — current production value is `true`; preview is `false`
-- `SELLER_VIDEO_UPLOADS_ENABLED` — current production and preview values are `false`
+- `SELLER_VIDEO_UPLOADS_ENABLED` — current production and preview values are `true`
 - `SIGNUP_USER_LIMIT` — 50
 - `SIGNUP_SHOPPER_LIMIT` — 40
 - `SIGNUP_SELLER_LIMIT` — 10
-- `ADMIN_ROLE_LIMIT` — 3, in addition to one superadmin enforced by the pending database migration
+- `ADMIN_ROLE_LIMIT` — 3 administrative roles; one superadmin is additionally enforced by migration `0016_single_superadmin.sql`
 - `SELLER_PRODUCT_LIMIT` — 20
 - `SELLER_MEDIA_ASSET_LIMIT` — 20
 - `COMMUNITY_MEDIA_ASSET_LIMIT` — 5
@@ -38,19 +38,19 @@ Review `wrangler.toml`, Cloudflare Pages build settings, and the generated `dist
 - [ ] Have Tamil interface copy reviewed by Tamil Nadu shoppers and sellers, including phone-based users and people less familiar with online shopping. Current fixed English/Tamil interface strings live in the frontend and the language choice is browser-local; this pilot does not need a D1 language table.
 - [ ] Before expanding localization beyond the home and account screens, translate and test every customer-facing flow (including checkout, messages, seller tools, recovery, email/SMS, and error states) and choose an approach for language preference across devices.
 - [ ] Confirm support, account recovery, security-contact, and abuse-reporting paths.
-- [ ] Test Google sign-in, username uniqueness, email delivery, phone delivery, session revocation, and role changes in a non-production environment. Email requests returning HTTP 202 do not prove inbox delivery.
-- [ ] Apply `0017_phone_data_protection.sql`, configure `PHONE_DATA_KEY`, and complete the superadmin phone-data backfill before phone OTP is advertised.
+- [ ] Retest Google sign-in after OAuth/client changes, username uniqueness, actual email delivery, phone delivery if enabled, session revocation, and role changes in a non-production environment. Email requests returning HTTP 202 do not prove inbox delivery.
+- [ ] Before enabling phone OTP, verify that `0017_phone_data_protection.sql` is applied, the stable `PHONE_DATA_KEY` is configured, and the superadmin phone-data backfill is complete.
 - [ ] Resolve the currently failing SMS delivery before presenting phone signup as a dependable option.
 - [ ] Configure and test the Twilio WhatsApp sender and Verify Messaging Service before enabling WhatsApp OTP; leave `TWILIO_WHATSAPP_ENABLED=false` until then.
 - [ ] Confirm actual R2 bucket usage, billing limits, lifecycle/cleanup strategy, and backup/recovery expectations. The code limits do not impose a global R2 byte ceiling.
-- [ ] Review D1 migration history and rehearse pending migration `0016_single_superadmin.sql` on a copy or preview database before production. Take and verify an appropriate backup before applying.
+- [ ] Review applied D1 migration history and rehearse any new migration on a copy or preview database before production. Take and verify an appropriate backup before applying.
 - [ ] Run focused tests, production build, migration verification, and a preview smoke test. Confirm checkout's exact behavior and seller order handling.
-- [ ] Confirm the checkout disclosure: checkout creates an order for cash or UPI payment at delivery; the platform does not process online payments.
+- [ ] Confirm the checkout disclosure: checkout creates an order for cash-on-delivery payment; the platform does not process online payments.
 - [ ] Set country-specific currency, language, time zone, address, delivery, seller onboarding, consumer protection, tax, privacy, retention, and payment requirements with qualified local advice.
 - [ ] Review applicable privacy/data-protection, cross-border transfer, breach notification, accessibility, consumer, tax, and marketplace obligations for every launch jurisdiction. This checklist is not legal advice.
 - [ ] Define capacity targets, monitoring and alert ownership, incident response, rollback, service recovery, and support coverage before raising quotas.
 - [ ] Confirm public claims about Zero Trust, encryption, payments, uptime, or security match the implemented controls; do not promise “hack-proof” protection.
-- [ ] Use a staged rollout with explicit feature flags and a rollback path; do not raise caps or enable videos without a cost and moderation review.
+- [ ] Use a staged rollout with explicit feature flags and a rollback path; monitor the already-enabled seller video feature for cost, bandwidth, and moderation needs before increasing caps.
 
 ## Before a production deployment
 

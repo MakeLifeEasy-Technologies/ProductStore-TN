@@ -2,15 +2,15 @@
 
 **Last updated:** 24 October 2026  
 **Production branch:** `production`  
-**Latest code commit:** `b9de764`
-**Latest Cloudflare Pages deployment:** https://f65dcbed.productstoretn-mvp.pages.dev
+**Latest application-code commit:** `b9de764`
+**Latest Cloudflare Pages deployment:** https://e89cb713.productstoretn-mvp.pages.dev
 **Custom storefront:** https://store.makelifeeasy.co.in
 
 This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
 
 ## Release status at handover
 
-The storefront is deployed and the automated suite passes (**76 passed, 0 failed**). The readiness endpoint and storefront API respond successfully. Checkout is enabled for cash on delivery, community and seller video features are enabled.
+The storefront is deployed and the automated suite passes (**76 passed, 0 failed**). The readiness endpoint and catalog returned HTTP 200 in the latest check; the catalog is currently empty. Checkout is enabled for cash on delivery, community and seller video features are enabled.
 
 Google sign-in was previously rejected for the production origin; the operator has since confirmed a successful Google sign-in on the live site. The deployed UI now shows a generic Google sign-in button after logout, with no previous account name, and prevents automatic account selection after logout.
 
@@ -81,7 +81,7 @@ The latest deployed runtime configuration is:
 | Setting | Value | Meaning |
 |---|---|---|
 | `API_BASE_URL` | `/api/v1` | Same-origin Pages API |
-| `AUTH_MODE` | `email` | Email/password and email-code paths are offered; Google is also displayed |
+| `AUTH_MODE` | `email` | Application username/password and email-code paths are offered; Google is also displayed as the final option |
 | `DISABLE_CHECKOUT` | `false` | Checkout enabled; COD only |
 | `COMMUNITY_FEATURES_ENABLED` | `true` | Community routes and UI enabled |
 | `SELLER_VIDEO_UPLOADS_ENABLED` | `true` | Seller product video uploads enabled |
@@ -128,7 +128,7 @@ Use `python3 scripts/verify_d1_migrations.py` when reviewing migration changes. 
 
 ## Known verification limits
 
-- **Google OAuth:** the operator reports that Google sign-in now succeeds on the production origin. The post-logout Google button changes still need deployment/browser confirmation.
+- **Google OAuth:** the operator reports that Google sign-in now succeeds on the production origin. The deployed generic signed-out button and credentials-first option order were browser-checked; no personal Google account was used for the UI check.
 - **Live shop/QR:** no active production seller or listing was available for an end-to-end scan test.
 - **Authenticated production user paths:** account menu behavior was checked with a mocked browser session; no real production account was used for seller/shopper galleries or message exchange.
 - **Security assurance:** tests and application controls are not an independent penetration test, legal opinion, or certification.

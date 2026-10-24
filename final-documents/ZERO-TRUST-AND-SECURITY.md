@@ -21,16 +21,16 @@ Do not advertise the service as “hack-proof,” “unhackable,” or guarantee
 - Upload endpoints enforce file size and supported media types and compare file signatures before storing managed media. R2 media reads are served through API checks rather than exposing bucket credentials.
 - Seller and community media counts use conditional D1 inserts. Failed asset registration triggers a best-effort R2 deletion and logs a cleanup failure.
 - Admin and superadmin actions are checked server-side and administrative changes have an audit record.
-- Chat content is designed for browser-side encryption; this design has limitations and has not had an independent security audit.
+- Current chat messages are stored as readable text by the service; messages are not end-to-end encrypted. No user-managed recovery key or administrator-set message key is used.
 
 ## Important limitations and outstanding work
 
 - These controls have not been independently audited or penetration-tested. They do not prove resistance to data leaks, account takeover, infrastructure compromise, or software defects.
 - Cloudflare D1 and R2 data is accessible to authorized service code and platform administrators. The application does not make all stored data unreadable to its own backend.
-- The current chat design does not provide forward secrecy and is not independently audited. Do not make stronger encryption claims.
+- Do not describe current messages as encrypted end-to-end or confidential from the service. Authorized service personnel may be able to access stored message content.
 - There is no application-enforced global R2 byte ceiling. Per-account/per-shop file limits are not a complete bucket quota, and R2 may contain untracked or orphaned objects.
-- Checkout currently creates an order for payment at delivery by cash or UPI. The application does not collect or process online payments. This is not a payment-provider security assessment.
-- SMS verification failed in the prior live delivery check. Email OTP requests were accepted by the API, but actual delivery was not confirmed. Do not treat either channel as operationally confirmed until tested safely.
+- Checkout currently creates an order for cash-on-delivery payment only. UPI and online payments are not accepted. The application does not collect or process online payments. This is not a payment-provider security assessment.
+- Phone sign-in UI is disabled. SMS delivery failed in the prior live delivery check. Email OTP requests were accepted by the API, but actual delivery must be confirmed with a real test inbox. Do not treat a provider/API success response as proof of delivery.
 - No claim is made here about a configured WAF policy, SIEM export, log-retention period, formal incident response SLA, disaster-recovery RTO/RPO, or independent penetration test.
 
 ## Operational responsibilities

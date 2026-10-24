@@ -7,8 +7,8 @@
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d`
-**Latest production follow-up commit:** `b9de764`
-**Latest Cloudflare Pages deployment:** https://f65dcbed.productstoretn-mvp.pages.dev
+**Latest application-code commit:** `b9de764`
+**Latest Cloudflare Pages deployment:** https://e89cb713.productstoretn-mvp.pages.dev
 **Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
@@ -103,12 +103,12 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 | Community/discovery SQL | **7 statements compiled and executed** against the migrated SQLite schema across feed, seller discovery, leaderboards, and public profiles |
 | JavaScript syntax | **Passed** for `app.js` and the Pages API module |
 | Diff whitespace check | **Passed** |
-| Browser smoke check | Production storefront and sign-in dialog rendered. English/Tamil wording and the account-menu/logout flow were checked; authenticated account behavior used a mocked session. No active seller or catalog listing was available for a real shop/QR check. Google Identity Services currently rejects the production origin for the deployed client ID; Google authentication is **not verified and requires OAuth configuration**, as detailed below. |
+| Browser smoke check | Storefront and sign-in dialogs rendered. The current sign-in/signup order was checked: application credentials first and Google last. The operator confirmed Google sign-in and logout on the custom domain; no active seller/listing was available for a real shop/QR check. |
 | Production D1 migration | **Applied**: `0022_server_stored_chat.sql` and `0023_account_profile_setup.sql`; existing encrypted message rows and key-backup records were retained |
-| Production Pages rollout | **Released** at commit `b9de764` to the `production` branch and served at the deployment URL above. |
+| Production Pages rollout | **Released** from the `production` branch at https://e89cb713.productstoretn-mvp.pages.dev. Application code is at `b9de764`. |
 | Production HTTP smoke check | Home, readiness, catalog, and anonymous community feed returned **HTTP 200**; unauthenticated conversations correctly returned **HTTP 401**. |
 | Production runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`. |
-| Production browser smoke check | The application sign-in form displayed username/password first, then password recovery and email-code actions, followed by **Or continue with Google** and the Google button. Signup displayed name, unique username, email, and password before the same final Google option. The operator reported a successful Google sign-in followed by logout; no personal Google account was used for this UI ordering check. |
+| Production browser smoke check | The application sign-in form displayed username/password first, then password recovery and email-code actions, followed by **Or continue with Google** and the Google button. Signup displayed name, unique username, email, and password before the same final Google option. The operator reported successful Google sign-in followed by logout; browser verification of the final UI used no personal Google account. |
 | Current production endpoints | Storefront, readiness (`{"status":"ready","database":"ok"}`), and catalog returned **HTTP 200**. The catalog is empty (`items: []`). |
 | Latest runtime flags | `DISABLE_CHECKOUT=false`, `COMMUNITY_FEATURES_ENABLED=true`, and `SELLER_VIDEO_UPLOADS_ENABLED=true`; authentication mode is email with Google offered as an additional option. |
 
@@ -133,14 +133,14 @@ The latest follow-up is deployed at the URL shown above:
 - Account setup can be dismissed and resumed from the in-app reminder. Entered text is held in page memory only; it is not a durable draft across reloads, and a selected image must be selected again after closing setup.
 - The application account form is the first authentication method: existing members enter username and password; new members provide name, unique username, email, and password. **Continue with Google** is placed after the app form and recovery/code actions in both sign-in and signup modes.
 - Sign-in uses consistent **Sign in**, **Create account**, and **seller** wording. A top-right account menu exposes Profile and Sign out across the app. The seller-specific prompt says “Sign in to message this seller.”
-- Google Identity Services initialization is now performed once per page, avoiding repeated-initialization warnings when the button is refreshed. This does not resolve the separate OAuth origin configuration below.
+- Google Identity Services initialization is performed once per page, avoiding repeated-initialization warnings when the button is refreshed. OAuth origin configuration is separate; the operator later confirmed a successful Google sign-in on production.
 - The Google sign-in control uses a standard, non-personalized button and a stacked layout so a previously used Google account name is not displayed on the Product Store signed-out screen. Product Store logout also disables Google automatic account selection; it does not sign the user out of Google itself.
 
-**OAuth verification note:** an earlier browser check on `https://store.makelifeeasy.co.in` returned “The given origin is not allowed for the given client ID.” The operator later confirmed a successful Google sign-in on production, indicating the origin configuration was corrected. The Google OAuth flow has not been independently re-run in this follow-up. The Pages preview origin may remain unauthorized unless separately configured.
+**OAuth verification note:** an earlier browser check on `https://store.makelifeeasy.co.in` returned “The given origin is not allowed for the given client ID.” The operator later confirmed a successful Google sign-in on production. Retest after OAuth/client changes; the Pages preview origin may remain unauthorized unless separately configured.
 
 Production currently has **no products and no active seller listings**. The public-shop API and local QR generation have been tested, but there has not been a real production seller page or QR scan to validate end to end.
 
-Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, CSS content-hash generation, and `git diff --check` passed. Browser inspection confirmed username/password is first and Google is the final sign-in/signup option. Google automatic account selection is disabled after Product Store logout; this does not log the user out of Google itself.
+Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, CSS content-hash generation, and `git diff --check` passed. In the latest deployment cycle, storefront readiness and catalog returned HTTP 200; the catalog was empty. Browser inspection confirmed username/password is first and Google is the final sign-in/signup option. Google automatic account selection is disabled after Product Store logout; this does not log the user out of Google itself.
 
 ## Operational follow-up
 
