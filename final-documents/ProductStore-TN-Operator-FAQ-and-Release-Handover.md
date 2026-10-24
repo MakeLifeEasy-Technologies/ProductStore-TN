@@ -16,6 +16,12 @@ Google sign-in was previously rejected for the production origin; the operator h
 
 The production catalog currently has no items and no active seller listing. As a result, there is no live seller page or QR advertisement to scan-test.
 
+## Current 1.0.0 release status
+
+The 1.0.0 code candidate is in the working tree but has **not** been committed, pushed, or deployed. The production facts above describe the currently deployed application only. The candidate adds recipient-scoped notifications, order status alerts, admin announcements, superadmin-only Cloudflare D1/R2 usage reporting, and AES-GCM encryption for account emails, order delivery fields, and seller business addresses. It disables Google sign-in in both the UI and API by default; verified Google-only members can establish an application password through the email recovery flow.
+
+Validation currently passes: **84 tests**, JavaScript syntax checks, local migration verification through `0026`, and a production Pages build. The existing duplicate translation-key warning remains. Production migrations `0024`–`0026` are applied, and the encrypted secret names `PERSONAL_DATA_KEY` and `CLOUDFLARE_API_TOKEN` are present. Before release, confirm the encryption key has a secure backup; deploy the application; run and verify the legacy email/order/seller-address backfill; and complete production acceptance checks. Phone OTP delivery is not validated; last-four-digit phone recovery is not implemented; Cloudflare usage reporting is not billing-grade and cannot change quotas. See [the security notes](./ZERO-TRUST-AND-SECURITY.md) and [the release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md).
+
 ## Common questions
 
 ### How do shoppers sign in or create an account?

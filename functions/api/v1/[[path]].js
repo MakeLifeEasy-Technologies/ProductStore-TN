@@ -16,6 +16,7 @@ const PILOT_LIMIT_DEFAULTS = Object.freeze({
 const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
 const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$fKTodsLhG1DFmrTE14CJGK3eYqxM1kecmDevCR8Opn0';
 const PHONE_CIPHERTEXT_PREFIX = 'enc:v1:';
+const PERSONAL_DATA_CIPHERTEXT_PREFIX = 'pii:v1:';
 const CATEGORIES = new Map([
   ['food', 'Food'],
   ['textiles', 'Textiles'],
@@ -154,6 +155,95 @@ async function decryptPhoneNumber(env, storedPhone) {
   } catch {
     console.error('Phone data decryption failed');
     throw new HttpError(503, 'Stored phone data could not be read.');
+  }
+}
+
+function personalDataKeyReady(env) {
+  return typeof env.PERSONAL_DATA_KEY === 'string' && /^[0-9a-f]{64}$/i.test(env.PERSONAL_DATA_KEY);
+}
+
+async function derivePersonalDataKey(env, context, usages, algorithm = { name: 'AES-GCM', length: 256 }) {
+  if (!personalDataKeyReady(env)) {
+    throw new HttpError(503, 'Protected personal-data storage is not configured yet. Please try again later.');
+  }
+  const rootKey = Uint8Array.from(env.PERSONAL_DATA_KEY.match(/.{2}/g), (byte) => Number.parseInt(byte, 16));
+  const keyMaterial = await crypto.subtle.importKey('raw', rootKey, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({
+    name: 'HKDF',
+    hash: 'SHA-256',
+    salt: new TextEncoder().encode('MakeLifeEasy Product Store personal data v1'),
+    info: new TextEncoder().encode(`personal-data-${context}-v1`),
+  }, keyMaterial, algorithm, false, usages);
+}
+
+async function hashAccountEmail(env, email) {
+  const key = await derivePersonalDataKey(
+    env,
+    'account-email-lookup',
+    ['sign'],
+    { name: 'HMAC', hash: 'SHA-256', length: 256 },
+  );
+  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(email.trim().toLocaleLowerCase('en')));
+  return toBase64Url(new Uint8Array(digest));
+}
+
+async function findUserByEmail(db, env, email, columns = 'id') {
+  const normalized = String(email || '').trim().toLocaleLowerCase('en');
+  if (!normalized || normalized.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) return null;
+  const emailHash = await hashAccountEmail(env, normalized);
+  const user = await db.prepare(
+    `SELECT ${columns}, email, email_encrypted FROM users
+     WHERE email_hash = ? OR (email_hash IS NULL AND email = ? COLLATE NOCASE) LIMIT 1`,
+  ).bind(emailHash, normalized).first();
+  if (!user) return null;
+  return decryptUserEmail(env, user);
+}
+
+async function decryptUserEmail(env, user) {
+  if (!user) return null;
+  user.email = await decryptPersonalData(env, user.email_encrypted || user.email, 'account-email');
+  delete user.email_encrypted;
+  return user;
+}
+
+async function protectSignupEmail(env, fields) {
+  const email = String(fields.email || '').trim().toLocaleLowerCase('en');
+  if (!email || /^phone\+[0-9a-f-]+@phone\.invalid$/i.test(email)) return fields;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(422, 'Enter a valid email address.');
+  return {
+    ...fields,
+    email: `private+${uuid()}@private.invalid`,
+    email_encrypted: await encryptPersonalData(env, email, 'account-email'),
+    email_hash: await hashAccountEmail(env, email),
+  };
+}
+
+async function encryptPersonalData(env, value, context) {
+  const key = await derivePersonalDataKey(env, context, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(value),
+  );
+  return `${PERSONAL_DATA_CIPHERTEXT_PREFIX}${toBase64Url(iv)}:${toBase64Url(ciphertext)}`;
+}
+
+async function decryptPersonalData(env, value, context) {
+  if (typeof value !== 'string' || !value.startsWith(PERSONAL_DATA_CIPHERTEXT_PREFIX)) return value || '';
+  const [, , iv, ciphertext] = value.split(':');
+  if (!iv || !ciphertext) throw new HttpError(503, 'Stored personal data could not be read.');
+  const key = await derivePersonalDataKey(env, context, ['decrypt']);
+  try {
+    const plaintext = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: decodeBase64Url(iv) },
+      key,
+      decodeBase64Url(ciphertext),
+    );
+    return new TextDecoder().decode(plaintext);
+  } catch {
+    console.error(`Personal data decryption failed for ${context}`);
+    throw new HttpError(503, 'Stored personal data could not be read.');
   }
 }
 
@@ -296,6 +386,7 @@ async function suggestUsername(db, displayName) {
 }
 
 async function insertSignupUser(db, env, fields) {
+  fields = await protectSignupEmail(env, fields);
   const limits = pilotLimits(env);
   const columns = Object.keys(fields);
   const values = Object.values(fields);
@@ -420,14 +511,14 @@ async function checkPhoneCode(request, env, signup) {
       await env.DB.prepare('UPDATE users SET shopping_district_id = ? WHERE id = ?').bind(district.id, id).run();
     }
 
-    return issueSession(env.DB, request, id);
+    return issueSession(env.DB, request, id, env);
   }
   const phoneHash = await hashPhoneNumber(env, phone);
   const account = await env.DB.prepare(`SELECT id, status, phone_verified_at FROM users
     WHERE phone_number_hash = ? OR phone_number = ?`)
     .bind(phoneHash, phone).first();
   if (!account || account.status !== 'active' || !account.phone_verified_at) throw new HttpError(401, 'The mobile code is invalid or has expired.');
-  return issueSession(env.DB, request, account.id);
+  return issueSession(env.DB, request, account.id, env);
 }
 
 async function createAccountToken(db, userId, purpose, lifetimeSeconds) {
@@ -453,7 +544,7 @@ async function createPasswordAccount(request, env) {
   if (name.length < 2 || name.length > 120) throw new HttpError(422, 'Enter your name.');
   if (password.length < 12 || password.length > 128) throw new HttpError(422, 'Use a password between 12 and 128 characters.');
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
-  const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').bind(email).first();
+  const existing = await findUserByEmail(env.DB, env, email);
   if (existing) throw new HttpError(409, 'An account already exists for this email address. Sign in or use account recovery.');
   await assertSignupHasCapacity(env.DB, env, accountType);
   const passwordHash = await hashPassword(password);
@@ -482,13 +573,13 @@ async function loginPassword(request, env) {
     throw new HttpError(401, 'Username or password is incorrect.');
   }
   const user = identifier.includes('@')
-    ? await env.DB.prepare('SELECT id, password_hash, email_verified_at, status FROM users WHERE email = ? COLLATE NOCASE').bind(identifier).first()
+    ? await findUserByEmail(env.DB, env, identifier, 'id, password_hash, email_verified_at, status')
     : await env.DB.prepare('SELECT id, password_hash, email_verified_at, status FROM users WHERE username = ? COLLATE NOCASE').bind(identifier.replace(/^@/, '')).first();
   const valid = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
   if (!user || !valid) throw new HttpError(401, 'Username or password is incorrect.');
   if (user.status !== 'active') throw new HttpError(403, 'This account is not active.');
   if (!user.email_verified_at) throw new HttpError(403, 'Verify your email address before signing in. Enter the code sent to your email or request another code.');
-  return issueSession(env.DB, request, user.id);
+  return issueSession(env.DB, request, user.id, env);
 }
 
 function createEmailCode() {
@@ -527,10 +618,14 @@ async function requestEmailOtp(request, env) {
   await rateLimit(env.DB, request, 'email-otp-request-email', 3, 600, email);
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
 
-  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND email_verified_at IS NOT NULL AND status = ?')
-    .bind(email, 'active').first();
+  const user = await findUserByEmail(
+    env.DB,
+    env,
+    email,
+    "id, email_verified_at, status",
+  );
   const responseMessage = 'If an active, verified account matches that email, a sign-in code will be sent.';
-  if (!user) return json({ message: responseMessage }, 202);
+  if (!user || !user.email_verified_at || user.status !== 'active') return json({ message: responseMessage }, 202);
 
   await createEmailOtpChallenge(env, { ...user, email }, 'sign_in', 'Your MakeLifeEasy sign-in code');
   return json({ message: responseMessage }, 202);
@@ -546,9 +641,8 @@ async function verifyEmailOtp(request, env) {
     throw new HttpError(401, 'The sign-in code is invalid or has expired.');
   }
   await rateLimit(env.DB, request, 'email-otp-verify-email', 5, 600, email);
-  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE AND email_verified_at IS NOT NULL AND status = ?')
-    .bind(email, 'active').first();
-  if (!user) throw new HttpError(401, 'The sign-in code is invalid or has expired.');
+  const user = await findUserByEmail(env.DB, env, email, 'id, email_verified_at, status');
+  if (!user || !user.email_verified_at || user.status !== 'active') throw new HttpError(401, 'The sign-in code is invalid or has expired.');
 
   const now = Math.floor(Date.now() / 1000);
   const challenge = await env.DB.prepare(`SELECT id, code_hash, expires_at, attempts FROM email_sign_in_codes
@@ -569,7 +663,7 @@ async function verifyEmailOtp(request, env) {
     WHERE id = ? AND used_at IS NULL AND expires_at > ? AND attempts < 5 RETURNING user_id`)
     .bind(now, challenge.id, now).first();
   if (!claimed) throw new HttpError(401, 'The sign-in code is invalid or has expired.');
-  return issueSession(env.DB, request, claimed.user_id);
+  return issueSession(env.DB, request, claimed.user_id, env);
 }
 
 async function verifySignupEmailOtp(request, env) {
@@ -585,8 +679,12 @@ async function verifySignupEmailOtp(request, env) {
   }
   await rateLimit(env.DB, request, 'email-verification-otp-identifier', 5, 600, identifier);
   const user = isEmail
-    ? await env.DB.prepare('SELECT id, email_verified_at, status, password_hash FROM users WHERE email = ? COLLATE NOCASE').bind(identifier).first()
+    ? await findUserByEmail(env.DB, env, identifier, 'id, email_verified_at, status, password_hash')
     : await env.DB.prepare('SELECT id, email_verified_at, status, password_hash FROM users WHERE username = ? COLLATE NOCASE').bind(identifier.replace(/^@/, '')).first();
+  if (!isEmail && user) {
+    const account = await env.DB.prepare('SELECT email, email_encrypted FROM users WHERE id = ?').bind(user.id).first();
+    if (account) user.email = await decryptPersonalData(env, account.email_encrypted || account.email, 'account-email');
+  }
   if (!user || user.email_verified_at || user.status !== 'active' || !user.password_hash) {
     throw new HttpError(401, 'The verification code is invalid or has expired.');
   }
@@ -610,7 +708,7 @@ async function verifySignupEmailOtp(request, env) {
   if (!claimed) throw new HttpError(401, 'The verification code is invalid or has expired.');
   await env.DB.prepare('UPDATE users SET email_verified_at = strftime(\'%Y-%m-%dT%H:%M:%fZ\', \'now\') WHERE id = ?')
     .bind(claimed.user_id).run();
-  return issueSession(env.DB, request, claimed.user_id);
+  return issueSession(env.DB, request, claimed.user_id, env);
 }
 
 async function requestAccountEmail(request, env, purpose) {
@@ -625,14 +723,19 @@ async function requestAccountEmail(request, env, purpose) {
     throw new HttpError(422, 'Enter your username or account email.');
   }
   const user = isEmail
-    ? await env.DB.prepare('SELECT id, email, email_verified_at, password_hash FROM users WHERE email = ? COLLATE NOCASE').bind(identifier).first()
+    ? await findUserByEmail(env.DB, env, identifier, 'id, email_verified_at, password_hash, status')
     : purpose === 'email_verification'
-      ? await env.DB.prepare('SELECT id, email, email_verified_at, password_hash FROM users WHERE username = ? COLLATE NOCASE').bind(identifier.replace(/^@/, '')).first()
+      ? await env.DB.prepare('SELECT id, email, email_encrypted, email_verified_at, password_hash FROM users WHERE username = ? COLLATE NOCASE').bind(identifier.replace(/^@/, '')).first()
       : null;
+  if (purpose === 'email_verification' && !isEmail && user) {
+    user.email = await decryptPersonalData(env, user.email_encrypted || user.email, 'account-email');
+  }
   let message = purpose === 'password_reset'
     ? 'If an account matches that address, password reset instructions will be sent.'
     : 'If an account needs email verification, a verification code will be sent.';
-  if (user && (purpose === 'password_reset' ? Boolean(user.password_hash) : !user.email_verified_at)) {
+  if (user && (purpose === 'password_reset'
+    ? Boolean(user.email_verified_at && user.status === 'active')
+    : !user.email_verified_at)) {
     if (purpose === 'email_verification' && user.password_hash) {
       await createEmailOtpChallenge(env, user, 'email_verification', 'Verify your MakeLifeEasy account');
       return json({ message }, 202);
@@ -641,7 +744,7 @@ async function requestAccountEmail(request, env, purpose) {
     const fragment = purpose === 'password_reset' ? 'reset_token' : 'verify_token';
     const action = purpose === 'password_reset' ? 'Reset your password' : 'Verify your email address';
     const link = `${new URL(request.url).origin}/#${fragment}=${encodeURIComponent(token)}`;
-    await sendAccountEmail(env, email, `${action} - MakeLifeEasy`, `${action}:\n\n${link}\n\nIf you did not request this, you can ignore this email.`);
+    await sendAccountEmail(env, user.email, `${action} - MakeLifeEasy`, `${action}:\n\n${link}\n\nIf you did not request this, you can ignore this email.`);
   }
   return json({ message }, 202);
 }
@@ -723,10 +826,11 @@ async function verifyGoogleCredential(credential, clientId) {
   return claims;
 }
 
-async function userOutput(db, userId) {
+async function userOutput(db, env, userId) {
   const user = await db
     .prepare(
-      `SELECT u.id, u.username, u.display_name, CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
+      `SELECT u.id, u.username, u.display_name,
+              CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE COALESCE(u.email_encrypted, u.email) END AS email,
               u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at, u.innovate_score,
               (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
               u.avatar_media_id IS NOT NULL AS has_avatar,
@@ -736,6 +840,7 @@ async function userOutput(db, userId) {
     .bind(userId)
     .first();
   if (!user) throw new HttpError(401, 'Your session has expired. Sign in again.');
+  if (user.email) user.email = await decryptPersonalData(env, user.email, 'account-email');
   const memberships = await db
     .prepare(
       `SELECT s.id AS seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
@@ -767,7 +872,7 @@ async function isAdministrator(db, user) {
   return user.account_type === 'admin' || user.is_admin === true || user.is_superadmin === true;
 }
 
-async function currentSession(request, db) {
+async function currentSession(request, db, env) {
   const rawToken = parseCookies(request)[SESSION_COOKIE];
   if (!rawToken) return null;
   const session = await db
@@ -778,14 +883,14 @@ async function currentSession(request, db) {
     .bind(await sha256(rawToken), Math.floor(Date.now() / 1000))
     .first();
   if (!session) return null;
-  const user = await userOutput(db, session.user_id);
+  const user = await userOutput(db, env, session.user_id);
   if (user.status !== 'active') throw new HttpError(403, 'This account is not active.');
   return { session, user };
 }
 
-async function requireMutation(request, db) {
+async function requireMutation(request, env) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
-  const auth = await currentSession(request, db);
+  const auth = await currentSession(request, env.DB, env);
   if (!auth) throw new HttpError(401, 'Sign in to continue.');
   if (!auth.user.email_verified) throw new HttpError(403, 'Verify your email address before using account features.');
   if (request.headers.get('X-CSRF-Token') !== auth.session.csrf_token) {
@@ -794,7 +899,7 @@ async function requireMutation(request, db) {
   return auth;
 }
 
-async function issueSession(db, request, userId, extra = {}) {
+async function issueSession(db, request, userId, env, extra = {}) {
   const rawToken = randomToken();
   const csrfToken = randomToken(24);
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
@@ -806,7 +911,7 @@ async function issueSession(db, request, userId, extra = {}) {
     )
     .bind(id, userId, await sha256(rawToken), csrfToken, expiresAt)
     .run();
-  const user = await userOutput(db, userId);
+  const user = await userOutput(db, env, userId);
   return json(
     { user, csrf_token: csrfToken, ...extra },
     200,
@@ -916,7 +1021,7 @@ async function completeAccountProfile(request, env, active) {
     WHERE id = ? AND profile_setup_completed_at IS NULL`)
     .bind(active.user.id)
     .run();
-  return json({ user: await userOutput(env.DB, active.user.id), csrf_token: active.session.csrf_token });
+  return json({ user: await userOutput(env.DB, env, active.user.id), csrf_token: active.session.csrf_token });
 }
 
 async function upgradeShopperToSeller(request, env, active) {
@@ -934,14 +1039,16 @@ async function upgradeShopperToSeller(request, env, active) {
   const district = String(body.location || active.user.shopping_district_name || '').trim();
   if (!district) throw new HttpError(422, 'Choose your district to continue.');
   await createSeller(env.DB, env, active.user, storeName, district);
-  return json({ user: await userOutput(env.DB, active.user.id), csrf_token: active.session.csrf_token }, 201);
+  return json({ user: await userOutput(env.DB, env, active.user.id), csrf_token: active.session.csrf_token }, 201);
 }
 
 async function sellerApplication(db, env, userId) {
   const seller = await sellerForUser(db, userId);
   if (!seller) throw new HttpError(403, 'Seller profile access is required.');
   const application = await db.prepare(
-    `SELECT sa.id, sa.seller_type, sa.contact_phone, sa.business_address, sa.district_id,
+    `SELECT sa.id, sa.seller_type, sa.contact_phone,
+            COALESCE(sa.business_address_encrypted, sa.business_address) AS business_address,
+            sa.district_id,
             d.name_en AS district, sa.product_categories, sa.business_description,
             sa.policy_accepted_at, sa.status, sa.created_at,
             s.delivery_radius_km, s.delivery_over_30
@@ -954,6 +1061,7 @@ async function sellerApplication(db, env, userId) {
     application: {
       ...application,
       contact_phone: await decryptPhoneNumber(env, application.contact_phone),
+      business_address: await decryptPersonalData(env, application.business_address, 'seller-business-address'),
       product_categories: JSON.parse(application.product_categories),
     },
   };
@@ -1046,7 +1154,7 @@ async function migratePhoneData(env) {
   const userUpdates = await Promise.all(legacyUsers.results.map(async (user) => {
     const phone = normalizeIndianPhone(user.phone_number);
     return env.DB.prepare(`UPDATE users
-      SET phone_number = ?, phone_number_hash = ?, email = ?
+      SET phone_number = ?, phone_number_hash = ?, email = ?, email_encrypted = NULL, email_hash = NULL
       WHERE id = ? AND phone_number = ?`)
       .bind(
         await encryptPhoneNumber(env, phone),
@@ -1073,6 +1181,69 @@ async function migratePhoneData(env) {
     users_encrypted: userResults.reduce((total, result) => total + Number(result.meta?.changes || 0), 0),
     seller_contacts_encrypted: applicationResults.reduce((total, result) => total + Number(result.meta?.changes || 0), 0),
     has_more: legacyUsers.results.length === 50 || legacyApplications.results.length === 50,
+  });
+}
+
+async function migratePersonalData(env) {
+  if (!personalDataKeyReady(env)) {
+    throw new HttpError(503, 'Personal-data encryption is not configured. Set PERSONAL_DATA_KEY before running this migration.');
+  }
+  const legacyOrders = await env.DB.prepare(`SELECT id, address_name, address_phone, address_line,
+      address_district, address_postal_code FROM orders
+    WHERE address_name_encrypted IS NULL AND
+      (address_name <> '' OR address_phone <> '' OR address_line <> '' OR address_district <> '' OR address_postal_code <> '')
+    LIMIT 25`).all();
+  const orderUpdates = await Promise.all(legacyOrders.results.map(async (order) => env.DB.prepare(`UPDATE orders
+    SET address_name_encrypted = ?, address_phone_encrypted = ?, address_line_encrypted = ?,
+        address_district_encrypted = ?, address_postal_code_encrypted = ?,
+        address_name = '', address_phone = '', address_line = '', address_district = '', address_postal_code = ''
+    WHERE id = ? AND address_name_encrypted IS NULL`)
+    .bind(
+      await encryptPersonalData(env, order.address_name, 'order-name'),
+      await encryptPersonalData(env, order.address_phone, 'order-phone'),
+      await encryptPersonalData(env, order.address_line, 'order-address'),
+      await encryptPersonalData(env, order.address_district, 'order-district'),
+      await encryptPersonalData(env, order.address_postal_code, 'order-postal-code'),
+      order.id,
+    )));
+  const legacyApplications = await env.DB.prepare(`SELECT id, business_address FROM seller_applications
+    WHERE business_address_encrypted IS NULL AND business_address <> '' LIMIT 25`).all();
+  const applicationUpdates = await Promise.all(legacyApplications.results.map(async (application) => env.DB.prepare(`UPDATE seller_applications
+    SET business_address_encrypted = ?, business_address = ''
+    WHERE id = ? AND business_address_encrypted IS NULL`)
+    .bind(await encryptPersonalData(env, application.business_address, 'seller-business-address'), application.id)));
+  const legacyAccounts = await env.DB.prepare(`SELECT id, email FROM users
+    WHERE email_encrypted IS NULL AND email_hash IS NULL
+      AND email NOT LIKE 'phone+%@phone.invalid'
+    LIMIT 25`).all();
+  const accountUpdates = await Promise.all(legacyAccounts.results.map(async (account) => {
+    const email = String(account.email || '').trim().toLocaleLowerCase('en');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new HttpError(503, 'A legacy account email could not be validated for encryption.');
+    }
+    return env.DB.prepare(`UPDATE users SET email = ?, email_encrypted = ?, email_hash = ?
+      WHERE id = ? AND email_encrypted IS NULL AND email_hash IS NULL AND email = ?`)
+      .bind(
+        `private+${uuid()}@private.invalid`,
+        await encryptPersonalData(env, email, 'account-email'),
+        await hashAccountEmail(env, email),
+        account.id,
+        account.email,
+      );
+  }));
+  const [orderResults, applicationResults, accountResults] = await Promise.all([
+    orderUpdates.length ? env.DB.batch(orderUpdates) : [],
+    applicationUpdates.length ? env.DB.batch(applicationUpdates) : [],
+    accountUpdates.length ? env.DB.batch(accountUpdates) : [],
+  ]);
+  const ordersEncrypted = orderResults.reduce((total, result) => total + Number(result.meta?.changes || 0), 0);
+  const sellerAddressesEncrypted = applicationResults.reduce((total, result) => total + Number(result.meta?.changes || 0), 0);
+  const accountEmailsEncrypted = accountResults.reduce((total, result) => total + Number(result.meta?.changes || 0), 0);
+  return json({
+    orders_encrypted: ordersEncrypted,
+    seller_addresses_encrypted: sellerAddressesEncrypted,
+    account_emails_encrypted: accountEmailsEncrypted,
+    has_more: legacyOrders.results.length === 25 || legacyApplications.results.length === 25 || legacyAccounts.results.length === 25,
   });
 }
 
@@ -1110,20 +1281,21 @@ async function submitSellerApplication(request, env, auth) {
   if (!district) throw new HttpError(422, 'Choose a valid Tamil Nadu district.');
   const applicationId = uuid();
   const encryptedPhone = await encryptPhoneNumber(env, phone);
+  const encryptedAddress = await encryptPersonalData(env, address, 'seller-business-address');
   await db.batch([
     db.prepare(`UPDATE sellers SET display_name = ?, home_district_id = ?, delivery_radius_km = ?,
       delivery_over_30 = ? WHERE id = ? AND status = ?`)
       .bind(businessName, district.id, deliveryRadius, deliveryOver30 ? 1 : 0, seller.id, 'pending'),
     db.prepare(
       `INSERT INTO seller_applications
-       (id, seller_id, seller_type, contact_phone, business_address, district_id, product_categories, business_description, policy_accepted_at, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'submitted')
+       (id, seller_id, seller_type, contact_phone, business_address, business_address_encrypted, district_id, product_categories, business_description, policy_accepted_at, status)
+       VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'submitted')
        ON CONFLICT(seller_id) DO UPDATE SET id = excluded.id, seller_type = excluded.seller_type,
-         contact_phone = excluded.contact_phone, business_address = excluded.business_address,
+         contact_phone = excluded.contact_phone, business_address = '', business_address_encrypted = excluded.business_address_encrypted,
          district_id = excluded.district_id, product_categories = excluded.product_categories,
          business_description = excluded.business_description, policy_accepted_at = excluded.policy_accepted_at,
          status = 'submitted', reviewed_by_user_id = NULL, reviewed_at = NULL`,
-    ).bind(applicationId, seller.id, sellerType, encryptedPhone, address, district.id, JSON.stringify(categoryCodes), description),
+    ).bind(applicationId, seller.id, sellerType, encryptedPhone, encryptedAddress, district.id, JSON.stringify(categoryCodes), description),
   ]);
   return json({ id: applicationId, status: 'submitted' }, 201);
 }
@@ -1152,13 +1324,16 @@ async function updateSellerContact(request, db, auth) {
   return json({ contact_enabled: body.contact_enabled });
 }
 
-async function searchAdminUsers(db, query) {
+async function searchAdminUsers(db, env, query) {
   const term = query.trim();
   if (term.length < 2 || term.length > 100) throw new HttpError(422, 'Search with 2 to 100 characters.');
   const escaped = term.replace(/[!%_]/g, (character) => `!${character}`);
+  const emailHash = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(term)
+    ? await hashAccountEmail(env, term)
+    : '';
   const result = await db.prepare(
     `SELECT u.id, u.display_name,
-            CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE u.email END AS email,
+            CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE COALESCE(u.email_encrypted, u.email) END AS email,
             u.account_type,
             EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'admin' AND r.revoked_at IS NULL)
               OR u.account_type = 'admin' AS is_admin,
@@ -1166,10 +1341,14 @@ async function searchAdminUsers(db, query) {
               AS is_superadmin
      FROM users u
      WHERE u.status = 'active' AND u.email_verified_at IS NOT NULL
-       AND (u.display_name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!')
+       AND (u.display_name LIKE ? ESCAPE '!' OR u.email_hash = ?
+         OR (u.email_hash IS NULL AND u.email LIKE ? ESCAPE '!'))
      ORDER BY u.display_name LIMIT 20`,
-  ).bind(`%${escaped}%`, `%${escaped}%`).all();
-  return result.results;
+  ).bind(`%${escaped}%`, emailHash, `%${escaped}%`).all();
+  return Promise.all(result.results.map(async (user) => ({
+    ...user,
+    email: user.email ? await decryptPersonalData(env, user.email, 'account-email') : null,
+  })));
 }
 
 async function grantAdminRole(db, env, actor, userId) {
@@ -1256,9 +1435,7 @@ async function loginGoogle(request, env) {
     .bind(claims.sub)
     .first();
   if (!user) {
-    const existing = await env.DB.prepare('SELECT id, status, google_subject, email_verified_at FROM users WHERE email = ? COLLATE NOCASE')
-      .bind(email)
-      .first();
+    const existing = await findUserByEmail(env.DB, env, email, 'id, status, google_subject, email_verified_at');
     if (existing) {
       if (existing.status !== 'active') throw new HttpError(403, 'This account is not active.');
       if (!existing.email_verified_at || !String(existing.google_subject).startsWith('password:')) {
@@ -1289,11 +1466,11 @@ async function loginGoogle(request, env) {
   } else if (user.status !== 'active') {
     throw new HttpError(403, 'This account is not active.');
   }
-  return issueSession(env.DB, request, user.id, { is_new_account: isNewAccount });
+  return issueSession(env.DB, request, user.id, env, { is_new_account: isNewAccount });
 }
 
 async function completeGoogleProfile(request, env) {
-  const active = await requireMutation(request, env.DB);
+  const active = await requireMutation(request, env);
   const body = await readJson(request);
   const name = String(body.display_name || '').trim();
   const username = await requireAvailableUsername(env.DB, body.username, active.user.id);
@@ -1318,7 +1495,7 @@ async function completeGoogleProfile(request, env) {
   if (accountType === 'seller' && !(await sellerForUser(env.DB, active.user.id))) {
     await createSeller(env.DB, env, { ...active.user, display_name: name }, storeName, location);
   }
-  const user = await userOutput(env.DB, active.user.id);
+  const user = await userOutput(env.DB, env, active.user.id);
   return json({ user, csrf_token: active.session.csrf_token });
 }
 
@@ -1845,7 +2022,7 @@ async function serveStoreAvatar(env, mediaId) {
   });
 }
 
-async function placeOrder(request, db, auth) {
+async function placeOrder(request, env, db, auth) {
   if (await isAdministrator(db, auth.user)) throw new HttpError(403, 'Use a shopper account to place an order.');
   const body = await readJson(request);
   const address = body.address || {};
@@ -1887,18 +2064,49 @@ async function placeOrder(request, db, auth) {
   }
   const orderId = uuid();
   const orderNumber = `MLE-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
-  const statements = [db.prepare(`INSERT INTO orders (id, order_number, buyer_id, seller_id, payment_method, subtotal_paise, total_paise, address_name, address_phone, address_line, address_district, address_postal_code, buyer_note)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .bind(orderId, orderNumber, auth.user.id, sellerId, body.payment_method, subtotal, subtotal, address.name.trim(), address.phone.trim(), address.line.trim(), address.district.trim(), address.postal_code.trim(), String(body.note || '').trim().slice(0, 500))];
+  const protectedAddress = await Promise.all([
+    encryptPersonalData(env, address.name.trim(), 'order-name'),
+    encryptPersonalData(env, address.phone.trim(), 'order-phone'),
+    encryptPersonalData(env, address.line.trim(), 'order-address'),
+    encryptPersonalData(env, address.district.trim(), 'order-district'),
+    encryptPersonalData(env, address.postal_code.trim(), 'order-postal-code'),
+  ]);
+  const sellerMembers = await db.prepare(`SELECT user_id FROM seller_members
+    WHERE seller_id = ? AND status = 'active'`).bind(sellerId).all();
+  const now = new Date().toISOString();
+  const statements = [db.prepare(`INSERT INTO orders (
+      id, order_number, buyer_id, seller_id, payment_method, subtotal_paise, total_paise,
+      address_name, address_phone, address_line, address_district, address_postal_code, buyer_note,
+      address_name_encrypted, address_phone_encrypted, address_line_encrypted,
+      address_district_encrypted, address_postal_code_encrypted)
+    VALUES (?, ?, ?, ?, ?, ?, ?, '', '', '', '', '', ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(orderId, orderNumber, auth.user.id, sellerId, body.payment_method, subtotal, subtotal,
+      String(body.note || '').trim().slice(0, 500), ...protectedAddress),
+  db.prepare(`INSERT INTO order_status_events (id, order_id, actor_user_id, status, created_at)
+    VALUES (?, ?, ?, 'placed', ? )`).bind(uuid(), orderId, auth.user.id, now)];
   for (const item of prepared) {
     statements.push(db.prepare(`INSERT INTO order_items (id, order_id, product_id, variant_id, product_name, unit_label, unit_price_paise, quantity, line_total_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(uuid(), orderId, item.row.id, item.row.variant_id, item.row.name, item.row.unit_label, item.row.price_paise, item.quantity, item.lineTotal));
+  }
+  for (const member of sellerMembers.results) {
+    statements.push(notificationStatement(db, member.user_id, 'order_placed', 'New order received', `Order ${orderNumber} is waiting for your response.`, orderId));
   }
   await db.batch(statements);
   return json({ id: orderId, order_number: orderNumber, status: 'placed', payment_status: 'pending', total_paise: subtotal, currency: 'INR' }, 201);
 }
 
-async function listOrders(db, auth, sellerMode = false) {
+function notificationStatement(db, userId, type, title, body, orderId = null, orderUpdatedAt = null) {
+  if (orderUpdatedAt && orderId) {
+    return db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body, related_order_id)
+      SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (
+        SELECT 1 FROM orders WHERE id = ? AND updated_at = ?
+      )`).bind(uuid(), userId, type, title, body, orderId, orderId, orderUpdatedAt);
+  }
+  return db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body, related_order_id)
+    VALUES (?, ?, ?, ?, ?, ?)`).bind(uuid(), userId, type, title, body, orderId);
+}
+
+async function listOrders(db, env, auth, sellerMode = false) {
   let ownerSellerId;
   if (sellerMode) {
     const seller = await sellerForUser(db, auth.user.id);
@@ -1907,13 +2115,36 @@ async function listOrders(db, auth, sellerMode = false) {
     }
     ownerSellerId = seller.id;
   }
-  const result = await db.prepare(`SELECT o.id, o.order_number, o.status, o.payment_method, o.payment_status, o.total_paise, o.currency, o.address_name, o.address_phone, o.address_line, o.address_district, o.address_postal_code, o.created_at, s.display_name AS seller_name, u.display_name AS buyer_name
+  const result = await db.prepare(`SELECT o.id, o.order_number,
+      CASE WHEN o.status = 'cancelled' AND (SELECT e.status FROM order_status_events e WHERE e.order_id = o.id ORDER BY e.created_at DESC LIMIT 1) = 'rejected'
+        THEN 'rejected' WHEN o.status = 'shipped' THEN 'in_transit' ELSE o.status END AS status,
+      o.payment_method, o.payment_status, o.total_paise, o.currency,
+      o.address_name, o.address_phone, o.address_line, o.address_district, o.address_postal_code,
+      o.address_name_encrypted, o.address_phone_encrypted, o.address_line_encrypted,
+      o.address_district_encrypted, o.address_postal_code_encrypted,
+      o.created_at, s.display_name AS seller_name, u.display_name AS buyer_name
     FROM orders o JOIN sellers s ON s.id = o.seller_id JOIN users u ON u.id = o.buyer_id
     WHERE o.${sellerMode ? 'seller_id' : 'buyer_id'} = ? ORDER BY o.created_at DESC LIMIT 100`).bind(sellerMode ? ownerSellerId : auth.user.id).all();
   const orders = [];
   for (const order of result.results) {
     const items = await db.prepare('SELECT product_name, unit_label, unit_price_paise, quantity, line_total_paise FROM order_items WHERE order_id = ?').bind(order.id).all();
-    orders.push({ ...order, items: items.results });
+    const {
+      address_name_encrypted: encryptedName,
+      address_phone_encrypted: encryptedPhone,
+      address_line_encrypted: encryptedLine,
+      address_district_encrypted: encryptedDistrict,
+      address_postal_code_encrypted: encryptedPostalCode,
+      ...publicOrder
+    } = order;
+    orders.push({
+      ...publicOrder,
+      address_name: encryptedName ? await decryptPersonalData(env, encryptedName, 'order-name') : order.address_name,
+      address_phone: encryptedPhone ? await decryptPersonalData(env, encryptedPhone, 'order-phone') : order.address_phone,
+      address_line: encryptedLine ? await decryptPersonalData(env, encryptedLine, 'order-address') : order.address_line,
+      address_district: encryptedDistrict ? await decryptPersonalData(env, encryptedDistrict, 'order-district') : order.address_district,
+      address_postal_code: encryptedPostalCode ? await decryptPersonalData(env, encryptedPostalCode, 'order-postal-code') : order.address_postal_code,
+      items: items.results,
+    });
   }
   return json({ items: orders });
 }
@@ -1922,30 +2153,200 @@ async function updateOrderStatus(request, db, auth, orderId) {
   const seller = await sellerForUser(db, auth.user.id);
   if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
   const body = await readJson(request);
-  const transitions = { accepted: ['placed'], packed: ['accepted'], shipped: ['packed'], delivered: ['shipped'] };
+  const transitions = { accepted: ['placed'], packed: ['accepted'], in_transit: ['packed'], delivered: ['shipped'] };
   if (!Object.hasOwn(transitions, body.status)) throw new HttpError(422, 'That order status is unavailable.');
-  const update = await db.prepare(`UPDATE orders SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND seller_id = ? AND status = ?`)
-    .bind(body.status, orderId, seller.id, transitions[body.status][0]).run();
-  if (!update.meta.changes) throw new HttpError(409, 'The order could not be updated. Check its current status.');
+  const buyer = await db.prepare('SELECT buyer_id, order_number FROM orders WHERE id = ? AND seller_id = ?')
+    .bind(orderId, seller.id).first();
+  if (!buyer) throw new HttpError(404, 'Order was not found.');
+  const storedStatus = body.status === 'in_transit' ? 'shipped' : body.status;
+  const now = new Date().toISOString();
+  const notification = body.status === 'accepted'
+    ? ['order_accepted', 'Order accepted', `The seller accepted order ${buyer.order_number}.`]
+    : body.status === 'in_transit'
+      ? ['order_in_transit', 'Order is in transit', `Order ${buyer.order_number} is on its way.`]
+      : body.status === 'delivered'
+        ? ['order_delivered', 'Order delivered', `Order ${buyer.order_number} was marked delivered.`]
+        : ['order_packed', 'Order packed', `Order ${buyer.order_number} has been packed.`];
+  const results = await db.batch([
+    db.prepare(`UPDATE orders SET status = ?, updated_at = ?
+      WHERE id = ? AND seller_id = ? AND status = ?`)
+      .bind(storedStatus, now, orderId, seller.id, transitions[body.status][0]),
+    db.prepare(`INSERT INTO order_status_events (id, order_id, actor_user_id, status, created_at)
+      SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND seller_id = ? AND status = ? AND updated_at = ?)`)
+      .bind(uuid(), orderId, auth.user.id, body.status, now, orderId, seller.id, storedStatus, now),
+    db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body, related_order_id)
+      SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND seller_id = ? AND status = ? AND updated_at = ?)`)
+      .bind(uuid(), buyer.buyer_id, notification[0], notification[1], notification[2], orderId, orderId, seller.id, storedStatus, now),
+  ]);
+  if (!results[0].meta.changes) throw new HttpError(409, 'The order could not be updated. Check its current status.');
   return json({ id: orderId, status: body.status });
 }
 
 async function cancelOrder(db, auth, orderId) {
-  const update = await db.prepare(`UPDATE orders SET status = 'cancelled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE id = ? AND buyer_id = ? AND status = 'placed' AND payment_status = 'pending'`)
-    .bind(orderId, auth.user.id).run();
-  if (!update.meta.changes) throw new HttpError(409, 'This order can no longer be cancelled online. Contact the seller for help.');
+  const order = await db.prepare('SELECT seller_id, order_number FROM orders WHERE id = ? AND buyer_id = ?')
+    .bind(orderId, auth.user.id).first();
+  if (!order) throw new HttpError(404, 'Order was not found.');
+  const members = await db.prepare(`SELECT user_id FROM seller_members WHERE seller_id = ? AND status = 'active'`)
+    .bind(order.seller_id).all();
+  const now = new Date().toISOString();
+  const statements = [
+    db.prepare(`UPDATE orders SET status = 'cancelled', updated_at = ?
+      WHERE id = ? AND buyer_id = ? AND status = 'placed' AND payment_status = 'pending'`)
+      .bind(now, orderId, auth.user.id),
+    db.prepare(`INSERT INTO order_status_events (id, order_id, actor_user_id, status, created_at)
+      SELECT ?, ?, ?, 'cancelled', ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'cancelled' AND updated_at = ?)`)
+      .bind(uuid(), orderId, auth.user.id, now, orderId, now),
+    ...members.results.map((member) => notificationStatement(db, member.user_id, 'order_cancelled', 'Order cancelled', `Order ${order.order_number} was cancelled by the shopper.`, orderId, now)),
+  ];
+  const results = await db.batch(statements);
+  if (!results[0].meta.changes) throw new HttpError(409, 'This order can no longer be cancelled online. Contact the seller for help.');
   return json({ id: orderId, status: 'cancelled' });
 }
 
 async function declineSellerOrder(db, auth, orderId) {
   const seller = await sellerForUser(db, auth.user.id);
   if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
-  const update = await db.prepare(`UPDATE orders SET status = 'cancelled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE id = ? AND seller_id = ? AND status = 'placed' AND payment_status = 'pending'`)
-    .bind(orderId, seller.id).run();
-  if (!update.meta.changes) throw new HttpError(409, 'This order can no longer be declined.');
-  return json({ id: orderId, status: 'cancelled' });
+  const order = await db.prepare('SELECT buyer_id, order_number FROM orders WHERE id = ? AND seller_id = ?')
+    .bind(orderId, seller.id).first();
+  if (!order) throw new HttpError(404, 'Order was not found.');
+  const now = new Date().toISOString();
+  const results = await db.batch([
+    db.prepare(`UPDATE orders SET status = 'cancelled', updated_at = ?
+      WHERE id = ? AND seller_id = ? AND status = 'placed' AND payment_status = 'pending'`)
+      .bind(now, orderId, seller.id),
+    db.prepare(`INSERT INTO order_status_events (id, order_id, actor_user_id, status, created_at)
+      SELECT ?, ?, ?, 'rejected', ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND seller_id = ? AND status = 'cancelled' AND updated_at = ?)`)
+      .bind(uuid(), orderId, auth.user.id, now, orderId, seller.id, now),
+    db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body, related_order_id)
+      SELECT ?, ?, 'order_rejected', 'Order declined', ?, ?
+      WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND seller_id = ? AND status = 'cancelled' AND updated_at = ?)`)
+      .bind(uuid(), order.buyer_id, `The seller declined order ${order.order_number}.`, orderId, orderId, seller.id, now),
+  ]);
+  if (!results[0].meta.changes) throw new HttpError(409, 'This order can no longer be declined.');
+  return json({ id: orderId, status: 'rejected' });
+}
+
+async function listNotifications(db, userId) {
+  const result = await db.prepare(`SELECT id, notification_type, title, body, related_order_id, created_at, read_at
+    FROM user_notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`).bind(userId).all();
+  const unread = await db.prepare('SELECT COUNT(*) AS unread_count FROM user_notifications WHERE user_id = ? AND read_at IS NULL')
+    .bind(userId).first();
+  return json({ items: result.results, unread_count: Number(unread?.unread_count || 0) });
+}
+
+async function markNotificationRead(db, userId, notificationId = null) {
+  const now = new Date().toISOString();
+  if (notificationId) {
+    const result = await db.prepare(`UPDATE user_notifications SET read_at = ?
+      WHERE id = ? AND user_id = ? AND read_at IS NULL`).bind(now, notificationId, userId).run();
+    if (!result.meta.changes) {
+      const exists = await db.prepare('SELECT 1 FROM user_notifications WHERE id = ? AND user_id = ?')
+        .bind(notificationId, userId).first();
+      if (!exists) throw new HttpError(404, 'Notification was not found.');
+    }
+  } else {
+    await db.prepare('UPDATE user_notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL')
+      .bind(now, userId).run();
+  }
+  return json({ updated: true });
+}
+
+async function sendAdminAnnouncement(request, db, auth) {
+  if (!(await isAdministrator(db, auth.user))) throw new HttpError(403, 'Administrator access is required.');
+  const body = await readJson(request);
+  const title = String(body.title || '').trim();
+  const message = String(body.body || '').trim();
+  const audience = String(body.audience || '');
+  if (!['shoppers', 'sellers', 'all'].includes(audience)) throw new HttpError(422, 'Choose a valid announcement audience.');
+  if (title.length < 3 || title.length > 120 || message.length < 3 || message.length > 500) {
+    throw new HttpError(422, 'Use a title from 3 to 120 characters and a message from 3 to 500 characters.');
+  }
+  const audienceSql = audience === 'shoppers'
+    ? "account_type = 'buyer'"
+    : audience === 'sellers'
+      ? "account_type = 'seller'"
+      : '1 = 1';
+  const count = await db.prepare(`SELECT COUNT(*) AS recipient_count FROM users WHERE status = 'active' AND ${audienceSql}`).first();
+  const now = new Date().toISOString();
+  const results = await db.batch([
+    db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+      SELECT lower(hex(randomblob(16))), id, 'admin_announcement', ?, ?
+      FROM users WHERE status = 'active' AND ${audienceSql}`)
+      .bind(title, message),
+    db.prepare(`INSERT INTO admin_notification_audit
+      (id, actor_user_id, audience, recipient_count, title, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
+      .bind(uuid(), auth.user.id, audience, Number(count?.recipient_count || 0), title, now),
+  ]);
+  return json({ sent: true, recipient_count: Number(results[0].meta.changes || 0) }, 201);
+}
+
+async function orderPersonalDataBackfill(env, auth) {
+  if (!auth.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+  return migratePersonalData(env);
+}
+
+async function cloudResourceUsage(request, env, auth) {
+  if (!auth.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+  const accountId = String(env.CLOUDFLARE_ACCOUNT_ID || '');
+  const databaseId = String(env.CLOUDFLARE_D1_DATABASE_ID || '');
+  if (!env.CLOUDFLARE_API_TOKEN || !/^[0-9a-f]{32}$/i.test(accountId) ||
+      !/^[0-9a-f-]{36}$/i.test(databaseId) || !env.PRODUCT_MEDIA) {
+    throw new HttpError(503, 'Cloud resource reporting is not configured. Set the read-only Cloudflare API credentials and media binding.');
+  }
+  await rateLimit(env.DB, request, 'cloud-resource-usage', 5, 60, auth.user.id);
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/d1/database/${encodeURIComponent(databaseId)}?fields=name%2Cnum_tables%2Cfile_size`;
+  let response;
+  try {
+    response = await fetch(endpoint, { headers: { authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` } });
+  } catch (error) {
+    console.error('Cloudflare D1 usage request failed', error);
+    throw new HttpError(502, 'Cloudflare database usage could not be reached.');
+  }
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new HttpError(502, 'Cloudflare returned an invalid database usage response.');
+  }
+  if (!response.ok || payload.success !== true || !payload.result) {
+    console.error('Cloudflare D1 usage request was rejected', { status: response.status, errors: payload.errors });
+    throw new HttpError(502, 'Cloudflare database usage is unavailable. Check the read-only token permissions and configured database ID.');
+  }
+  let objectCount = 0;
+  let storedBytes = 0;
+  let cursor;
+  let pageCount = 0;
+  try {
+    do {
+      const page = await env.PRODUCT_MEDIA.list({ limit: 1000, ...(cursor ? { cursor } : {}) });
+      for (const object of page.objects) {
+        objectCount += 1;
+        storedBytes += Number(object.size || 0);
+      }
+      pageCount += 1;
+      if (pageCount >= 50 && page.truncated) {
+        throw new HttpError(503, 'The media bucket is too large to scan safely from the application. Use Cloudflare bucket analytics.');
+      }
+      if (page.truncated && (!page.cursor || page.cursor === cursor)) {
+        throw new HttpError(502, 'Cloudflare media listing did not provide a valid continuation cursor.');
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    console.error('Cloudflare R2 usage scan failed', error);
+    throw new HttpError(502, 'Cloudflare media usage could not be read.');
+  }
+  return json({
+    measured_at: new Date().toISOString(),
+    d1: {
+      database_name: payload.result.name,
+      table_count: Number(payload.result.num_tables || 0),
+      file_size_bytes: Number(payload.result.file_size || 0),
+    },
+    r2: { object_count: objectCount, stored_bytes: storedBytes },
+    note: 'D1 size comes from Cloudflare API. R2 size is the sum of listed object sizes. These readings can lag or differ from billing meters.',
+  });
 }
 
 function validBase64Url(value, min, max) {
@@ -1987,6 +2388,9 @@ async function saveChatKey(request, db, auth) {
 }
 
 async function createConversation(request, db, auth) {
+  if (!['buyer', 'seller'].includes(auth.user.account_type) || auth.user.is_admin || auth.user.is_superadmin) {
+    throw new HttpError(403, 'Messaging is available to shoppers and sellers only.');
+  }
   const body = await readJson(request);
   if (typeof body.seller_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.seller_id)) {
     throw new HttpError(422, 'A valid seller is required.');
@@ -2022,8 +2426,12 @@ async function listConversations(db, auth) {
 
 async function chatConversationForUser(db, conversationId, userId) {
   return db.prepare(`SELECT c.id, c.buyer_id, c.seller_id, s.contact_enabled,
+      owner.id AS seller_owner_id, buyer.display_name AS buyer_name,
       CASE WHEN c.buyer_id = ? THEN 1 ELSE 0 END AS is_buyer
     FROM conversations c JOIN sellers s ON s.id = c.seller_id
+    JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
+    JOIN users buyer ON buyer.id = c.buyer_id AND buyer.status = 'active'
     WHERE c.id = ? AND ((c.buyer_id = ?) OR EXISTS (
       SELECT 1 FROM seller_members sm WHERE sm.seller_id = c.seller_id AND sm.user_id = ?
         AND sm.status = 'active' AND sm.role = 'owner'
@@ -2043,6 +2451,9 @@ async function getConversationMessages(db, auth, conversationId) {
 }
 
 async function sendConversationMessage(request, db, auth, conversationId) {
+  if (!['buyer', 'seller'].includes(auth.user.account_type) || auth.user.is_admin || auth.user.is_superadmin) {
+    throw new HttpError(403, 'Messaging is available to shoppers and sellers only.');
+  }
   const conversation = await chatConversationForUser(db, conversationId, auth.user.id);
   if (!conversation) throw new HttpError(404, 'Conversation was not found.');
   if (!conversation.contact_enabled) throw new HttpError(403, 'This seller has disabled shopper messages.');
@@ -2051,11 +2462,14 @@ async function sendConversationMessage(request, db, auth, conversationId) {
     throw new HttpError(422, 'Message must contain 1 to 2000 characters.');
   }
   const id = uuid();
+  const recipientId = conversation.is_buyer ? conversation.seller_owner_id : conversation.buyer_id;
+  const senderName = String(auth.user.display_name || 'A marketplace member').slice(0, 120);
   await db.batch([
     db.prepare('INSERT INTO chat_messages (id, conversation_id, sender_id, message_text) VALUES (?, ?, ?, ?)')
       .bind(id, conversationId, auth.user.id, body.message_text.trim()),
     db.prepare("UPDATE conversations SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
       .bind(conversationId),
+    notificationStatement(db, recipientId, 'new_message', 'New message', `${senderName} sent you a message.`),
   ]);
   return json({ id, sender_id: auth.user.id }, 201);
 }
@@ -2467,7 +2881,7 @@ async function handleRequest(request, env) {
   if (method === 'GET' && path === '/api/v1/auth/username-availability') {
     await rateLimit(env.DB, request, 'username-availability', 30, 60);
     const username = validateUsername(url.searchParams.get('username'));
-    const active = await currentSession(request, env.DB);
+    const active = await currentSession(request, env.DB, env);
     const available = await usernameIsAvailable(env.DB, username, active?.user.id || null);
     return json({
       username,
@@ -2494,8 +2908,20 @@ async function handleRequest(request, env) {
   if (method === 'GET' && publicMedia) return serveSellerMedia(request, env, publicMedia[1]);
   const storeAvatar = path.match(/^\/api\/v1\/store-media\/([0-9a-f-]{36})$/i);
   if (method === 'GET' && storeAvatar) return serveStoreAvatar(env, storeAvatar[1]);
-  if (method === 'POST' && path === '/api/v1/auth/google') return loginGoogle(request, env);
-  if (method === 'POST' && path === '/api/v1/auth/google/complete-profile') return completeGoogleProfile(request, env);
+  if (method === 'POST' && path === '/api/v1/auth/google') {
+    if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+    if (env.GOOGLE_SIGN_IN_ENABLED !== 'true') {
+      throw new HttpError(410, 'Google sign-in is currently unavailable. Use your account password or email sign-in code.');
+    }
+    return loginGoogle(request, env);
+  }
+  if (method === 'POST' && path === '/api/v1/auth/google/complete-profile') {
+    if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+    if (env.GOOGLE_SIGN_IN_ENABLED !== 'true') {
+      throw new HttpError(410, 'Google sign-in is currently unavailable. Use your account password or email sign-in code.');
+    }
+    return completeGoogleProfile(request, env);
+  }
   if (method === 'POST' && path === '/api/v1/auth/signup') return createPasswordAccount(request, env);
   if (method === 'POST' && path === '/api/v1/auth/login') return loginPassword(request, env);
   if (method === 'POST' && path === '/api/v1/auth/otp/request') return requestEmailOtp(request, env);
@@ -2510,7 +2936,7 @@ async function handleRequest(request, env) {
   if (method === 'POST' && path === '/api/v1/auth/verify-email') return confirmAccountAction(request, env, 'email_verification');
   if (method === 'POST' && path === '/api/v1/auth/verify-email/resend') return requestAccountEmail(request, env, 'email_verification');
 
-  const auth = await currentSession(request, env.DB);
+  const auth = await currentSession(request, env.DB, env);
   if (method === 'GET' && path === '/api/v1/discovery/featured-sellers') return featuredSellers(env.DB, url, auth);
   const productLikeRoute = /^\/api\/v1\/products\/[0-9a-f-]{36}\/like$/i.test(path);
   const communityBlockRoute = /^\/api\/v1\/users\/[0-9a-f-]{36}\/block$/i.test(path);
@@ -2525,13 +2951,13 @@ async function handleRequest(request, env) {
     return serveCommunityMedia(request, env, auth, communityMedia[1]);
   }
   if (method === 'POST' && path === '/api/v1/community/media') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     if (!active.user.email_verified) throw new HttpError(403, 'Verify your account before sharing media.');
     return uploadCommunityMedia(request, env, active);
   }
   const communityMediaDelete = path.match(/^\/api\/v1\/community\/media\/([0-9a-f-]{36})$/i);
   if (method === 'DELETE' && communityMediaDelete) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     await deleteUnusedCommunityMedia(env, active, communityMediaDelete[1]);
     return json({ deleted: true });
   }
@@ -2540,11 +2966,11 @@ async function handleRequest(request, env) {
     return serveAccountAvatar(env, auth.user.id);
   }
   if (method === 'POST' && path === '/api/v1/users/me/avatar') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return uploadProfileImage(request, env, active, 'account_avatar');
   }
   if (method === 'POST' && path === '/api/v1/seller/avatar') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return uploadProfileImage(request, env, active, 'store_avatar');
   }
   if (path === '/api/v1/chat/keys/me' && method === 'GET') {
@@ -2552,7 +2978,7 @@ async function handleRequest(request, env) {
     return getChatKey(env.DB, auth.user.id);
   }
   if (path === '/api/v1/chat/keys/me' && method === 'PUT') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return saveChatKey(request, env.DB, active);
   }
   if (path === '/api/v1/conversations' && method === 'GET') {
@@ -2560,7 +2986,7 @@ async function handleRequest(request, env) {
     return listConversations(env.DB, auth);
   }
   if (path === '/api/v1/conversations' && method === 'POST') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return createConversation(request, env.DB, active);
   }
   const conversationMessages = path.match(/^\/api\/v1\/conversations\/([0-9a-f-]{36})\/messages$/i);
@@ -2569,18 +2995,43 @@ async function handleRequest(request, env) {
     return getConversationMessages(env.DB, auth, conversationMessages[1]);
   }
   if (conversationMessages && method === 'POST') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return sendConversationMessage(request, env.DB, active, conversationMessages[1]);
   }
   if (method === 'GET' && path === '/api/v1/auth/me') {
     if (!auth) return fail(401, 'Sign in to continue.');
     return json({ user: auth.user, csrf_token: auth.session.csrf_token });
   }
+  if (method === 'GET' && path === '/api/v1/notifications') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listNotifications(env.DB, auth.user.id);
+  }
+  if (method === 'PATCH' && path === '/api/v1/notifications/read-all') {
+    const active = await requireMutation(request, env);
+    return markNotificationRead(env.DB, active.user.id);
+  }
+  const notificationRead = path.match(/^\/api\/v1\/notifications\/([0-9a-f-]{36}|[0-9a-f]{32})\/read$/i);
+  if (method === 'PATCH' && notificationRead) {
+    const active = await requireMutation(request, env);
+    return markNotificationRead(env.DB, active.user.id, notificationRead[1]);
+  }
+  if (method === 'POST' && path === '/api/v1/admin/notifications') {
+    const active = await requireMutation(request, env);
+    return sendAdminAnnouncement(request, env.DB, active);
+  }
+  if (method === 'POST' && path === '/api/v1/superadmin/security/encrypt-personal-data') {
+    const active = await requireMutation(request, env);
+    return orderPersonalDataBackfill(env, active);
+  }
+  if (method === 'GET' && path === '/api/v1/superadmin/cloud-usage') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return cloudResourceUsage(request, env, auth);
+  }
   if (path === '/api/v1/community/feed' && method === 'GET') {
     return communityFeed(env.DB, auth, url);
   }
   if (path === '/api/v1/community/posts' && method === 'POST') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     if (!active.user.email_verified) throw new HttpError(403, 'Verify your account before posting.');
     return createCommunityPost(request, env.DB, active);
   }
@@ -2593,7 +3044,7 @@ async function handleRequest(request, env) {
   }
   const communityUserFollow = path.match(/^\/api\/v1\/community\/users\/([0-9a-f-]{36})\/follow$/i);
   if (communityUserFollow && ['POST', 'DELETE'].includes(method)) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return setCommunityUserFollow(env.DB, active, communityUserFollow[1], method === 'POST');
   }
   if (path === '/api/v1/users/me/blocks' && method === 'GET') {
@@ -2602,7 +3053,7 @@ async function handleRequest(request, env) {
   }
   const communityInteraction = path.match(/^\/api\/v1\/community\/posts\/([0-9a-f-]{36})\/(like|repost|report)$/i);
   if (communityInteraction && ['POST', 'DELETE'].includes(method)) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     const [, postId, action] = communityInteraction;
     if (action === 'report' && method === 'POST') return reportCommunityPost(request, env.DB, active, postId);
     if (action === 'report') throw new HttpError(405, 'Reports cannot be withdrawn from this endpoint.');
@@ -2611,13 +3062,13 @@ async function handleRequest(request, env) {
   }
   const productLike = path.match(/^\/api\/v1\/products\/([0-9a-f-]{36})\/like$/i);
   if (productLike && ['POST', 'DELETE'].includes(method)) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     await rateLimit(env.DB, request, 'product-like', 120, 3600, active.user.id);
     return setProductLike(env.DB, active, productLike[1], method === 'POST');
   }
   const userBlock = path.match(/^\/api\/v1\/users\/([0-9a-f-]{36})\/block$/i);
   if (userBlock && ['POST', 'DELETE'].includes(method)) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return setUserBlock(env.DB, active, userBlock[1], method === 'POST');
   }
   if (method === 'GET' && path === '/api/v1/admin/community/reports') {
@@ -2626,7 +3077,7 @@ async function handleRequest(request, env) {
   }
   const communityModeration = path.match(/^\/api\/v1\/admin\/community\/posts\/([0-9a-f-]{36})$/i);
   if (method === 'PATCH' && communityModeration) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     if (!(await isAdministrator(env.DB, active.user))) throw new HttpError(403, 'Administrator access is required.');
     return moderateCommunityPost(request, env.DB, active, communityModeration[1]);
   }
@@ -2635,27 +3086,27 @@ async function handleRequest(request, env) {
     return json(await sellerApplication(env.DB, env, auth.user.id));
   }
   if (method === 'PUT' && path === '/api/v1/seller/application') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return submitSellerApplication(request, env, active);
   }
   if (method === 'POST' && path === '/api/v1/users/me/onboarding') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return completeAccountProfile(request, env, active);
   }
   if (method === 'POST' && path === '/api/v1/users/me/seller-upgrade') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return upgradeShopperToSeller(request, env, active);
   }
   if (method === 'PATCH' && path === '/api/v1/seller/delivery') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return updateSellerDelivery(request, env.DB, active);
   }
   if (method === 'PATCH' && path === '/api/v1/seller/contact') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return updateSellerContact(request, env.DB, active);
   }
   if (method === 'POST' && path === '/api/v1/admin/privacy/phone-data-migration') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     if (!active.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
     return migratePhoneData(env);
   }
@@ -2672,7 +3123,7 @@ async function handleRequest(request, env) {
   }
   const preference = path.match(/^\/api\/v1\/users\/me\/(saved|following)\/([0-9a-f-]{36})$/i);
   if (preference && ['PUT', 'DELETE'].includes(method)) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     const [kind, id] = [preference[1].toLowerCase(), preference[2]];
     const table = kind === 'saved' ? 'saved_products' : 'followed_sellers';
     const column = kind === 'saved' ? 'product_id' : 'seller_id';
@@ -2683,7 +3134,7 @@ async function handleRequest(request, env) {
     return json({ id, saved: method === 'PUT' });
   }
   if (method === 'POST' && path === '/api/v1/auth/logout') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     await env.DB.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE id = ?')
       .bind(Math.floor(Date.now() / 1000), active.session.id)
       .run();
@@ -2693,50 +3144,50 @@ async function handleRequest(request, env) {
     });
   }
   if (method === 'POST' && path === '/api/v1/seller/products') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return createProduct(request, env, active);
   }
   if (method === 'POST' && path === '/api/v1/seller/media') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return uploadSellerMedia(request, env, active);
   }
   const sellerProduct = path.match(/^\/api\/v1\/seller\/products\/([0-9a-f-]{36})$/i);
   if (method === 'PATCH' && sellerProduct) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return updateSellerProduct(request, env.DB, active, sellerProduct[1]);
   }
   if (method === 'POST' && path === '/api/v1/orders') {
     if (env.DISABLE_CHECKOUT?.toLowerCase() !== 'false') {
       throw new HttpError(503, 'Checkout is temporarily unavailable.');
     }
-    const active = await requireMutation(request, env.DB);
-    return placeOrder(request, env.DB, active);
+    const active = await requireMutation(request, env);
+    return placeOrder(request, env, env.DB, active);
   }
   if (method === 'GET' && path === '/api/v1/orders') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
-    return listOrders(env.DB, auth, false);
+    return listOrders(env.DB, env, auth, false);
   }
   const buyerOrderCancel = path.match(/^\/api\/v1\/orders\/([0-9a-f-]{36})\/cancel$/i);
   if (method === 'POST' && buyerOrderCancel) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return cancelOrder(env.DB, active, buyerOrderCancel[1]);
   }
   const sellerOrderCancel = path.match(/^\/api\/v1\/seller\/orders\/([0-9a-f-]{36})\/cancel$/i);
   if (method === 'POST' && sellerOrderCancel) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return declineSellerOrder(env.DB, active, sellerOrderCancel[1]);
   }
   if (method === 'GET' && path === '/api/v1/seller/orders') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
-    return listOrders(env.DB, auth, true);
+    return listOrders(env.DB, env, auth, true);
   }
   const orderStatus = path.match(/^\/api\/v1\/seller\/orders\/([0-9a-f-]{36})\/status$/i);
   if (method === 'PATCH' && orderStatus) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     return updateOrderStatus(request, env.DB, active, orderStatus[1]);
   }
   if (method === 'PATCH' && path === '/api/v1/users/me') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     const body = await readJson(request);
     const name = body.display_name == null ? active.user.display_name : String(body.display_name).trim();
     const username = body.username == null
@@ -2762,11 +3213,11 @@ async function handleRequest(request, env) {
     await env.DB.prepare('UPDATE users SET display_name = ?, bio = ?, shopping_district_id = ? WHERE id = ?')
       .bind(name, bio, districtId, active.user.id)
       .run();
-    const user = await userOutput(env.DB, active.user.id);
+    const user = await userOutput(env.DB, env, active.user.id);
     return json({ user, csrf_token: active.session.csrf_token });
   }
   if (method === 'PATCH' && path === '/api/v1/seller/me') {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     const seller = await sellerForUser(env.DB, active.user.id);
     if (!seller) throw new HttpError(403, 'Seller profile access is required.');
     const body = await readJson(request);
@@ -2794,16 +3245,17 @@ async function handleRequest(request, env) {
     await env.DB.prepare('UPDATE sellers SET display_name = ?, bio = ?, home_district_id = ? WHERE id = ?')
       .bind(name, bio, districtId, seller.id)
       .run();
-    return json({ id: seller.id, display_name: name, slug: seller.slug, status: seller.status, bio, home_district_id: districtId, user: await userOutput(env.DB, active.user.id) });
+    return json({ id: seller.id, display_name: name, slug: seller.slug, status: seller.status, bio, home_district_id: districtId, user: await userOutput(env.DB, env, active.user.id) });
   }
   if (method === 'GET' && path === '/api/v1/admin/sellers') {
     if (!auth || !(await isAdministrator(env.DB, auth.user))) throw new HttpError(403, 'Administrator access is required.');
     const result = await env.DB
       .prepare(
         `SELECT s.id, s.display_name, s.slug, s.status, s.bio, d.name_en AS location,
-                CASE WHEN u.phone_verified_at IS NOT NULL THEN NULL ELSE u.email END AS email,
+                CASE WHEN u.phone_verified_at IS NOT NULL THEN NULL ELSE COALESCE(u.email_encrypted, u.email) END AS email,
                 u.display_name AS owner_name, s.created_at, sa.seller_type, sa.contact_phone,
-                sa.business_address, sa.product_categories, sa.business_description,
+                COALESCE(sa.business_address_encrypted, sa.business_address) AS business_address,
+                sa.product_categories, sa.business_description,
                 sa.policy_accepted_at, sa.created_at AS application_created_at
          FROM sellers s JOIN seller_members sm ON sm.seller_id = s.id
          JOIN users u ON u.id = sm.user_id LEFT JOIN districts d ON d.id = s.home_district_id
@@ -2813,13 +3265,15 @@ async function handleRequest(request, env) {
       .all();
     return json(await Promise.all(result.results.map(async (seller) => ({
       ...seller,
+      email: seller.email ? await decryptPersonalData(env, seller.email, 'account-email') : null,
       contact_phone: await decryptPhoneNumber(env, seller.contact_phone),
+      business_address: await decryptPersonalData(env, seller.business_address, 'seller-business-address'),
       product_categories: JSON.parse(seller.product_categories),
     }))));
   }
   if (method === 'GET' && path === '/api/v1/admin/users') {
     if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
-    return json(await searchAdminUsers(env.DB, url.searchParams.get('q') || ''));
+    return json(await searchAdminUsers(env.DB, env, url.searchParams.get('q') || ''));
   }
   if (method === 'GET' && path === '/api/v1/admin/pilot-usage') {
     if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
@@ -2848,7 +3302,7 @@ async function handleRequest(request, env) {
   }
   const adminUserRole = path.match(/^\/api\/v1\/admin\/users\/([0-9a-f-]{36})\/admin$/i);
   if (adminUserRole && ['POST', 'DELETE'].includes(method)) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     if (!active.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
     const result = method === 'POST'
       ? await grantAdminRole(env.DB, env, active.user, adminUserRole[1])
@@ -2857,7 +3311,7 @@ async function handleRequest(request, env) {
   }
   const adminDecision = path.match(/^\/api\/v1\/admin\/sellers\/([0-9a-f-]{36})\/(approve|reject)$/i);
   if (method === 'POST' && adminDecision) {
-    const active = await requireMutation(request, env.DB);
+    const active = await requireMutation(request, env);
     if (!(await isAdministrator(env.DB, active.user))) throw new HttpError(403, 'Administrator access is required.');
     const status = adminDecision[2] === 'approve' ? 'active' : 'suspended';
     const application = await env.DB.prepare(

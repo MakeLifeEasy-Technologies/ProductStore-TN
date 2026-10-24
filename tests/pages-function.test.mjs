@@ -11,6 +11,8 @@ const productRow = {
   seller_name: 'Local Maker',
   seller_slug: 'local-maker',
   seller_status: 'active',
+  delivery_radius_km: 10,
+  delivery_over_30: 0,
   name: 'Filter coffee',
   description: 'Small batch coffee',
   status: 'active',
@@ -42,7 +44,10 @@ function mockEnv({
   adminGrantChanges = 1,
   communityFeaturesEnabled = false,
   calls = [],
+  userInserts = [],
   usernamesInUse = [],
+  accountByEmail = null,
+  adminSellerRows = [],
   publicSellerRow = null,
   publicSellerProducts = [productRow],
 } = {}) {
@@ -58,6 +63,10 @@ function mockEnv({
         },
         async first() {
           if (sql.includes('RETURNING request_count')) return { request_count: 1 };
+          if ((sql.includes('FROM users') && sql.includes('email_hash = ?')) ||
+              sql.includes('FROM users WHERE email = ? COLLATE NOCASE')) {
+            return accountByEmail;
+          }
           if (sql.includes('FROM sellers s') && sql.includes('JOIN seller_members sm')) return publicSellerRow;
           if (sql.includes('SELECT COUNT(*) AS account_count FROM users WHERE account_type = ?')) {
             return { account_count: accountCountsByType[values[0]] || 0 };
@@ -79,10 +88,14 @@ function mockEnv({
           return sql.includes('SELECT 1') ? { value: 1 } : null;
         },
         async all() {
+          if (sql.includes('FROM sellers s') && sql.includes('seller_applications sa')) {
+            return { results: adminSellerRows };
+          }
           if (sql.includes('FROM sellers s')) return { results: [] };
           return sql.includes('FROM products') ? { results: publicSellerProducts } : { results: [] };
         },
         async run() {
+          if (sql.startsWith('INSERT INTO users')) userInserts.push({ sql, values });
           const changes = sql.includes('INSERT INTO users') ? signupInsertChanges
             : sql.includes('INSERT INTO seller_media_assets') ? sellerMediaInsertChanges
               : sql.includes('INSERT INTO community_media_assets') ? communityMediaInsertChanges
@@ -106,7 +119,9 @@ function mockEnv({
     DB: db,
     GOOGLE_CLIENT_ID: 'test-client',
     PHONE_DATA_KEY: '01'.repeat(32),
+    PERSONAL_DATA_KEY: '02'.repeat(32),
     COMMUNITY_FEATURES_ENABLED: communityFeaturesEnabled ? 'true' : 'false',
+    userInserts,
   };
 }
 
@@ -114,6 +129,24 @@ async function sessionCookie(rawToken) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawToken));
   const hash = Buffer.from(digest).toString('base64url');
   return { hash, cookie: `mle_session=${rawToken}` };
+}
+
+async function encryptedPersonalDataForTest(value, context) {
+  const rootKey = Uint8Array.from('02'.repeat(32).match(/.{2}/g), (byte) => Number.parseInt(byte, 16));
+  const keyMaterial = await crypto.subtle.importKey('raw', rootKey, 'HKDF', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({
+    name: 'HKDF',
+    hash: 'SHA-256',
+    salt: new TextEncoder().encode('MakeLifeEasy Product Store personal data v1'),
+    info: new TextEncoder().encode(`personal-data-${context}-v1`),
+  }, keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(value),
+  );
+  return `pii:v1:${Buffer.from(iv).toString('base64url')}:${Buffer.from(ciphertext).toString('base64url')}`;
 }
 
 function authenticatedEnv({
@@ -133,6 +166,8 @@ function authenticatedEnv({
   legacyPhoneUsers = [],
   legacySellerContacts = [],
   chatMessages = [],
+  sellerNotificationUsers = [],
+  adminSellerRows = [],
 } = {}) {
   const userId = '00000000-0000-4000-8000-000000000001';
   const sellerId = 'seller-id';
@@ -160,6 +195,8 @@ function authenticatedEnv({
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_video_assets')) return { asset_count: communityVideoMediaCount };
           if (sql.includes('SELECT id FROM community_video_assets WHERE id =')) return { id: call.values[0] };
           if (sql.includes('SELECT id FROM categories WHERE code =')) return { id: 'category-id' };
+          if (sql.includes('FROM products p')) return productRow;
+          if (sql.includes('SELECT buyer_id, order_number FROM orders')) return { buyer_id: 'shopper-user-id', order_number: 'MLE-TEST-ORDER' };
           if (sql.includes('SELECT public_key_jwk FROM user_chat_keys')) return { public_key_jwk: '{"kty":"EC","crv":"P-256","x":"x","y":"y"}' };
           if (sql.includes('FROM sellers s JOIN seller_members sm')) return { id: sellerId, display_name: 'Test Shop', owner_id: 'seller-owner-id', contact_enabled: sellerContactEnabled ? 1 : 0 };
           if (sql.includes('FROM conversations c JOIN sellers s')) return { id: 'conversation-id', buyer_id: userId, seller_id: sellerId, contact_enabled: sellerContactEnabled ? 1 : 0, is_buyer: accountType === 'buyer' ? 1 : 0 };
@@ -199,7 +236,9 @@ function authenticatedEnv({
           }));
         },
         async all() {
+          if (sql.includes('FROM sellers s') && sql.includes('seller_applications sa')) return { results: adminSellerRows };
           if (sql.includes('FROM chat_messages m')) return { results: chatMessages };
+          if (sql.includes('SELECT user_id FROM seller_members')) return { results: sellerNotificationUsers.map((user_id) => ({ user_id })) };
           if (sql.includes('SELECT id, phone_number FROM users')) return { results: legacyPhoneUsers };
           if (sql.includes('SELECT id, contact_phone FROM seller_applications')) return { results: legacySellerContacts };
           if (sql.includes('FROM user_roles')) return { results: superadmin && call.values[0] === userId ? [{ role_code: 'superadmin' }] : [] };
@@ -221,7 +260,7 @@ function authenticatedEnv({
     },
   };
   return {
-    env: { DB: db, PHONE_DATA_KEY: '01'.repeat(32) },
+    env: { DB: db, PHONE_DATA_KEY: '01'.repeat(32), PERSONAL_DATA_KEY: '02'.repeat(32) },
     calls,
     batchStatements,
     csrfToken,
@@ -298,10 +337,77 @@ test('signup enforces shopper and seller pilot caps before account creation', as
       }),
       env,
     });
+
     const result = await response.json();
     assert.equal(response.status, 409);
     assert.match(result.error.message, limitName);
     assert.equal(calls.some((sql) => sql.startsWith('INSERT INTO users')), false);
+  }
+});
+
+test('new account email addresses are encrypted and stored with a keyed lookup only', async () => {
+  const userInserts = [];
+  const originalFetch = globalThis.fetch;
+  const sentEmails = [];
+  globalThis.fetch = async (_url, options) => {
+    sentEmails.push(JSON.parse(options.body));
+    return new Response(null, { status: 200 });
+  };
+  try {
+    const response = await onRequest({
+      request: new Request('https://store.example/api/v1/auth/signup', {
+        method: 'POST',
+        headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'private.member@example.com',
+          name: 'Private Member',
+          username: 'private.member',
+          password: 'a-secure-password-123',
+          account_type: 'buyer',
+        }),
+      }),
+      env: {
+        ...mockEnv({ userInserts }),
+        RESEND_API_KEY: 'test-key',
+        AUTH_EMAIL_FROM: 'Store <hello@example.com>',
+      },
+    });
+    assert.equal(response.status, 201);
+    assert.equal(userInserts.length, 1);
+    const columns = userInserts[0].sql.match(/INSERT INTO users \(([^)]+)\)/)[1].split(',').map((column) => column.trim());
+    const inserted = Object.fromEntries(columns.map((column, index) => [column, userInserts[0].values[index]]));
+    assert.match(inserted.email, /^private\+[0-9a-f-]+@private\.invalid$/);
+    assert.match(inserted.email_encrypted, /^pii:v1:/);
+    assert.match(inserted.email_hash, /^[A-Za-z0-9_-]+$/);
+    assert.notEqual(inserted.email, 'private.member@example.com');
+    assert.notEqual(inserted.email_hash, 'private.member@example.com');
+
+    const recovery = await onRequest({
+      request: new Request('https://store.example/api/v1/auth/password-reset/request', {
+        method: 'POST',
+        headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'PRIVATE.MEMBER@example.com' }),
+      }),
+      env: {
+        ...mockEnv({
+          accountByEmail: {
+            id: inserted.id,
+            email: inserted.email,
+            email_encrypted: inserted.email_encrypted,
+            email_hash: inserted.email_hash,
+            email_verified_at: '2026-10-22T00:00:00Z',
+            password_hash: null,
+            status: 'active',
+          },
+        }),
+        RESEND_API_KEY: 'test-key',
+        AUTH_EMAIL_FROM: 'Store <hello@example.com>',
+      },
+    });
+    assert.equal(recovery.status, 202);
+    assert.deepEqual(sentEmails.at(-1).to, ['private.member@example.com']);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });
 
@@ -320,11 +426,65 @@ test('signup rejects a username that is already taken, regardless of case', asyn
     }),
     env: mockEnv({ calls, usernamesInUse: ['taken.name'] }),
   });
+
   const result = await response.json();
 
   assert.equal(response.status, 409);
   assert.match(result.error.message, /already taken/);
   assert.equal(calls.some((sql) => sql.startsWith('INSERT INTO users')), false);
+});
+
+test('Google authentication endpoints are disabled unless explicitly enabled', async () => {
+  for (const path of ['/auth/google', '/auth/google/complete-profile']) {
+    const response = await onRequest({
+      request: new Request(`https://store.example/api/v1${path}`, {
+        method: 'POST',
+        headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: 'unused' }),
+      }),
+      env: mockEnv(),
+    });
+    assert.equal(response.status, 410);
+    assert.match((await response.json()).error.message, /Google sign-in is currently unavailable/);
+  }
+});
+
+test('verified Google-only accounts can request a password reset', async () => {
+  const originalFetch = globalThis.fetch;
+  const sentEmails = [];
+  globalThis.fetch = async (url, options) => {
+    sentEmails.push({ url, body: JSON.parse(options.body) });
+    return new Response(null, { status: 200 });
+  };
+  try {
+    const response = await onRequest({
+      request: new Request('https://store.example/api/v1/auth/password-reset/request', {
+        method: 'POST',
+        headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'member@example.com' }),
+      }),
+      env: {
+        ...mockEnv({
+          accountByEmail: {
+            id: 'google-member-id',
+            email: 'member@example.com',
+            email_verified_at: '2026-10-22T00:00:00Z',
+            password_hash: null,
+            status: 'active',
+          },
+        }),
+        RESEND_API_KEY: 'test-key',
+        AUTH_EMAIL_FROM: 'Store <hello@example.com>',
+      },
+    });
+
+    assert.equal(response.status, 202);
+    assert.equal(sentEmails.length, 1);
+    assert.deepEqual(sentEmails[0].body.to, ['member@example.com']);
+    assert.match(sentEmails[0].body.subject, /Reset your password/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('profile updates reserve a unique username while allowing the existing username', async () => {
@@ -618,6 +778,64 @@ test('order creation rejects UPI and permits only COD for the v1 release', async
 
   assert.equal(response.status, 422);
   assert.match((await response.json()).error.message, /cash on delivery is the only payment method/i);
+});
+
+test('COD order creation encrypts delivery details and notifies seller members', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer', sellerNotificationUsers: ['seller-owner-id'] });
+  auth.env.DISABLE_CHECKOUT = 'false';
+  const session = await sessionCookie('encrypted-order-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/orders', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        address: { name: 'Private Buyer', phone: '9876543210', line: '12 Private Road', district: 'Chennai', postal_code: '600001' },
+        items: [{ product_id: 'product-id', quantity: 1 }],
+        payment_method: 'cash_on_delivery',
+        delivery_confirmed: true,
+      }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 201);
+  const orderInsert = auth.batchStatements[0].find((statement) => statement.sql.includes('INSERT INTO orders'));
+  assert.ok(orderInsert.values.some((value) => typeof value === 'string' && value.startsWith('pii:v1:')));
+  assert.equal(orderInsert.values.includes('Private Buyer'), false);
+  assert.equal(orderInsert.values.includes('9876543210'), false);
+  assert.ok(auth.batchStatements[0].some((statement) => statement.sql.includes('INSERT INTO user_notifications')
+    && statement.values.includes('seller-owner-id')));
+});
+
+test('seller delivery updates record in-transit events and notify the shopper', async () => {
+  const auth = authenticatedEnv();
+  const session = await sessionCookie('seller-order-status-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/orders/00000000-0000-4000-8000-000000000099/status', {
+      method: 'PATCH',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status: 'in_transit' }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { id: '00000000-0000-4000-8000-000000000099', status: 'in_transit' });
+  const statements = auth.batchStatements[0];
+  assert.match(statements[0].sql, /status = \?/);
+  assert.equal(statements[0].values[0], 'shipped');
+  assert.ok(statements.some((statement) => statement.sql.includes('order_status_events') && statement.values.includes('in_transit')));
+  assert.ok(statements.some((statement) => statement.sql.includes('user_notifications') && statement.values.includes('order_in_transit')));
 });
 
 test('active seller delivery settings accept 30+ only at the 30 km slider maximum', async () => {
@@ -1412,7 +1630,7 @@ test('Google sign-in rejects cross-origin requests', async () => {
   assert.equal(response.status, 403);
 });
 
-test('Google profile completion requires an authenticated session', async () => {
+test('Google profile completion remains disabled by default', async () => {
   const response = await onRequest({
     request: new Request('https://store.example/api/v1/auth/google/complete-profile', {
       method: 'POST',
@@ -1421,7 +1639,7 @@ test('Google profile completion requires an authenticated session', async () => 
     }),
     env: mockEnv(),
   });
-  assert.equal(response.status, 401);
+  assert.equal(response.status, 410);
 });
 
 test('password signup stays unavailable until account email delivery is configured', async () => {
@@ -1671,6 +1889,80 @@ test('private order and admin routes reject anonymous requests', async () => {
   }
 });
 
+test('notification center requires a signed-in account and scopes records to that account', async () => {
+  const anonymous = await onRequest({
+    request: new Request('https://store.example/api/v1/notifications'),
+    env: mockEnv(),
+  });
+  assert.equal(anonymous.status, 401);
+
+  const shopper = authenticatedEnv({ accountType: 'buyer' });
+  const { cookie } = await sessionCookie('notifications-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/notifications', { headers: { Cookie: cookie } }),
+    env: shopper.env,
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { items: [], unread_count: 0 });
+  const query = shopper.calls.find((call) => call.sql.includes('FROM user_notifications WHERE user_id = ?'));
+  assert.deepEqual(query.values, [shopper.userId]);
+});
+
+test('non-admin accounts cannot send broadcast notifications', async () => {
+  const shopper = authenticatedEnv({ accountType: 'buyer' });
+  const { cookie } = await sessionCookie('notifications-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/notifications', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: cookie, 'X-CSRF-Token': shopper.csrfToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audience: 'shoppers', title: 'Service update', body: 'A service notice.' }),
+    }),
+    env: shopper.env,
+  });
+  assert.equal(response.status, 403);
+});
+
+test('Cloudflare resource usage is superadmin-only and keeps the API token server-side', async () => {
+  const shopper = authenticatedEnv({ accountType: 'buyer' });
+  const { cookie } = await sessionCookie('cloud-usage-session');
+  const denied = await onRequest({
+    request: new Request('https://store.example/api/v1/superadmin/cloud-usage', { headers: { Cookie: cookie } }),
+    env: shopper.env,
+  });
+  assert.equal(denied.status, 403);
+
+  const superadmin = authenticatedEnv({ accountType: 'buyer', superadmin: true });
+  superadmin.env.CLOUDFLARE_API_TOKEN = 'server-only-token';
+  superadmin.env.CLOUDFLARE_ACCOUNT_ID = 'a'.repeat(32);
+  superadmin.env.CLOUDFLARE_D1_DATABASE_ID = '00000000-0000-4000-8000-000000000099';
+  superadmin.env.PRODUCT_MEDIA = {
+    async list() {
+      return { objects: [{ size: 1024 }, { size: 2048 }], truncated: false };
+    },
+  };
+  const originalFetch = globalThis.fetch;
+  let authorization;
+  globalThis.fetch = async (url, options) => {
+    assert.match(String(url), /\/d1\/database\/00000000-0000-4000-8000-000000000099/);
+    authorization = options.headers.authorization;
+    return Response.json({ success: true, result: { name: 'pilot-db', num_tables: 26, file_size: 4096 } });
+  };
+  try {
+    const response = await onRequest({
+      request: new Request('https://store.example/api/v1/superadmin/cloud-usage', { headers: { Cookie: cookie } }),
+      env: superadmin.env,
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.d1.file_size_bytes, 4096);
+    assert.deepEqual(result.r2, { object_count: 2, stored_bytes: 3072 });
+    assert.equal(authorization, 'Bearer server-only-token');
+    assert.equal(JSON.stringify(result).includes('server-only-token'), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('seller order access requires an approved owner membership', async () => {
   const inactive = authenticatedEnv({ sellerStatus: 'suspended' });
   const { cookie: inactiveCookie } = await sessionCookie('valid-session');
@@ -1699,7 +1991,7 @@ test('seller order access requires an approved owner membership', async () => {
   assert.deepEqual(orderQuery.values, [active.sellerId]);
 });
 
-test('admin seller review is unavailable to authenticated shoppers', async () => {
+test('admin seller review is restricted and decrypts encrypted application account emails', async () => {
   const shopper = authenticatedEnv({ accountType: 'buyer' });
   const { cookie } = await sessionCookie('valid-session');
   const response = await onRequest({
@@ -1708,12 +2000,25 @@ test('admin seller review is unavailable to authenticated shoppers', async () =>
   });
   assert.equal(response.status, 403);
 
-  const superadmin = authenticatedEnv({ accountType: 'buyer', superadmin: true });
+  const superadmin = authenticatedEnv({
+    accountType: 'buyer',
+    superadmin: true,
+    adminSellerRows: [{
+      email: await encryptedPersonalDataForTest('seller@example.com', 'account-email'),
+      phone_verified_at: null,
+      contact_phone: null,
+      business_address: null,
+      product_categories: '[]',
+    }],
+  });
   const superadminResponse = await onRequest({
     request: new Request('https://store.example/api/v1/admin/sellers', { headers: { Cookie: cookie } }),
     env: superadmin.env,
   });
   assert.equal(superadminResponse.status, 200);
+  const [application] = await superadminResponse.json();
+  assert.equal(application.email, 'seller@example.com');
+  assert.match(superadmin.calls.find((call) => call.sql.includes('FROM sellers s') && call.sql.includes('seller_applications sa')).sql, /COALESCE\(u\.email_encrypted, u\.email\)/);
 });
 
 test('public seller pages expose only active shop details and approved products', async () => {

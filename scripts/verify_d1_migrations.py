@@ -30,6 +30,9 @@ EXPECTED_TABLES = {
     "product_likes",
     "community_user_follows",
     "user_blocks",
+    "user_notifications",
+    "order_status_events",
+    "admin_notification_audit",
 }
 
 
@@ -122,6 +125,24 @@ def main() -> None:
         if not username_index or "UNIQUE" not in username_index[0].upper():
             raise SystemExit("Missing unique username index")
         print("PASS unique username column and index present")
+        notification_columns = {row[1] for row in db.execute("PRAGMA table_info('user_notifications')")}
+        if not {"user_id", "notification_type", "title", "body", "read_at"}.issubset(notification_columns):
+            raise SystemExit("Missing persistent user notification columns")
+        order_columns = {row[1] for row in db.execute("PRAGMA table_info('orders')")}
+        if not {"address_name_encrypted", "address_phone_encrypted", "address_line_encrypted",
+                "address_district_encrypted", "address_postal_code_encrypted"}.issubset(order_columns):
+            raise SystemExit("Missing encrypted order address columns")
+        application_columns = {row[1] for row in db.execute("PRAGMA table_info('seller_applications')")}
+        if "business_address_encrypted" not in application_columns:
+            raise SystemExit("Missing encrypted seller business address column")
+        if not {"email_encrypted", "email_hash"}.issubset(user_columns):
+            raise SystemExit("Missing encrypted account email columns")
+        email_hash_index = db.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'ux_users_email_hash'"
+        ).fetchone()
+        if not email_hash_index or "UNIQUE" not in email_hash_index[0].upper():
+            raise SystemExit("Missing unique keyed email lookup index")
+        print("PASS notification and encrypted personal-data columns present")
         legacy_username = db.execute(
             "SELECT username FROM users WHERE id = ?",
             ("00000000-0000-4000-8000-000000000001",),

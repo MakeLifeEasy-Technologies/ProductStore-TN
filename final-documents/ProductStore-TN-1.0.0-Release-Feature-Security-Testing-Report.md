@@ -142,6 +142,19 @@ Production currently has **no products and no active seller listings**. The publ
 
 Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, CSS content-hash generation, and `git diff --check` passed. In the latest deployment cycle, storefront readiness and catalog returned HTTP 200; the catalog was empty. Browser inspection confirmed username/password is first and Google is the final sign-in/signup option. Google automatic account selection is disabled after Product Store logout; this does not log the user out of Google itself.
 
+## Current 1.0.0 candidate — deployment pending
+
+The following work is in the local working tree only and must not be confused with the currently deployed application:
+
+- Persistent recipient-scoped notifications cover order creation and lifecycle changes; admins can send audited in-app announcements.
+- Seller order tools expose the in-transit status; rejection is recorded separately from the legacy cancellation status.
+- Superadmins can view on-demand Cloudflare D1 database size and R2 object/byte totals. This is not billing data and does not provide in-app quota editing.
+- Account emails, new order delivery details, and seller business addresses are encrypted using `PERSONAL_DATA_KEY`; email lookup uses a keyed HMAC. Seller contact phones continue to use `PHONE_DATA_KEY`.
+- Google sign-in is disabled by default in both UI and API. Existing verified Google-only members can set an application password through account email recovery.
+- Legacy plaintext account emails, order details, and seller addresses still require the superadmin backfill after deployment. Phone OTP delivery remains unverified; no last-four-digit recovery is implemented. Application operators can decrypt protected values as needed; this is encryption at rest, not end-to-end encryption.
+
+Candidate validation: **84 tests passed, 0 failed**; JavaScript syntax checks, migration-chain verification through `0026`, `git diff --check`, and the production Pages build passed. The build emits the existing duplicate translation-key warning at [app.js](../app.js) lines 516 and 549. Production migrations `0024`–`0026` are applied and the required encrypted secret names are configured. Application deployment, legacy-data backfill, live Cloudflare usage, and end-to-end production notification/order acceptance have not yet been verified.
+
 ## Operational follow-up
 
 1. Monitor R2 usage and failed media uploads as the community grows; pilot limits are application limits, not a guarantee of available storage.

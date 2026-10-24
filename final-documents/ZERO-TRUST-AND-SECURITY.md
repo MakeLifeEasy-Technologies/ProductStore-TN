@@ -18,6 +18,9 @@ Do not advertise the service as “hack-proof,” “unhackable,” or guarantee
 - Passwords are hashed with PBKDF2-HMAC-SHA-256 using a random salt and 600,000 iterations. Email and phone verification are separate flows.
 - Username uniqueness is enforced in D1. The API does not rely on client-side availability checks as the final authority.
 - Account phone numbers and seller application contact numbers are AES-GCM encrypted before D1 storage. Account lookup uses a dedicated HMAC key derived from `PHONE_DATA_KEY`; the key remains in Cloudflare secrets, not in D1 or build assets. Legacy plaintext records require the documented superadmin backfill.
+- Account email addresses are AES-GCM encrypted before D1 storage using a per-field key derived from `PERSONAL_DATA_KEY`; normalized lookup uses a distinct keyed HMAC fingerprint and unique index. Authentication and account email delivery decrypt only server-side when required. New account email writes fail closed if the key is missing.
+- The release encrypts order delivery name, phone, street address, district, postal code, and seller business addresses using per-field AES-GCM keys derived from `PERSONAL_DATA_KEY`. New writes fail closed if the key is not configured. Run the superadmin backfill after migration `0026` is applied to encrypt existing account emails, orders, and seller addresses.
+- Persistent notifications are recipient-scoped in the API. Admin broadcasts are role-checked and audited. Superadmin Cloudflare resource reads are server-side, on demand, rate-limited, and use a read-only D1 API token.
 - Upload endpoints enforce file size and supported media types and compare file signatures before storing managed media. R2 media reads are served through API checks rather than exposing bucket credentials.
 - Seller and community media counts use conditional D1 inserts. Failed asset registration triggers a best-effort R2 deletion and logs a cleanup failure.
 - Admin and superadmin actions are checked server-side and administrative changes have an audit record.
@@ -27,8 +30,11 @@ Do not advertise the service as “hack-proof,” “unhackable,” or guarantee
 
 - These controls have not been independently audited or penetration-tested. They do not prove resistance to data leaks, account takeover, infrastructure compromise, or software defects.
 - Cloudflare D1 and R2 data is accessible to authorized service code and platform administrators. The application does not make all stored data unreadable to its own backend.
+- The authorized application backend can decrypt account email, contact, and delivery fields when needed to provide authentication, messaging, order fulfillment, or seller review. Encryption at rest does not protect data from a compromised application runtime or authorized service operator.
+- Production migrations `0024`–`0026` are applied. The release is not ready for sign-off until `PERSONAL_DATA_KEY` is securely backed up, production code is deployed, and the legacy account-email/order/seller-address backfill is completed and verified.
 - Do not describe current messages as encrypted end-to-end or confidential from the service. Authorized service personnel may be able to access stored message content.
 - There is no application-enforced global R2 byte ceiling. Per-account/per-shop file limits are not a complete bucket quota, and R2 may contain untracked or orphaned objects.
+- The superadmin R2 usage view totals listed object sizes on demand, and D1 size is read from Cloudflare's API. Neither is a billing meter or a guarantee that all service usage is shown. The UI does not automatically change quotas; application caps remain protected deployment settings.
 - Checkout currently creates an order for cash-on-delivery payment only. UPI and online payments are not accepted. The application does not collect or process online payments. This is not a payment-provider security assessment.
 - Phone sign-in UI is disabled. SMS delivery failed in the prior live delivery check. Email OTP requests were accepted by the API, but actual delivery must be confirmed with a real test inbox. Do not treat a provider/API success response as proof of delivery.
 - No claim is made here about a configured WAF policy, SIEM export, log-retention period, formal incident response SLA, disaster-recovery RTO/RPO, or independent penetration test.

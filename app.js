@@ -125,6 +125,27 @@ import QRCode from 'qrcode';
       createAccountButton:'Create account',
       pilotNote:'Limited pilot: 50 accounts. Existing members can still sign in.',
       contactSupport:'Questions? Email info@makelifeeasy.co.in',
+      notifications:'Notifications',
+      notificationsTitle:'Your notifications',
+      notificationsEmpty:'You’re all caught up.',
+      markAllRead:'Mark all as read',
+      markRead:'Mark as read',
+      openOrders:'View orders',
+      adminAnnouncement:'Send an announcement',
+      announcementAudience:'Audience',
+      announcementShoppers:'Shoppers',
+      announcementSellers:'Sellers',
+      announcementEveryone:'Everyone',
+      announcementTitle:'Title',
+      announcementMessage:'Message',
+      sendAnnouncement:'Send announcement',
+      statusAwaitingSeller:'Awaiting seller',
+      statusAccepted:'Accepted',
+      statusPacked:'Packed',
+      statusInTransit:'In transit',
+      statusDelivered:'Delivered',
+      statusRejected:'Rejected',
+      statusCancelled:'Cancelled',
       exploreTitle:'Explore Tamil Nadu',
       exploreDescription:'Search products and shops across districts. Seller delivery ranges are self-reported; confirm your PIN code before ordering.',
       exploreSearchPlaceholder:'Search products, shops, or categories',
@@ -340,6 +361,27 @@ import QRCode from 'qrcode';
       createAccountButton:'கணக்கை உருவாக்கு',
       pilotNote:'கணக்குத் தொடக்கம் 50 கணக்குகளுக்கு மட்டுமே. ஏற்கெனவே உள்ளவர்கள் உள்நுழையலாம்.',
       contactSupport:'கேள்விகளுக்கு info@makelifeeasy.co.in-க்கு மின்னஞ்சல் அனுப்புங்கள்',
+      notifications:'அறிவிப்புகள்',
+      notificationsTitle:'உங்கள் அறிவிப்புகள்',
+      notificationsEmpty:'புதிய அறிவிப்புகள் எதுவும் இல்லை.',
+      markAllRead:'அனைத்தையும் படித்ததாகக் குறிக்கவும்',
+      markRead:'படித்ததாகக் குறிக்கவும்',
+      openOrders:'ஆர்டர்களைப் பார்க்கவும்',
+      adminAnnouncement:'அறிவிப்பு அனுப்புங்கள்',
+      announcementAudience:'யாருக்கு',
+      announcementShoppers:'வாடிக்கையாளர்கள்',
+      announcementSellers:'விற்பனையாளர்கள்',
+      announcementEveryone:'அனைவரும்',
+      announcementTitle:'தலைப்பு',
+      announcementMessage:'செய்தி',
+      sendAnnouncement:'அறிவிப்பை அனுப்புங்கள்',
+      statusAwaitingSeller:'விற்பனையாளர் பதிலுக்காகக் காத்திருக்கிறது',
+      statusAccepted:'ஏற்கப்பட்டது',
+      statusPacked:'பொதியிடப்பட்டது',
+      statusInTransit:'வழியில் உள்ளது',
+      statusDelivered:'வழங்கப்பட்டது',
+      statusRejected:'நிராகரிக்கப்பட்டது',
+      statusCancelled:'ரத்து செய்யப்பட்டது',
       exploreTitle:'தமிழ்நாடு முழுவதும் தேடுங்கள்',
       exploreDescription:'மாவட்டங்களைக் கடந்து பொருட்களையும் கடைகளையும் தேடுங்கள். விநியோக வரம்பை விற்பனையாளரே குறிப்பிட்டுள்ளார்; ஆர்டர் செய்வதற்கு முன் உங்கள் அஞ்சல் குறியீட்டிற்கு விநியோகம் உள்ளதா என உறுதிப்படுத்துங்கள்.',
       exploreSearchPlaceholder:'பொருள், கடை அல்லது வகையைத் தேடுங்கள்',
@@ -633,9 +675,9 @@ import QRCode from 'qrcode';
     observer.observe(document.body,{childList:true,subtree:true});
   }
   const API_BASE_URL = window.MLE_CONFIG?.API_BASE_URL || '';
-  const GOOGLE_CLIENT_ID = window.MLE_CONFIG?.GOOGLE_CLIENT_ID || '';
+  const GOOGLE_CLIENT_ID = '';
   const PREVIEW_MODE = window.MLE_CONFIG?.APP_MODE === 'preview';
-  const GOOGLE_ONLY_AUTH = window.MLE_CONFIG?.AUTH_MODE === 'google-only';
+  const GOOGLE_ONLY_AUTH = false;
   const DISABLE_CHECKOUT = window.MLE_CONFIG?.DISABLE_CHECKOUT === true;
   const COMMUNITY_FEATURES_ENABLED = window.MLE_CONFIG?.COMMUNITY_FEATURES_ENABLED === true;
   const SELLER_VIDEO_UPLOADS_ENABLED = window.MLE_CONFIG?.SELLER_VIDEO_UPLOADS_ENABLED === true;
@@ -1398,6 +1440,22 @@ import QRCode from 'qrcode';
     if(!users)return;
     target.innerHTML=users.length?users.map((user)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(user.display_name)}</h3><span>${user.is_superadmin?'Superadmin':user.is_admin?'Admin':'No admin access'}</span></div><p>${escapeHtml(user.email)}</p>${user.is_superadmin?'<p class="faint">Superadmin access is managed separately.</p>':`<button class="${user.is_admin?'text-button':'button-dark'}" data-action="${user.is_admin?'revoke-admin':'grant-admin'}" data-id="${escapeHtml(user.id)}">${user.is_admin?'Remove admin access':'Grant admin access'}</button>`}</article>`).join(''):'<div class="empty-state"><h2>No verified accounts found.</h2><p>Employees must create an account and verify their email before admin access can be granted.</p></div>';
   }
+  function formatResourceBytes(value) {
+    const bytes=Number(value)||0;
+    if(bytes<1024)return `${bytes} B`;
+    const units=['KiB','MiB','GiB','TiB'];
+    let size=bytes;
+    let unitIndex=-1;
+    do {size/=1024;unitIndex++;} while(size>=1024&&unitIndex<units.length-1);
+    return `${size.toFixed(2)} ${units[unitIndex]}`;
+  }
+  async function renderCloudResourceUsage(target=$('#cloudResourceUsage')) {
+    if(!target)return;
+    target.innerHTML='<p class="faint">Loading Cloudflare usage…</p>';
+    const usage=await apiRequest('/superadmin/cloud-usage');
+    if(!usage)return;
+    target.innerHTML=`<div class="dashboard-metrics"><div class="dashboard-metric"><b>${escapeHtml(formatResourceBytes(usage.d1.file_size_bytes))}</b><span>D1 database size</span></div><div class="dashboard-metric"><b>${Number(usage.d1.table_count)}</b><span>D1 tables</span></div><div class="dashboard-metric"><b>${Number(usage.r2.object_count)}</b><span>R2 objects</span></div><div class="dashboard-metric"><b>${escapeHtml(formatResourceBytes(usage.r2.stored_bytes))}</b><span>R2 stored object bytes</span></div></div><p class="faint">${escapeHtml(usage.note)} Measured ${new Date(usage.measured_at).toLocaleString()}.</p>`;
+  }
   function renderPage(page) {
     closeAccountMenu();
     const titles={home:'Discover',shop:'Shop profile',explore:'Explore',ideas:'Ideas',following:'People & boards',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
@@ -1413,6 +1471,12 @@ import QRCode from 'qrcode';
     if(page==='messages')renderMessages();
     if(page==='shop')renderPublicShop();
     if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!state.user.profileSetupComplete)section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder"><div><b>${text('accountSetupReminder')}</b><p>${text('accountSetupIntro')}</p></div><button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL)renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'&&state.user?.role==='superadmin'&&API_BASE_URL){
+      const resourceSection=document.createElement('section');
+      resourceSection.className='dashboard-section';
+      resourceSection.innerHTML='<div class="dashboard-section-head"><h3>Cloud resource usage</h3><button class="text-link" data-action="cloud-usage">Refresh metrics ↻</button></div><div id="cloudResourceUsage"><p class="faint">Usage metrics are requested only when a superadmin opens this panel.</p></div><p class="faint">This view is read-only. Adjust application caps through the protected deployment configuration after reviewing usage and a rollback plan.</p><button class="text-button" data-action="encrypt-personal-data">Encrypt legacy order and seller addresses</button>';
+      section.insertBefore(resourceSection,section.querySelector('#adminSellerList'));
+    }
     if(page==='profile'&&state.user&&!PREVIEW_MODE&&!['admin','superadmin','rider'].includes(state.user.role)){
       const profileHeader=section.querySelector('.profile-header');
       if(profileHeader){
@@ -2070,11 +2134,24 @@ import QRCode from 'qrcode';
     showModal(`<div class="modal-kicker">YOUR PRODUCT STORE PROFILE</div><h2 id="modalTitle">Make it yours.</h2><p>Help shoppers get to know the person behind the products.</p><form class="modal-form" id="profileForm">${user.role==='seller'?`<div class="field"><label>Store name</label><input name="storeName" value="${escapeHtml(user.storeName||'')}" required></div>`:''}<div class="field"><label>City / district</label><input name="location" value="${escapeHtml(user.location||'Tamil Nadu')}"></div><div class="field"><label>About you</label><textarea name="bio" maxlength="240" placeholder="A little about what you make">${escapeHtml(user.bio||'')}</textarea></div><button class="button-dark form-button">Save profile <span>↗</span></button></form><section class="dashboard-section"><h3>Private account photo</h3><p class="faint">Only you can see this photo after signing in.</p><form class="modal-form" id="accountAvatarForm"><div class="field"><label>Choose JPEG, PNG, or WebP (up to 5 MB)</label><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></div><button class="button-dark form-button">Upload private photo <span>↗</span></button></form></section>${user.role==='seller'?`<section class="dashboard-section"><h3>Shop logo or avatar</h3><p class="faint">This appears publicly with your approved shop and products. JPEG, PNG, or WebP up to 5 MB.</p><form class="modal-form" id="storeAvatarForm"><div class="field"><label>Choose a shop photo</label><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></div><button class="button-dark form-button">Upload shop photo <span>↗</span></button></form></section>`:''}`);
     attachUsernameField($('#profileForm'), user.username||'');
   }
+  async function openNotifications() {
+    if(!state.user){authModal('login');return;}
+    const response=await apiRequest('/notifications');
+    if(!response)return;
+    const isAdmin=['admin','superadmin'].includes(state.user.role);
+    const items=response.items||[];
+    const cards=items.map((item)=>`<article class="dashboard-section ${item.read_at?'':'notification-unread'}"><div class="dashboard-section-head"><h3>${escapeHtml(item.title)}</h3><small>${new Date(item.created_at).toLocaleString()}</small></div><p>${escapeHtml(item.body)}</p><div class="profile-actions">${item.related_order_id?`<button class="text-link" data-action="notification-orders">${text('openOrders')} ↗</button>`:''}${!item.read_at?`<button class="text-button" data-action="notification-read" data-id="${escapeHtml(item.id)}">${text('markRead')}</button>`:''}</div></article>`).join('');
+    showModal(`<div class="modal-kicker">${text('notifications')}</div><h2 id="modalTitle">${text('notificationsTitle')}</h2>${response.unread_count?`<button class="text-button" data-action="notifications-read-all">${text('markAllRead')}</button>`:''}${cards||`<div class="empty-state"><p>${text('notificationsEmpty')}</p></div>`}${isAdmin?`<section class="dashboard-section"><h3>${text('adminAnnouncement')}</h3><form class="modal-form" id="adminAnnouncementForm"><div class="field"><label>${text('announcementAudience')}</label><select name="audience"><option value="shoppers">${text('announcementShoppers')}</option><option value="sellers">${text('announcementSellers')}</option><option value="all">${text('announcementEveryone')}</option></select></div><div class="field"><label>${text('announcementTitle')}</label><input name="title" maxlength="120" minlength="3" required></div><div class="field"><label>${text('announcementMessage')}</label><textarea name="body" maxlength="500" minlength="3" required></textarea></div><button class="button-dark form-button">${text('sendAnnouncement')} ↗</button></form></section>`:''}`);
+  }
+  function orderStatusLabel(status) {
+    const labels={placed:'statusAwaitingSeller',accepted:'statusAccepted',packed:'statusPacked',in_transit:'statusInTransit',delivered:'statusDelivered',rejected:'statusRejected',cancelled:'statusCancelled'};
+    return labels[status]?text(labels[status]):status.replaceAll('_',' ');
+  }
   async function openOrders(sellerMode=false) {
     if(!state.user){authModal('login');return;}
     const orders=await apiRequest(sellerMode?'/seller/orders':'/orders');
     if(!orders)return;
-    const cards=orders.items.map((order)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(order.order_number)}</h3><span>${escapeHtml(order.status)}</span></div><p>${sellerMode?`Buyer: ${escapeHtml(order.buyer_name)} · ${escapeHtml(order.address_district)}`:`Shop: ${escapeHtml(order.seller_name)}`} · ${new Date(order.created_at).toLocaleDateString()}</p>${sellerMode?`<p><b>Deliver to:</b> ${escapeHtml(order.address_name)} · ${escapeHtml(order.address_line)}, ${escapeHtml(order.address_district)} ${escapeHtml(order.address_postal_code)}</p><p><a href="tel:${escapeHtml(order.address_phone)}">Call ${escapeHtml(order.address_phone)}</a></p>`:''}${order.items.map((item)=>`<p>${escapeHtml(item.product_name)} × ${item.quantity} · ${money(item.line_total_paise/100)}</p>`).join('')}<p><b>Total ${money(order.total_paise/100)}</b> · ${escapeHtml(order.payment_method.replaceAll('_',' '))}</p>${sellerMode&&order.status==='placed'?`<button class="button-dark" data-action="order-status" data-id="${escapeHtml(order.id)}" data-status="accepted">Accept order ↗</button> <button class="text-button" data-action="decline-order" data-id="${escapeHtml(order.id)}">Decline</button>`:''}${sellerMode&&order.status==='accepted'?`<button class="button-dark" data-action="order-status" data-id="${escapeHtml(order.id)}" data-status="packed">Mark packed ↗</button>`:''}${sellerMode&&order.status==='packed'?`<button class="button-dark" data-action="order-status" data-id="${escapeHtml(order.id)}" data-status="shipped">Mark shipped ↗</button>`:''}${sellerMode&&order.status==='shipped'?`<button class="button-dark" data-action="order-status" data-id="${escapeHtml(order.id)}" data-status="delivered">Mark delivered ↗</button>`:''}${!sellerMode&&order.status==='placed'?`<button class="text-button" data-action="cancel-order" data-id="${escapeHtml(order.id)}">Cancel order</button>`:''}</article>`).join('');
+    const cards=orders.items.map((order)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(order.order_number)}</h3><span>${escapeHtml(orderStatusLabel(order.status))}</span></div><p>${sellerMode?`Buyer: ${escapeHtml(order.buyer_name)} · ${escapeHtml(order.address_district)}`:`Shop: ${escapeHtml(order.seller_name)}`} · ${new Date(order.created_at).toLocaleDateString()}</p>${sellerMode?`<p><b>Deliver to:</b> ${escapeHtml(order.address_name)} · ${escapeHtml(order.address_line)}, ${escapeHtml(order.address_district)} ${escapeHtml(order.address_postal_code)}</p><p><a href="tel:${escapeHtml(order.address_phone)}">Call ${escapeHtml(order.address_phone)}</a></p>`:''}${order.items.map((item)=>`<p>${escapeHtml(item.product_name)} × ${item.quantity} · ${money(item.line_total_paise/100)}</p>`).join('')}<p><b>Total ${money(order.total_paise/100)}</b> · ${escapeHtml(order.payment_method.replaceAll('_',' '))}</p>${sellerMode&&order.status==='placed'?`<button class="button-dark" data-action="order-status" data-id="${escapeHtml(order.id)}" data-status="accepted">Accept order ↗</button> <button class="text-button" data-action="decline-order" data-id="${escapeHtml(order.id)}">Decline</button>`:''}${sellerMode&&order.status==='accepted'?`<button class="button-dark" data-action="order-status" data-id="${escapeHtml(order.id)}" data-status="packed">Mark packed ↗</button>`:''}${sellerMode&&order.status==='packed'?`<button class="button-dark" data-action="order-status" data-id="${escapeHtml(order.id)}" data-status="in_transit">Mark in transit ↗</button>`:''}${sellerMode&&order.status==='in_transit'?`<button class="button-dark" data-action="order-status" data-id="${escapeHtml(order.id)}" data-status="delivered">Mark delivered ↗</button>`:''}${!sellerMode&&order.status==='placed'?`<button class="text-button" data-action="cancel-order" data-id="${escapeHtml(order.id)}">Cancel order</button>`:''}</article>`).join('');
     showModal(`<div class="modal-kicker">${sellerMode?'SELLER WORKSPACE':'YOUR ACCOUNT'}</div><h2 id="modalTitle">${sellerMode?'Orders':'Your orders'}</h2>${cards||'<div class="empty-state"><span>♧</span><h2>No orders yet.</h2><p>Orders will appear here after checkout.</p></div>'}`);
   }
   function inventoryModal(id) {
@@ -2087,6 +2164,32 @@ import QRCode from 'qrcode';
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
+    if(action==='cloud-usage'){renderCloudResourceUsage();return;}
+    if(action==='encrypt-personal-data'){
+      if(!window.confirm('Encrypt legacy order delivery details, account emails, and seller business addresses now? Confirm PERSONAL_DATA_KEY is configured and securely backed up first.'))return;
+      let orders=0;let addresses=0;let emails=0;let result;
+      do {
+        result=await apiRequest('/superadmin/security/encrypt-personal-data',{method:'POST',body:'{}'});
+        if(!result)return;
+        orders+=result.orders_encrypted;
+        addresses+=result.seller_addresses_encrypted;
+        emails+=result.account_emails_encrypted||0;
+      } while(result.has_more);
+      toast(`Encrypted ${orders} order, ${addresses} seller address, and ${emails} account email record(s).`);
+      return;
+    }
+    if(action==='notifications'){openNotifications();return;}
+    if(action==='notification-read'){
+      const result=await apiRequest(`/notifications/${encodeURIComponent(id)}/read`,{method:'PATCH',body:'{}'});
+      if(result)openNotifications();
+      return;
+    }
+    if(action==='notifications-read-all'){
+      const result=await apiRequest('/notifications/read-all',{method:'PATCH',body:'{}'});
+      if(result)openNotifications();
+      return;
+    }
+    if(action==='notification-orders'){openOrders(state.user?.role==='seller');return;}
     if(action==='seller-profile'){event.preventDefault();openSellerProfile(id);return;}
     if(action==='account-profile'){closeAccountMenu();renderPage('profile');return;}
     if(action==='auth-message-seller'){authModal('login','buyer','message-seller');return;}
@@ -2348,6 +2451,10 @@ import QRCode from 'qrcode';
         ?'Profile ready. Complete your seller application below.'
         :text('accountSetupSaved'));
       if(state.user.role==='seller'&&state.user.sellerStatus==='pending')requestAnimationFrame(()=>$('#sellerApplicationForm')?.scrollIntoView({behavior:'smooth',block:'start'}));
+    }
+    else if(form.id==='adminAnnouncementForm'){
+      const result=await apiRequest('/admin/notifications',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+      if(result){toast(`Announcement sent to ${result.recipient_count} account(s).`);openNotifications();}
     }
     else if(form.id==='sellerUpgradeForm'){
       const values=Object.fromEntries(new FormData(form));

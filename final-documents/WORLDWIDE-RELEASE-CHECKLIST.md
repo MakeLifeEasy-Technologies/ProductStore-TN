@@ -11,11 +11,14 @@ Configure secrets in the Cloudflare Pages environment that uses them. Store secr
 - `TWILIO_API_KEY_SECRET`
 - `TWILIO_VERIFY_SERVICE_SID` — phone verification
 - `PHONE_DATA_KEY` — stable 32-byte hex key for phone encryption and keyed lookup; back it up securely and do not rotate without a data re-encryption plan
+- `PERSONAL_DATA_KEY` — stable 32-byte hex key for per-field encryption of order delivery data and seller business addresses; back it up securely, rehearse the backfill, and do not rotate without a data re-encryption plan
+- `CLOUDFLARE_API_TOKEN` — server-side read-only API token with D1 Read permission for superadmin resource reporting; never expose it in frontend configuration
 - `TWILIO_WHATSAPP_ENABLED` — set to `true` only after the Verify WhatsApp channel, approved sender, and Messaging Service are configured and tested; default is `false`
 
 Public/build-time settings and bindings to review:
 
-- `GOOGLE_CLIENT_ID` — public OAuth client identifier; configure allowed origins and redirect URIs in the identity provider
+- `GOOGLE_SIGN_IN_ENABLED` — leave unset or `false` to keep Google sign-in disabled; only set to `true` after intentionally restoring and testing the feature
+- `GOOGLE_CLIENT_ID` — public OAuth client identifier; needed only if Google sign-in is deliberately re-enabled
 - `AUTH_EMAIL_FROM` — verified sender address
 - `API_BASE_URL` — production API base, normally `/api/v1`
 - `DISABLE_CHECKOUT` — current production build value is `false`; preview is `true`
@@ -30,6 +33,8 @@ Public/build-time settings and bindings to review:
 - `COMMUNITY_MEDIA_ASSET_LIMIT` — 5
 - `DB` — environment-specific D1 binding
 - `PRODUCT_MEDIA` — environment-specific R2 binding
+- `CLOUDFLARE_ACCOUNT_ID` — account identifier used by server-side D1 usage reporting
+- `CLOUDFLARE_D1_DATABASE_ID` — production database identifier used by the read-only Cloudflare API call
 
 Review `wrangler.toml`, Cloudflare Pages build settings, and the generated `dist/runtime-config.js` together. `dist/runtime-config.js` contains public settings and must never contain provider credentials.
 
@@ -38,12 +43,16 @@ Review `wrangler.toml`, Cloudflare Pages build settings, and the generated `dist
 - [ ] Have Tamil interface copy reviewed by Tamil Nadu shoppers and sellers, including phone-based users and people less familiar with online shopping. Current fixed English/Tamil interface strings live in the frontend and the language choice is browser-local; this pilot does not need a D1 language table.
 - [ ] Before expanding localization beyond the home and account screens, translate and test every customer-facing flow (including checkout, messages, seller tools, recovery, email/SMS, and error states) and choose an approach for language preference across devices.
 - [ ] Confirm support, account recovery, security-contact, and abuse-reporting paths.
-- [ ] Retest Google sign-in after OAuth/client changes, username uniqueness, actual email delivery, phone delivery if enabled, session revocation, and role changes in a non-production environment. Email requests returning HTTP 202 do not prove inbox delivery.
+- [ ] Google sign-in is disabled in the current release-candidate UI and API by default. Verify the app offers only the intended application-password and email OTP paths, and confirm verified Google-only members can establish a password through email recovery.
+- [ ] Test username uniqueness, actual email delivery, phone delivery if enabled, session revocation, and role changes in a non-production environment. Email requests returning HTTP 202 do not prove inbox delivery.
 - [ ] Before enabling phone OTP, verify that `0017_phone_data_protection.sql` is applied, the stable `PHONE_DATA_KEY` is configured, and the superadmin phone-data backfill is complete.
 - [ ] Resolve the currently failing SMS delivery before presenting phone signup as a dependable option.
 - [ ] Configure and test the Twilio WhatsApp sender and Verify Messaging Service before enabling WhatsApp OTP; leave `TWILIO_WHATSAPP_ENABLED=false` until then.
 - [ ] Confirm actual R2 bucket usage, billing limits, lifecycle/cleanup strategy, and backup/recovery expectations. The code limits do not impose a global R2 byte ceiling.
 - [ ] Review applied D1 migration history and rehearse any new migration on a copy or preview database before production. Take and verify an appropriate backup before applying.
+- [x] Apply production migrations `0024_notifications_and_order_events.sql`, `0025_order_pii_encryption.sql`, and `0026_account_email_encryption.sql`.
+- [ ] Securely back up `PERSONAL_DATA_KEY`, then run the superadmin legacy personal-data backfill and verify no plaintext account emails, order delivery fields, or seller business addresses remain.
+- [ ] Configure the least-privilege Cloudflare API token and identifiers, then verify superadmin-only D1 and R2 usage reporting. Confirm no regular admin or shopper can access it. Do not treat these measurements as billing data.
 - [ ] Run focused tests, production build, migration verification, and a preview smoke test. Confirm checkout's exact behavior and seller order handling.
 - [ ] Confirm the checkout disclosure: checkout creates an order for cash-on-delivery payment; the platform does not process online payments.
 - [ ] Set country-specific currency, language, time zone, address, delivery, seller onboarding, consumer protection, tax, privacy, retention, and payment requirements with qualified local advice.

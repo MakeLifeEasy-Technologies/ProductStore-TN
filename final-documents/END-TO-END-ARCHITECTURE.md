@@ -10,7 +10,6 @@ flowchart LR
     Functions[Cloudflare Pages Functions<br/>/api/v1/*]
     D1[(Cloudflare D1<br/>accounts, catalog, orders,<br/>roles, community, readable chat)]
     R2[(Cloudflare R2<br/>managed media objects)]
-    Google[Google Identity Services]
     Resend[Resend email API]
     Twilio[Twilio Verify]
     Delivery[Seller delivery<br/>cash on delivery]
@@ -18,9 +17,6 @@ flowchart LR
     Shopper --> Static
     Static --> Runtime
     Static -->|same-origin API calls| Functions
-    Shopper -->|OAuth credential| Google
-    Static -->|credential for server verification| Functions
-    Functions -->|validate identity| Google
     Functions --> D1
     Functions -->|upload/read/delete managed objects| R2
     Functions -->|email verification and sign-in codes| Resend
@@ -39,10 +35,13 @@ flowchart LR
 | Pages Functions (`functions/api/v1/[[path]].js`) | Authentication and authorization, validation, quotas, order/catalog logic, file handling, and API responses |
 | D1 | Persistent production relational data; schema changes are in `migrations/` |
 | R2 | Managed seller, community, profile, and shop image objects; the application stores object keys/metadata in D1 |
-| Google Identity Services | Optional sign-in credential after the application username/password form; the API verifies the credential server-side |
+| Authentication | Application username/password and email OTP. Google sign-in is disabled in the current release candidate UI and API by default; the API can be re-enabled only by an explicit server-side `GOOGLE_SIGN_IN_ENABLED=true` setting. |
 | Resend | Email verification, sign-in, and recovery messages |
 | Twilio Verify | Phone verification provider integration. Phone sign-in UI is currently disabled; do not advertise SMS/WhatsApp authentication until real delivery has been tested. WhatsApp is disabled. |
 | Phone data protection | A dedicated Cloudflare secret derives separate AES-GCM encryption and HMAC lookup keys. Phone identities and seller application contact numbers are encrypted before D1 writes; account lookups use a unique keyed HMAC index. |
+| Personal-data protection | `PERSONAL_DATA_KEY` derives separate AES-GCM keys for account emails, order delivery details, and seller business addresses. Account email lookup uses a keyed HMAC fingerprint; seller application phone contacts use the separate `PHONE_DATA_KEY`. New writes store ciphertext; legacy values require the superadmin backfill after migration `0026` is applied. |
+| Notifications | Persistent D1 notifications are scoped to each recipient. Order lifecycle events notify shoppers and seller members; admins can send audited in-app announcements. |
+| Superadmin resource view | A superadmin-only endpoint reads D1 database size using a read-only Cloudflare API token and totals R2 object sizes through the configured bucket binding. It is on-demand and does not automatically raise application caps. |
 | Seller delivery/payment | The current checkout records an order for cash on delivery. The platform has no online payment processor configured. |
 
 Chat messages in the current release are stored as readable text by the service. They are not end-to-end encrypted, and no administrator-set or user-recovery chat key is used.
@@ -58,7 +57,7 @@ The project also contains a FastAPI/PostgreSQL backend scaffold under `backend/`
 3. D1 conditional inserts enforce the total and account-type caps at write time.
 4. Email verification and sign-in codes are delivered by Resend. Phone OTP UI is disabled pending delivery validation.
 5. Successful authentication creates a server-side D1 session and returns an `HttpOnly`, `Secure`, `SameSite=Lax` cookie with a CSRF token for mutations.
-6. Google sign-in credentials are verified by the API before a session is issued.
+6. Google sign-in is disabled in the application UI and API by default. Verified Google-only members can request a password-reset link to establish an application password; email/password and email OTP remain the supported customer-facing paths.
 
 Phone numbers are never used as plaintext D1 account identifiers after migration `0017_phone_data_protection.sql`. Existing plaintext rows require the idempotent superadmin backfill after the key is configured. Keep that key stable and backed up; key loss prevents account lookup and recovery of encrypted seller contact numbers.
 
@@ -73,9 +72,15 @@ Phone numbers are never used as plaintext D1 account identifiers after migration
 ### Checkout and order fulfillment
 
 1. The browser submits the shipping/contact and payment-at-delivery choice.
-2. The API records the order and order items in D1 and applies inventory checks.
-3. The seller fulfills the order and collects cash at delivery.
-4. The platform does not collect, tokenize, or process the buyer's payment. Online payment integration is not present.
+2. The API encrypts delivery name, phone, address, district, and postal code with `PERSONAL_DATA_KEY`, then records the order and order items in D1 and notifies active seller members.
+3. Seller order status transitions are server-validated: placed → accepted → packed → in transit → delivered. A seller rejection is separately recorded in the order event history and notifies the shopper.
+4. The seller fulfills the order and collects cash at delivery. The platform does not collect, tokenize, or process the buyer's payment.
+
+### Notifications and resource visibility
+
+- Each signed-in account can read and mark only its own in-app notifications.
+- Admin announcements support shopper, seller, or all-active-account audiences and create an audit record. They do not provide email or SMS delivery.
+- Cloud resource usage is visible only to superadmins. It requires `CLOUDFLARE_API_TOKEN` with D1 Read permission, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, and the `PRODUCT_MEDIA` binding. R2 bytes are summed from object listings; this is not a billing meter.
 
 ## Deployment environments
 
@@ -86,6 +91,7 @@ Phone numbers are never used as plaintext D1 account identifiers after migration
 ## Boundaries and operational notes
 
 - Quotas and role checks are API/D1 enforced; the frontend only reflects the public feature flags.
-- D1 metadata counts are not the same as a full R2 bucket inventory or billed usage.
+- D1 metadata counts are not the same as a full R2 bucket inventory or billed usage. The superadmin resource endpoint performs an on-demand listing with a safety cap; it is not a billing meter.
+- Application capacity limits are configured through protected deployment variables. The superadmin usage panel is read-only and does not change Cloudflare quotas or application caps.
 - The production database's single-superadmin unique index is provided by migration `0016_single_superadmin.sql`; it must be applied as part of a rehearsed release.
 - The system diagram describes the current implementation, not a claim of independent certification, guaranteed availability, or complete protection against compromise.
