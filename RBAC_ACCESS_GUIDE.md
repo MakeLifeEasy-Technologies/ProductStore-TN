@@ -15,6 +15,8 @@ Riders and delivery partners do not have production role access yet. No role sel
 
 Do not create shared employee passwords or send credentials to employees. Each employee creates and verifies their own account. A superadmin searches for the employee by verified name/email and grants admin access; the employee signs in using their own account. Admins and superadmins see role-appropriate operations in their profile page. The API enforces roles on every protected request; hiding a control in the UI is not authorization.
 
+The superadmin panel is the recommended path for granting regular admin access because it enforces the administrator limit and records an audit entry. The direct SQL bootstrap below is only for the initial owner superadmin. In current production, account emails are encrypted; use the unique username for SQL identity lookup instead of `users.email`.
+
 Admin and superadmin are role assignments on the existing user account, not separate user tables. This keeps one identity/session and lets the service audit who granted or revoked access.
 
 ## Seller application review
@@ -23,22 +25,22 @@ Sellers submit a business name/type, contact phone, business address and distric
 
 ## Bootstrap the first superadmin
 
-Apply migrations through `0012_seller_applications_and_admin_roles.sql` to the intended environment. Create your owner account and verify its email. In the Cloudflare D1 console for that environment, verify that exactly one active, email-verified account matches your owner email, then grant the initial superadmin role using that account's user ID:
+Apply all migrations to the intended environment. Create your owner account and verify its email. In the Cloudflare D1 console for that environment, verify the unique username belongs to your active, email-verified account, then grant the initial superadmin role:
 
 ```sql
 INSERT INTO user_roles (id, user_id, role_code, granted_by_user_id)
 SELECT lower(hex(randomblob(16))), u.id, 'superadmin', NULL
 FROM users AS u
-WHERE u.id = 'VERIFIED_OWNER_USER_ID'
+WHERE u.username = 'YOUR_UNIQUE_USERNAME' COLLATE NOCASE
   AND u.status = 'active'
   AND u.email_verified_at IS NOT NULL
   AND NOT EXISTS (
     SELECT 1 FROM user_roles AS r
-    WHERE r.user_id = u.id AND r.role_code = 'superadmin' AND r.revoked_at IS NULL
+    WHERE r.role_code = 'superadmin' AND r.revoked_at IS NULL
   );
 ```
 
-Confirm exactly one row was added. Never paste credentials into the application or chat. Sign out and sign back in so the session profile reflects the new role. Keep superadmins limited to trusted owners. The UI cannot grant or revoke superadmin. To revoke a superadmin, use the trusted operator process and preserve at least one owner.
+Confirm one row was added and verify it by username. Never paste credentials into the application or chat. Sign out and sign back in so the session profile reflects the new role. Keep superadmins limited to trusted owners. The UI cannot grant or revoke superadmin. To revoke a superadmin, use the trusted operator process and preserve at least one owner. The full query and verification steps are in [SQLCOMMAND.MD](./SQLCOMMAND.MD).
 
 ## Known limits
 
