@@ -90,9 +90,18 @@
       },
       signIn:'Sign in',
       createAccount:'Create account',
+      authLoginTab:'Log in to existing account',
+      authCreateTab:'Create a new account',
+      authLoginTitle:'Log in to your account',
+      authCreateTitle:'Create your account',
+      authLoginButton:'Log in',
+      authCreateButton:'Create account',
+      googleContinueHint:'Returning members will log in. New members will be guided through account setup.',
+      authMethodDivider:'Or use email',
+      emailCode:'Email me a one-time sign-in code',
       welcomeBack:'Welcome back',
-      signInHelp:'Sign in with your username and password.',
-      createAccountHelp:'Join Product Store to discover local shops or bring your own shop online.',
+      signInHelp:'Log in with your username and password, or request a one-time code by email.',
+      createAccountHelp:'Create an account to discover local shops or bring your own shop online.',
       accountSecurity:'Keep your password and sign-in codes private. We will never ask you to share them.',
       readPrivacy:'Read the privacy notice',
       shopper:'Shopper',
@@ -126,12 +135,10 @@
       saveContactPreference:'Save contact setting',
       productPhotoVideoCaps:'Pilot limits: 20 products and up to 20 media files per shop. Photos up to 10 MB; videos up to 40 MB. Uploads are saved only after cloud storage and database checks succeed.',
       communityMediaLimit:'Per account: up to 5 photos (10 MB each) and 5 MP4/WebM videos (40 MB each). Uploads are saved only after cloud and database checks succeed.',
-      emailOrPassword:'Or sign in with your email and password.',
       forgotPassword:'Forgot your password?',
-      emailCode:'Sign in with an email code',
-      googleOrMobile:'Use Google to sign in.',
-      googleSignup:'Create a shopper or seller account with Google.',
-      noEmailPassword:'Email and password sign-in is not available in this mode.',
+      googleOrMobile:'Use Google to log in to an existing account or continue account setup if you are new.',
+      googleSignup:'Choose shopper or seller, then continue with Google to create your account.',
+      noEmailPassword:'Passwords are not available in this mode. Use Google or request a one-time email code.',
       mobileSignup:'Create account with mobile number',
       mobileSignin:'Sign in with mobile number',
       otpChannel:'Send the code using',
@@ -278,9 +285,17 @@
       },
       signIn:'உள்நுழைய',
       createAccount:'கணக்கை உருவாக்கு',
+      authLoginTab:'ஏற்கெனவே உள்ள கணக்கில் உள்நுழைய',
+      authCreateTab:'புதிய கணக்கை உருவாக்கு',
+      authLoginTitle:'உங்கள் கணக்கில் உள்நுழையுங்கள்',
+      authCreateTitle:'உங்கள் கணக்கை உருவாக்குங்கள்',
+      authLoginButton:'உள்நுழைய',
+      authCreateButton:'கணக்கை உருவாக்கு',
+      googleContinueHint:'ஏற்கெனவே உள்ளவர்கள் உள்நுழைவார்கள். புதியவர்கள் கணக்கு அமைப்புக்கு வழிநடத்தப்படுவார்கள்.',
+      authMethodDivider:'அல்லது மின்னஞ்சலைப் பயன்படுத்தவும்',
       welcomeBack:'மீண்டும் வரவேற்கிறோம்',
-      signInHelp:'பயனர் பெயர் மற்றும் கடவுச்சொல்லைப் பயன்படுத்தி உள்நுழையுங்கள்.',
-      createAccountHelp:'உள்ளூர் கடைகளைப் பார்க்க அல்லது உங்கள் கடையை அறிமுகப்படுத்த Product Store-ல் இணையுங்கள்.',
+      signInHelp:'பயனர் பெயர் மற்றும் கடவுச்சொல் மூலம் உள்நுழையுங்கள் அல்லது மின்னஞ்சலில் ஒருமுறை குறியீட்டைப் பெறுங்கள்.',
+      createAccountHelp:'உள்ளூர் கடைகளைப் பார்க்க அல்லது உங்கள் கடையை அறிமுகப்படுத்த கணக்கை உருவாக்குங்கள்.',
       accountSecurity:'உங்கள் கடவுச்சொல்லையும் உள்நுழைவுக் குறியீடுகளையும் ரகசியமாக வைத்திருங்கள். அவற்றை எங்களிடம் பகிரச் சொல்லமாட்டோம்.',
       readPrivacy:'தனியுரிமை விவரங்களைப் பாருங்கள்',
       shopper:'வாடிக்கையாளர்',
@@ -314,12 +329,11 @@
       saveContactPreference:'தொடர்பு அமைப்பைச் சேமிக்கவும்',
       productPhotoVideoCaps:'முன்னோட்ட வரம்புகள்: ஒரு கடைக்கு 20 பொருட்கள், அதிகபட்சம் 20 படங்கள்/வீடியோ கோப்புகள். படம் 10 MB வரை; வீடியோ 40 MB வரை. கிளவுட் சேமிப்பகமும் தரவுத்தளமும் ஏற்றுக்கொண்ட பிறகே பதிவேற்றம் சேமிக்கப்படும்.',
       communityMediaLimit:'ஒரு கணக்கிற்கு 5 படங்கள் (ஒவ்வொன்றும் 10 MB வரை), 5 MP4/WebM வீடியோக்கள் (ஒவ்வொன்றும் 40 MB வரை). கிளவுட் சேமிப்பகமும் தரவுத்தளமும் ஏற்றுக்கொண்ட பிறகே பதிவேற்றம் சேமிக்கப்படும்.',
-      emailOrPassword:'அல்லது மின்னஞ்சல் மற்றும் கடவுச்சொல் மூலம் உள்நுழையுங்கள்.',
       forgotPassword:'கடவுச்சொல் மறந்துவிட்டதா?',
-      emailCode:'மின்னஞ்சல் குறியீட்டைப் பயன்படுத்தி உள்நுழைய',
-      googleOrMobile:'Google மூலம் உள்நுழையுங்கள்.',
-      googleSignup:'Google மூலம் வாடிக்கையாளர் அல்லது விற்பனையாளர் கணக்கைத் தொடங்குங்கள்.',
-      noEmailPassword:'இந்த முறையில் மின்னஞ்சல் மற்றும் கடவுச்சொல் உள்நுழைவு கிடையாது.',
+      emailCode:'ஒருமுறை உள்நுழைவுக் குறியீட்டை மின்னஞ்சலில் பெறுங்கள்',
+      googleOrMobile:'ஏற்கெனவே உள்ள கணக்கில் உள்நுழைய அல்லது புதிய கணக்கு அமைப்பைத் தொடர Google-ஐப் பயன்படுத்துங்கள்.',
+      googleSignup:'வாடிக்கையாளர் அல்லது விற்பனையாளரைத் தேர்ந்தெடுத்து Google மூலம் கணக்கை உருவாக்குங்கள்.',
+      noEmailPassword:'இந்த முறையில் கடவுச்சொல் பயன்படுத்த முடியாது. Google அல்லது ஒருமுறை மின்னஞ்சல் குறியீட்டைப் பயன்படுத்துங்கள்.',
       mobileSignup:'கைபேசி எண்ணால் கணக்கைத் தொடங்கு',
       mobileSignin:'கைபேசி எண்ணால் உள்நுழை',
       otpChannel:'குறியீட்டை அனுப்பும் வழி',
@@ -1467,18 +1481,18 @@
   function authModal(mode='login', presetRole='buyer') {
     if(!API_BASE_URL&&!PREVIEW_MODE){showModal('<div class="modal-kicker">ACCOUNT SERVICES</div><h2 id="modalTitle">Sign-in is not available yet.</h2><p>This site is not connected to its account service. No account can be created or accessed right now.</p><button class="button-dark" data-action="close-modal">Close</button>');return;}
     const signup=mode==='signup';
-    const authSwitch=`<div class="auth-switch"><button class="${!signup?'selected':''}" data-action="auth-mode" data-mode="login" data-i18n="signIn">${text('signIn')}</button><button class="${signup?'selected':''}" data-action="auth-mode" data-mode="signup" data-i18n="createAccount">${text('createAccount')}</button></div>`;
-    const authTitleKey=signup?'createAccount':'welcomeBack';
+    const authSwitch=`<div class="auth-switch"><button class="${!signup?'selected':''}" data-action="auth-mode" data-mode="login" data-i18n="authLoginTab">${text('authLoginTab')}</button><button class="${signup?'selected':''}" data-action="auth-mode" data-mode="signup" data-i18n="authCreateTab">${text('authCreateTab')}</button></div>`;
+    const authTitleKey=signup?'authCreateTitle':'authLoginTitle';
     const signupCapNote=signup&&API_BASE_URL&&!PREVIEW_MODE?`<p class="pilot-cap-note">${text('pilotNote')} <a href="mailto:info@makelifeeasy.co.in">${text('contactSupport')}</a></p>`:'';
     const securityNote=`<p class="security-note"><strong data-i18n="accountSecurity">${text('accountSecurity')}</strong> <a href="/privacy" target="_blank" rel="noopener" data-i18n="readPrivacy">${text('readPrivacy')}</a>.</p>`;
     if(GOOGLE_ONLY_AUTH){
-      showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'googleSignup':'googleOrMobile'}">${text(signup?'googleSignup':'googleOrMobile')}</p>${authSwitch}${signupCapNote}${securityNote}<p class="auth-mode-note" data-i18n="noEmailPassword">${text('noEmailPassword')}</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field ${presetRole==='seller'?'':'hidden'}"><label for="storeName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" ${presetRole==='seller'?'':'disabled'}></div>`:''}<div class="google-signin"><div id="googleSignInButton"></div></div></form>`:''}<button type="button" class="text-button mobile-auth-option hidden" data-action="${signup?'phone-otp-signup':'phone-otp-login'}" data-i18n="${signup?'mobileSignup':'mobileSignin'}">${text(signup?'mobileSignup':'mobileSignin')}</button><div class="signup-help"><span>${currentLanguage==='ta'?'உதவி வேண்டுமா?':'Need help?'}</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div>`);
+      showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'googleSignup':'googleOrMobile'}">${text(signup?'googleSignup':'googleOrMobile')}</p>${authSwitch}${signupCapNote}${securityNote}<p class="auth-mode-note" data-i18n="noEmailPassword">${text('noEmailPassword')}</p>${GOOGLE_CLIENT_ID?`<form class="modal-form" id="googleAuthForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field ${presetRole==='seller'?'':'hidden'}"><label for="storeName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" ${presetRole==='seller'?'':'disabled'}></div>`:''}<p class="google-auth-hint" data-i18n="googleContinueHint">${text('googleContinueHint')}</p><div class="google-signin"><div id="googleSignInButton"></div></div></form>`:''}${!signup?`<button type="button" class="text-button email-code-option" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button>`:''}<button type="button" class="text-button mobile-auth-option hidden" data-action="${signup?'phone-otp-signup':'phone-otp-login'}" data-i18n="${signup?'mobileSignup':'mobileSignin'}">${text(signup?'mobileSignup':'mobileSignin')}</button><div class="signup-help"><span>${currentLanguage==='ta'?'உதவி வேண்டுமா?':'Need help?'}</span><button type="button" data-action="support-info" aria-label="Help and support">?</button></div>`);
       refreshPhoneAuthOption();
       if(GOOGLE_CLIENT_ID)renderGoogleButton();
       return;
     }
     const formTitle=signup?text('createAccountHelp'):text('signInHelp');
-    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'createAccountHelp':'signInHelp'}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}${API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><div id="googleSignInButton"></div><p class="auth-divider" data-i18n="emailOrPassword">${text('emailOrPassword')}</p></div>`:''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>${presetRole==='seller'?`<div class="field"><label for="storeName" data-i18n="shopName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" data-i18n-placeholder="shopName" required></div>`:''}`:''}${signup?`<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field"><label for="authUsername" data-i18n="loginUsername">${text('loginUsername')}</label><input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'createAccountButton':'signInButton'}">${text(signup?'createAccountButton':'signInButton')} <span>↗</span></button>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>`);
+    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${signup?'createAccountHelp':'signInHelp'}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}${API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><p class="google-auth-hint" data-i18n="googleContinueHint">${text('googleContinueHint')}</p><div id="googleSignInButton"></div><p class="auth-divider" data-i18n="authMethodDivider">${text('authMethodDivider')}</p></div>`:''}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>${presetRole==='seller'?`<div class="field"><label for="storeName" data-i18n="shopName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" data-i18n-placeholder="shopName" required></div>`:''}`:''}${signup?`<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field"><label for="authUsername" data-i18n="loginUsername">${text('loginUsername')}</label><input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'authCreateButton':'authLoginButton'}">${text(signup?'authCreateButton':'authLoginButton')} <span>↗</span></button>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>`);
     if(signup)attachUsernameField($('#authForm'));
     refreshPhoneAuthOption();
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();

@@ -112,13 +112,14 @@ The automated checks validate application behavior and schema/query compatibilit
 
 ## Follow-up implementation: guided account setup
 
-This is a post-release follow-up and is **not yet deployed**. It adds a resumable two-step setup for newly verified or otherwise incomplete accounts across email/password, Google, and phone authentication:
+This post-release follow-up is deployed to production. It adds a resumable two-step setup for newly verified or otherwise incomplete accounts across email/password, Google, and phone authentication:
 
 - Required display name, unique username, and Tamil Nadu district; optional short bio and private account photo.
 - A clear privacy notice explains that the selected district appears on the public profile and community profiles/posts are public.
-- Seller signups complete the profile and then land at the existing seller application. Shopper profiles receive a green Shopper Member badge and a protected action to start a seller application without creating duplicate seller memberships.
+- Sign-in choices are explicitly labeled **Log in to existing account** and **Create a new account**. A single **Continue with Google** action handles both cases: existing members log in, and new members proceed through the same profile setup. Email OTP remains an optional passwordless route, labeled **Email me a one-time sign-in code**.
+- Seller signups complete the profile and then land at the existing seller application. The shop name chosen during Google seller setup is saved to the seller profile. Shopper profiles receive a green Shopper Member badge and a protected action to start a seller application without creating duplicate seller memberships.
 - `0023_account_profile_setup.sql` stores setup completion and backfills previously verified accounts so existing members are not unexpectedly forced through onboarding.
-- Local verification for this follow-up: **73 tests passed, 0 failed**, Pages build passed, and JavaScript syntax/whitespace checks passed. Migration `0023` has not been applied to production; deploy the code and migration together before enabling this flow.
+- Migration `0023_account_profile_setup.sql` is applied to production. Local verification for this follow-up: **74 tests passed, 0 failed**, Pages build passed, migration-chain verification passed, and JavaScript syntax/whitespace checks passed.
 
 ## Operational follow-up
 

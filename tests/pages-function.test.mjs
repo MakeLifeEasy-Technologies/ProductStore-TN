@@ -1218,6 +1218,33 @@ test('seller account setup creates its seller profile before showing the applica
   assert.ok(auth.batchStatements.some((statements) => statements.some((statement) => statement.sql.includes('INSERT INTO sellers'))));
 });
 
+test('seller onboarding applies the shop name selected after Google authentication', async () => {
+  const auth = authenticatedEnv({ accountType: 'seller', sellerMembershipExists: true });
+  const session = await sessionCookie('google-seller-onboarding-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/onboarding', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        display_name: 'Local Maker',
+        username: 'local.maker',
+        location: 'Chennai',
+        store_name: 'Chosen Shop Name',
+      }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  const updateShop = auth.calls.find((call) => call.sql.includes('UPDATE sellers SET display_name = ?, home_district_id = ?'));
+  assert.deepEqual(updateShop?.values, ['Chosen Shop Name', 3, auth.sellerId]);
+});
+
 test('authenticated shoppers can start a seller application without duplicate seller membership', async () => {
   const auth = authenticatedEnv({ accountType: 'buyer' });
   const session = await sessionCookie('shopper-seller-upgrade-session');

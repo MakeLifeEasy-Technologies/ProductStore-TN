@@ -892,6 +892,10 @@ async function completeAccountProfile(request, env, active) {
     .first();
   if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
 
+  const storeName = String(body.store_name || '').trim();
+  if (active.user.account_type === 'seller' && (storeName.length < 2 || storeName.length > 160)) {
+    throw new HttpError(422, 'Store name must have between 2 and 160 characters.');
+  }
   await updateUserUsername(env.DB, active.user.id, username);
   await env.DB.prepare('UPDATE users SET display_name = ?, bio = ?, shopping_district_id = ? WHERE id = ?')
     .bind(name, bio, district.id, active.user.id)
@@ -900,11 +904,11 @@ async function completeAccountProfile(request, env, active) {
   if (active.user.account_type === 'seller') {
     const seller = await sellerForUser(env.DB, active.user.id);
     if (seller) {
-      await env.DB.prepare('UPDATE sellers SET home_district_id = ? WHERE id = ?')
-        .bind(district.id, seller.id)
+      await env.DB.prepare('UPDATE sellers SET display_name = ?, home_district_id = ? WHERE id = ?')
+        .bind(storeName, district.id, seller.id)
         .run();
     } else {
-      await createSeller(env.DB, env, { ...active.user, display_name: name }, body.store_name, location);
+      await createSeller(env.DB, env, { ...active.user, display_name: name }, storeName, location);
     }
   }
 
