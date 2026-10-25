@@ -347,6 +347,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @keyframes leaf-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
 @keyframes stamp-float{0%,100%{transform:translateY(0) rotate(8deg)}50%{transform:translateY(-5px) rotate(5deg)}}
 .member-role-tag{display:inline-flex;align-items:center;width:max-content;margin-top:4px;padding:4px 8px;border-radius:999px;background:#e7f5e9;color:#24733b;font-size:9px;font-weight:800;letter-spacing:.08em}
+.seller-publish-guide{margin-top:14px;padding:14px 16px;border:1px solid #e3e8dd;border-radius:6px;background:#f8faf6}
+.seller-publish-guide h4{margin:0 0 10px;font-size:12px;color:#394a37}
+.seller-publish-guide ol{display:grid;gap:10px;margin:0;padding-left:22px}
+.seller-publish-guide li{padding-left:3px;color:#6f7b68}
+.seller-publish-guide li::marker{font-size:11px;font-weight:800;color:#4f7049}
+.seller-publish-guide li b,.seller-publish-guide li span{display:block;font-size:10px;line-height:1.55}
+.seller-publish-guide li b{margin-bottom:2px;color:#394a37}
 .seller-member-tag{background:#e5f1ff;color:#245c9c}
 .admin-member-tag{background:#f0e9ff;color:#6941a5}
 .superadmin-member-tag{background:#fff1d2;color:#805600}
@@ -357,6 +364,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .onboarding-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
 .onboarding-actions .button-dark{margin-left:auto}
 :root[data-theme=dark] .shopper-member-tag{background:#1f3d2c;color:#9fe2ad}
+:root[data-theme=dark] .seller-publish-guide{background:#292e38;border-color:#414754}
+:root[data-theme=dark] .seller-publish-guide h4,:root[data-theme=dark] .seller-publish-guide li b{color:#e2e8df}
+:root[data-theme=dark] .seller-publish-guide li{color:#c0c7d2}
+:root[data-theme=dark] .seller-publish-guide li::marker{color:#a8c39c}
 :root[data-theme=dark] .seller-member-tag{background:#1e344d;color:#a9ceff}
 :root[data-theme=dark] .admin-member-tag{background:#382b4c;color:#d1b8ff}
 :root[data-theme=dark] .superadmin-member-tag{background:#49391d;color:#ffdc8a}
