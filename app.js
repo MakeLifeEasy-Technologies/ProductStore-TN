@@ -26,6 +26,7 @@ import QRCode from 'qrcode';
       welcomeSeller:'Start selling',
       welcomeExistingAccount:'Already have an account?',
       welcomeHowItWorks:'How it works',
+      welcomeGuideNote:'Simple steps for shoppers and sellers',
       journeyKicker:'MADE FOR TAMIL NADU',
       journeyTitle:'A local marketplace for everyone.',
       shopperPathKicker:'FOR SHOPPERS',
@@ -285,6 +286,7 @@ import QRCode from 'qrcode';
       welcomeSeller:'விற்பனையைத் தொடங்குங்கள்',
       welcomeExistingAccount:'ஏற்கெனவே கணக்கு உள்ளதா?',
       welcomeHowItWorks:'எப்படிச் செயல்படுகிறது',
+      welcomeGuideNote:'வாடிக்கையாளர்கள் மற்றும் விற்பனையாளர்களுக்கான எளிய படிகள்',
       journeyKicker:'தமிழ்நாட்டிற்காக உருவான சந்தை',
       journeyTitle:'அனைவருக்கும் உள்ளூர் சந்தை.',
       shopperPathKicker:'வாடிக்கையாளர்களுக்கு',
@@ -911,6 +913,8 @@ import QRCode from 'qrcode';
     welcomeSet('#welcomeKicker',text('welcomeKicker'));
     welcomeSet('#welcomeTitle',text('welcomeTitle'),true);
     welcomeSet('#welcomeDescription',text('welcomeDescription'));
+    welcomeSet('#welcomeHowItWorks',text('welcomeHowItWorks'));
+    welcomeSet('#welcomeGuideNote',text('welcomeGuideNote'));
     welcomeSet('#shopperPathKicker',text('shopperPathKicker'));
     welcomeSet('#shopperPathTitle',text('shopperPathTitle'));
     welcomeSet('#shopperPathDescription',text('shopperPathDescription'));
@@ -939,6 +943,8 @@ import QRCode from 'qrcode';
       set('.hero-copy h1',text('heroTitle'),true);
       set('.hero-copy>p',text('heroDescription'));
       set('#exploreButton',`${text('explore')} <span>↘</span>`,true);
+      set('#homeGuideTitle',text('welcomeHowItWorks'));
+      set('#homeGuideNote',text('welcomeGuideNote'));
       set('.hero-trust',`<b>✳</b> ${text('heroTrust')}`,true);
       set('.category-intro small',text('categoryIntro'));
       set('.category-intro b',text('categoryHeading'));
@@ -2251,6 +2257,7 @@ import QRCode from 'qrcode';
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.dataset.page){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
+    if(action==='welcome-guide'){$('#welcomePaths').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});return;}
     if(action==='welcome-signup'){dismissWelcome(null);authModal('signup',button.dataset.role==='seller'?'seller':'buyer');return;}
     if(action==='welcome-signin'){dismissWelcome(null);authModal('login');return;}
     if(action==='welcome-open'){showWelcome();return;}

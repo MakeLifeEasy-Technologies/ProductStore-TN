@@ -12,7 +12,7 @@
         <div class="welcome-brand">
           <img src="/branding/product-store-animated-logo.svg" alt="">
           <span>make<span>life</span>easy<small>PRODUCT STORE</small></span>
-        </a>
+        </div>
         <div class="welcome-top-actions">
           <button class="welcome-language-toggle" id="welcomeLanguageToggle" type="button" aria-label="Switch language to Tamil">தமிழ்</button>
         </div>
@@ -22,8 +22,12 @@
           <div class="eyebrow"><span></span><span id="welcomeKicker">MADE WITH CARE IN TAMIL NADU</span></div>
           <h1 id="welcomeTitle">Discover local.<br><em>Support local.</em></h1>
           <p id="welcomeDescription">Find something made nearby, or bring your shop online.</p>
+          <button class="welcome-guide-link" type="button" data-action="welcome-guide">
+            <span class="welcome-guide-icon" aria-hidden="true">↓</span>
+            <span class="welcome-guide-copy"><strong id="welcomeHowItWorks">How it works</strong><small id="welcomeGuideNote">Simple steps for shoppers and sellers</small></span>
+          </button>
         </div>
-        <div class="welcome-paths">
+        <div class="welcome-paths" id="welcomePaths">
           <article class="welcome-path-card welcome-shopper">
             <span class="welcome-card-icon" aria-hidden="true">⌕</span>
             <div class="journey-card-kicker" id="shopperPathKicker">FOR SHOPPERS</div>
@@ -83,7 +87,7 @@
       <div id="toast" class="toast" role="status"></div>
       <div id="onboardingReminder" class="onboarding-reminder hidden"><span data-i18n="accountSetupReminder">Finish your profile when you’re ready.</span><button type="button" class="text-link" data-action="resume-onboarding" data-i18n="accountSetupResume">Finish profile setup</button></div>
       <section class="page-view" id="view-home">
-        <div class="hero"><div class="hero-copy"><div class="eyebrow"><span></span> LOCAL FINDS FROM TAMIL NADU</div><h1>Find your kind<br>of <em>local.</em></h1><p>Discover independent shops and products from across Tamil Nadu, all in one place.</p><div class="hero-ctas"><button class="button-dark" id="exploreButton">Explore the store <span>↘</span></button><span class="hero-trust"><b>✳</b> A marketplace for local businesses.</span></div></div><div class="hero-art" id="heroArt"><div class="hero-circle circle-back"></div><div class="hero-circle circle-front"></div><img class="hero-img hidden" id="heroImage" alt="" aria-hidden="true"><div class="hero-empty-art" id="heroEmptyArt"><span class="hero-art-kicker">THE LOCAL EDIT</span><div class="hero-art-mark" aria-hidden="true"><span></span><span></span><span></span></div><strong>Your shop<br>could be here.</strong><span class="hero-art-caption">Seller onboarding is open</span><button type="button" class="hero-seller-link" data-action="auth-seller">Open a seller account <b>↗</b></button></div><div class="hero-stamp"><span>MADE IN</span><b>TN</b><span>FOUND HERE</span></div><div class="hero-caption hidden" id="heroCaption"><span class="caption-dot"></span><span><b id="heroProductName"></b><small id="heroSellerName"></small></span><span class="caption-arrow">↗</span></div></div></div>
+        <div class="hero"><div class="hero-copy"><div class="eyebrow"><span></span> LOCAL FINDS FROM TAMIL NADU</div><h1>Find your kind<br>of <em>local.</em></h1><p>Discover independent shops and products from across Tamil Nadu, all in one place.</p><div class="hero-ctas"><button class="button-dark" id="exploreButton">Explore the store <span>↘</span></button><button class="hero-guide-button" type="button" data-action="welcome-open"><span class="hero-guide-icon" aria-hidden="true">✳</span><span class="hero-guide-copy"><strong id="homeGuideTitle">How it works</strong><small id="homeGuideNote">Simple steps for shoppers and sellers</small></span><span class="hero-guide-arrow" aria-hidden="true">↗</span></button><span class="hero-trust"><b>✳</b> A marketplace for local businesses.</span></div></div><div class="hero-art" id="heroArt"><div class="hero-circle circle-back"></div><div class="hero-circle circle-front"></div><img class="hero-img hidden" id="heroImage" alt="" aria-hidden="true"><div class="hero-empty-art" id="heroEmptyArt"><span class="hero-art-kicker">THE LOCAL EDIT</span><div class="hero-art-mark" aria-hidden="true"><span></span><span></span><span></span></div><strong>Your shop<br>could be here.</strong><span class="hero-art-caption">Seller onboarding is open</span><button type="button" class="hero-seller-link" data-action="auth-seller">Open a seller account <b>↗</b></button></div><div class="hero-stamp"><span>MADE IN</span><b>TN</b><span>FOUND HERE</span></div><div class="hero-caption hidden" id="heroCaption"><span class="caption-dot"></span><span><b id="heroProductName"></b><small id="heroSellerName"></small></span><span class="caption-arrow">↗</span></div></div></div>
         <div class="category-row" id="categoryRow"><div class="category-intro"><small>SHOP BY CATEGORY</small><b>Find your feeling.</b></div><div class="category-filters" id="categoryFilters"></div></div>
         <section class="featured-sellers-section hidden" id="featuredSellersHome"></section>
         <section class="feed-section reveal-on-scroll"><div class="section-heading"><div><div class="eyebrow plain">THE LOCAL EDIT <span class="heading-line"></span></div><h2>A good place to <em>begin.</em></h2></div><button class="text-link" id="viewAll">View all <span>↗</span></button></div><div class="feed-layout"><div class="product-grid" id="productGrid"></div><aside class="feed-aside"><div class="aside-head"><div><small>PEOPLE TO KNOW</small><h3>Made by <em>someone.</em></h3></div><button class="tiny-arrow" id="allMakers">↗</button></div><div class="maker-list" id="makerList"></div><div class="aside-note"><span>✳</span><p>Discover independent makers and businesses across Tamil Nadu.</p><b>Local starts here.</b></div></aside></div></section>
