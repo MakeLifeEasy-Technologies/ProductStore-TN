@@ -15,10 +15,9 @@ import QRCode from 'qrcode';
       lightModeAction:'Switch to light appearance',
       heroKicker:'LOCAL FINDS FROM TAMIL NADU',
       heroTitle:'Find your kind<br>of <em>local.</em>',
-      heroDescription:'Discover independent shops and products from across Tamil Nadu, all in one place.',
+      heroDescription:'Shop local. Find something made in Tamil Nadu.',
       explore:'Explore the store',
       startSelling:'Start selling',
-      heroTrust:'A marketplace for local businesses.',
       welcomeKicker:'MADE WITH CARE IN TAMIL NADU',
       welcomeTitle:'Discover local.<br><em>Support local.</em>',
       welcomeDescription:'Find something made nearby, or bring your shop online.',
@@ -41,34 +40,21 @@ import QRCode from 'qrcode';
       sellerStepOne:'Create your account',
       sellerStepTwo:'Submit your shop for review',
       sellerStepThree:'Publish after approval',
-      localEdit:'THE LOCAL EDIT',
-      sellerHere:'Your shop<br>could be here.',
-      sellerOpen:'Seller onboarding is open',
+      localEdit:'LOCAL FINDS',
+      sellerArtKicker:'FROM TAMIL NADU',
+      sellerHere:'Your shop,<br>right here.',
+      sellerOpen:'Seller sign-up is open',
       sellerSignup:'Open a seller account',
       categoryIntro:'SHOP BY CATEGORY',
       categoryHeading:'Find your feeling.',
-      marketplace:'THE LOCAL EDIT',
-      marketplaceHeading:'A good place to <em>begin.</em>',
+      marketplace:'LOCAL FINDS',
+      marketplaceHeading:'Discover local makers.',
       viewAll:'View all',
-      peopleToKnow:'PEOPLE TO KNOW',
-      madeBy:'Made by <em>someone.</em>',
-      discoverMakers:'Discover independent makers and businesses across Tamil Nadu.',
-      localStarts:'Local starts here.',
-      promise:'THE PRODUCT STORE PROMISE',
-      promiseHeading:'Good things begin<br><em>close to home.</em>',
-      promiseOne:'Discover local<br>businesses',
-      promiseTwo:'Explore finds from<br>Tamil Nadu',
-      promiseThree:'Meet the people<br>behind the work',
-      madeIn:'Made in India · Rooted in Tamil Nadu',
-      securityEyebrow:'MADE IN INDIA · ROOTED IN TAMIL NADU',
-      securityHeading:'Your account and data<br><em>matter to us.</em>',
-      securityMessage:'We take account and data protection seriously. Product Store checks access to protected features and limits what each account can do. No online service can promise zero risk; please use a unique password, keep verification codes private, and contact us if something looks unusual.',
-      securityLink:'Read our privacy and security notice',
-      sellerSection:'FOR TAMIL NADU SELLERS',
-      sellerPitch:'Your shop deserves<br>a <em>bigger window.</em>',
-      sellerPlan:'Start with the free seller plan. Sellers manage their own packing and delivery.',
-      freePlan:'See the free seller plan',
-      freeAtLaunch:'Free at launch',
+      peopleToKnow:'LOCAL MAKERS',
+      madeBy:'Made nearby.',
+      discoverMakers:'Meet makers across Tamil Nadu.',
+      homePrivacyTitle:'Your privacy matters.',
+      homePrivacyLink:'Privacy & security',
       shoppingIn:'SHOPPING IN',
       searchPlaceholder:'Find something made nearby...',
       sellerNudge:'Made something worth sharing?',
@@ -76,8 +62,8 @@ import QRCode from 'qrcode';
       sellerNudgeButton:'Open your store',
       madeForMakers:'Made for the people who make Tamil Nadu.',
       serviceStatus:'SERVICE STATUS',
-      serviceNotConfigured:'Marketplace services are not configured yet. No demo products or orders are shown.',
-      serviceUnavailable:'Marketplace services are temporarily unavailable.',
+      serviceNotConfigured:'Marketplace coming soon. No demo items are shown.',
+      serviceUnavailable:'Marketplace temporarily unavailable.',
       footerNote:'Made with care in Tamil Nadu',
       aboutStore:'About Product Store',
       companyLink:'Discover MakeLifeEasy Technologies',
@@ -101,13 +87,13 @@ import QRCode from 'qrcode';
       usernameTaken:'That username is taken.',
       usernameSuggestion:'Try',
       marketplaceEmpty:'MARKETPLACE',
-      marketplaceEmptyHeading:'A new home for <em>local finds.</em>',
+      marketplaceEmptyHeading:'Across Tamil Nadu.',
       noResultsHeading:'No matching products yet.',
       previewEmptyHeading:'No local finds just yet.',
-      catalogEmptyHeading:'The local marketplace is getting started.',
+      catalogEmptyHeading:'Local finds are on the way.',
       noResultsDescription:'Try a different search or category.',
-      previewEmptyDescription:'Try another search or category. The good stuff is still out there.',
-      catalogEmptyDescription:'Approved seller products will appear here as they are published. Be among the first to bring your shop online.',
+      previewEmptyDescription:'Try another search or category.',
+      catalogEmptyDescription:'Approved local products will appear here soon.',
       clearFilters:'Clear filters',
       everything:'Everything',
       categories:{
@@ -275,10 +261,9 @@ import QRCode from 'qrcode';
       lightModeAction:'ஒளிரும் தோற்றத்திற்கு மாற்று',
       heroKicker:'தமிழ்நாட்டில் உருவான உள்ளூர் பொருட்கள்',
       heroTitle:'உள்ளூரில் உருவான<br><em>அருமையானவை.</em>',
-      heroDescription:'தமிழ்நாட்டின் உள்ளூர் கடைகளையும் தயாரிப்புகளையும் ஒரே இடத்தில் கண்டறியுங்கள்.',
+      heroDescription:'தமிழ்நாட்டில் உருவான பொருட்களை வாங்குங்கள்.',
       explore:'கடைகளைப் பாருங்கள்',
       startSelling:'விற்பனையைத் தொடங்குங்கள்',
-      heroTrust:'உள்ளூர் வணிகங்களுக்கான சந்தை.',
       welcomeKicker:'தமிழ்நாட்டின் அன்புடன் உருவாக்கப்பட்டது',
       welcomeTitle:'உள்ளூரைக் கண்டறியுங்கள்.<br><em>உள்ளூரை ஆதரியுங்கள்.</em>',
       welcomeDescription:'அருகில் உருவான பொருட்களைப் பாருங்கள் அல்லது உங்கள் கடையை இணையத்தில் தொடங்குங்கள்.',
@@ -286,7 +271,7 @@ import QRCode from 'qrcode';
       welcomeSeller:'விற்பனையைத் தொடங்குங்கள்',
       welcomeExistingAccount:'ஏற்கெனவே கணக்கு உள்ளதா?',
       welcomeHowItWorks:'எப்படிச் செயல்படுகிறது',
-      welcomeGuideNote:'வாடிக்கையாளர்கள் மற்றும் விற்பனையாளர்களுக்கான எளிய படிகள்',
+      welcomeGuideNote:'வாடிக்கையாளர், விற்பனையாளர் வழிகாட்டி',
       journeyKicker:'தமிழ்நாட்டிற்காக உருவான சந்தை',
       journeyTitle:'அனைவருக்கும் உள்ளூர் சந்தை.',
       shopperPathKicker:'வாடிக்கையாளர்களுக்கு',
@@ -301,34 +286,21 @@ import QRCode from 'qrcode';
       sellerStepOne:'கணக்கை உருவாக்குங்கள்',
       sellerStepTwo:'கடை விவரங்களைச் சமர்ப்பியுங்கள்',
       sellerStepThree:'ஒப்புதல் கிடைத்ததும் பொருட்களைப் பதிவிடுங்கள்',
-      localEdit:'உள்ளூர் சிறப்புகள்',
-      sellerHere:'உங்கள் கடையும்<br>இங்கே இருக்கலாம்.',
+      localEdit:'உள்ளூர் பொருட்கள்',
+      sellerArtKicker:'தமிழ்நாட்டிலிருந்து',
+      sellerHere:'உங்கள் கடை,<br>இங்கே.',
       sellerOpen:'விற்பனையாளர் பதிவு திறந்துள்ளது',
       sellerSignup:'விற்பனையாளராக இணையுங்கள்',
       categoryIntro:'வகை வாரியாகப் பாருங்கள்',
       categoryHeading:'உங்களுக்குப் பிடித்ததைத் தேடுங்கள்.',
-      marketplace:'உள்ளூர் சிறப்புகள்',
-      marketplaceHeading:'தொடங்குவதற்கு <em>இதுவே சரியான இடம்.</em>',
+      marketplace:'உள்ளூர் பொருட்கள்',
+      marketplaceHeading:'உள்ளூர் கடைகளைக் கண்டறியுங்கள்.',
       viewAll:'அனைத்தையும் பாருங்கள்',
-      peopleToKnow:'அறிமுகமான உள்ளூர் கடைகள்',
-      madeBy:'உள்ளூர் படைப்பாளர்கள்',
-      discoverMakers:'தமிழ்நாட்டின் உள்ளூர் கைவினைஞர்களையும் வணிகங்களையும் கண்டறியுங்கள்.',
-      localStarts:'உள்ளூரிலிருந்து தொடங்குவோம்.',
-      promise:'PRODUCT STORE தரும் உறுதி',
-      promiseHeading:'நல்லவை தொடங்குவது<br><em>நம் அருகில்தான்.</em>',
-      promiseOne:'உள்ளூர் கடைகளைப்<br>பாருங்கள்',
-      promiseTwo:'தமிழ்நாட்டுப்<br>பொருட்களைத் தேடுங்கள்',
-      promiseThree:'கடைக்குப் பின்னால்<br>இருப்பவர்களை அறியுங்கள்',
-      madeIn:'இந்தியாவில் உருவானது · தமிழ்நாட்டின் பெருமை',
-      securityEyebrow:'இந்தியாவில் உருவானது · தமிழ்நாட்டின் பெருமை',
-      securityHeading:'உங்கள் கணக்கும் தகவல்களும்<br><em>எங்களுக்கு முக்கியம்.</em>',
-      securityMessage:'உங்கள் கணக்கு மற்றும் தகவல்களின் பாதுகாப்பை நாங்கள் மிகவும் கவனமாக எடுத்துக்கொள்கிறோம். பாதுகாக்கப்பட்ட அம்சங்களைப் பயன்படுத்த உங்களுக்கு அனுமதி உள்ளதா என்பதை Product Store சரிபார்க்கிறது. ஒவ்வொரு கணக்கும் செய்யக்கூடிய செயல்களுக்கும் வரம்புகள் உள்ளன. எந்த இணையச் சேவையும் முழுமையான பாதுகாப்பை உறுதி செய்ய முடியாது. மற்ற இடங்களில் பயன்படுத்தாத தனித்துவமான கடவுச்சொல்லைப் பயன்படுத்துங்கள்; சரிபார்ப்புக் குறியீடுகளை யாரிடமும் பகிர வேண்டாம். சந்தேகத்திற்கிடமான ஏதாவது தெரிந்தால் எங்களைத் தொடர்புகொள்ளுங்கள்.',
-      securityLink:'தனியுரிமை மற்றும் பாதுகாப்பு விவரங்களைப் பாருங்கள்',
-      sellerSection:'தமிழ்நாட்டு விற்பனையாளர்களுக்கு',
-      sellerPitch:'உங்கள் கடை இன்னும்<br><em>பலரைச் சென்றடையட்டும்.</em>',
-      sellerPlan:'இலவச விற்பனையாளர் திட்டத்தில் தொடங்குங்கள். பொருட்களைப் பொதி செய்து வாடிக்கையாளரிடம் சேர்ப்பதை விற்பனையாளர்களே கவனிப்பார்கள்.',
-      freePlan:'இலவச விற்பனையாளர் திட்டத்தைப் பாருங்கள்',
-      freeAtLaunch:'தொடக்கத்தில் இலவசம்',
+      peopleToKnow:'உள்ளூர் கடைகள்',
+      madeBy:'அருகிலுள்ள படைப்புகள்.',
+      discoverMakers:'தமிழ்நாட்டு படைப்பாளர்களைச் சந்தியுங்கள்.',
+      homePrivacyTitle:'உங்கள் தனியுரிமை முக்கியம்.',
+      homePrivacyLink:'தனியுரிமை & பாதுகாப்பு',
       shoppingIn:'கடை பார்க்கும் இடம்',
       searchPlaceholder:'அருகிலுள்ள பொருட்களைத் தேடுங்கள்...',
       sellerNudge:'உங்கள் தயாரிப்பைப் பலருடன் பகிர விரும்புகிறீர்களா?',
@@ -336,8 +308,8 @@ import QRCode from 'qrcode';
       sellerNudgeButton:'உங்கள் கடையைத் தொடங்குங்கள்',
       madeForMakers:'தமிழ்நாட்டில் உருவாக்குபவர்களுக்காக.',
       serviceStatus:'சேவை நிலை',
-      serviceNotConfigured:'சந்தைச் சேவைகள் இன்னும் அமைக்கப்படவில்லை. மாதிரிப் பொருட்களோ ஆர்டர்களோ காட்டப்படவில்லை.',
-      serviceUnavailable:'சந்தைச் சேவைகள் தற்காலிகமாகக் கிடைக்கவில்லை.',
+      serviceNotConfigured:'சந்தை விரைவில் தொடங்கும். மாதிரிப் பொருட்கள் காட்டப்படவில்லை.',
+      serviceUnavailable:'சந்தை தற்காலிகமாகக் கிடைக்கவில்லை.',
       footerNote:'தமிழ்நாட்டின் அன்புடன் உருவாக்கப்பட்டது',
       aboutStore:'Product Store பற்றி',
       companyLink:'MakeLifeEasy Technologies பற்றி அறியுங்கள்',
@@ -361,13 +333,13 @@ import QRCode from 'qrcode';
       usernameTaken:'இந்தப் பயனர் பெயர் ஏற்கெனவே பயன்பாட்டில் உள்ளது.',
       usernameSuggestion:'இதைக் முயற்சிக்கவும்:',
       marketplaceEmpty:'சந்தை',
-      marketplaceEmptyHeading:'உள்ளூர் பொருட்களுக்கு <em>புதிய இடம்.</em>',
+      marketplaceEmptyHeading:'தமிழ்நாடு முழுவதும்.',
       noResultsHeading:'பொருட்கள் எதுவும் கிடைக்கவில்லை.',
       previewEmptyHeading:'உள்ளூர் பொருட்கள் விரைவில் வரும்.',
-      catalogEmptyHeading:'உள்ளூர் சந்தை தொடங்குகிறது.',
+      catalogEmptyHeading:'உள்ளூர் பொருட்கள் விரைவில் வரும்.',
       noResultsDescription:'வேறு சொல் அல்லது வகையைத் தேடுங்கள்.',
-      previewEmptyDescription:'வேறு சொல் அல்லது வகையைத் தேடுங்கள். நல்ல பொருட்கள் விரைவில் வரும்.',
-      catalogEmptyDescription:'அங்கீகரிக்கப்பட்ட விற்பனையாளர்கள் வெளியிடும் பொருட்கள் இங்கே வரும். முதலில் உங்கள் கடையைச் சேருங்கள்.',
+      previewEmptyDescription:'வேறு சொல் அல்லது வகையைத் தேடுங்கள்.',
+      catalogEmptyDescription:'அங்கீகரிக்கப்பட்ட உள்ளூர் பொருட்கள் விரைவில் இங்கே வரும்.',
       clearFilters:'வடிகட்டலை நீக்கு',
       everything:'அனைத்தும்',
       categories:{
@@ -944,7 +916,10 @@ import QRCode from 'qrcode';
       set('.hero-copy h1',text('heroTitle'),true);
       set('.hero-copy>p',text('heroDescription'));
       set('#exploreButton',`${text('explore')} <span>↘</span>`,true);
-      set('.hero-trust',`<b>✳</b> ${text('heroTrust')}`,true);
+      set('#heroArtKicker',text('sellerArtKicker'));
+      set('#heroArtTitle',text('sellerHere'),true);
+      set('#heroArtCaption',text('sellerOpen'));
+      set('#heroSellerCta',text('sellerSignup'));
       set('.category-intro small',text('categoryIntro'));
       set('.category-intro b',text('categoryHeading'));
       const hasCatalog=PREVIEW_MODE||state.products.length>0;
@@ -954,23 +929,8 @@ import QRCode from 'qrcode';
       set('.feed-aside .aside-head small',text('peopleToKnow'));
       set('.feed-aside .aside-head h3',text('madeBy'),true);
       set('.aside-note p',text('discoverMakers'));
-      set('.aside-note b',text('localStarts'));
-      set('.story-label',`${text('promise')} ✳`);
-      set('.story-banner h2',text('promiseHeading'),true);
-      $$('.promise-items>div span',home).forEach((element,index)=>{
-        const key=['promiseOne','promiseTwo','promiseThree'][index];
-        if(key)element.innerHTML=text(key);
-      });
-      set('.story-hand',`${text('madeIn')} ↗`);
-      set('.security-story .eyebrow',text('securityEyebrow'));
-      set('.security-story h2',text('securityHeading'),true);
-      set('.security-story p',text('securityMessage'));
-      set('.security-story a',`${text('securityLink')} ↗`);
-      set('.plans-preview .eyebrow',text('sellerSection'));
-      set('.plans-preview h2',text('sellerPitch'),true);
-      set('.plans-preview p',text('sellerPlan'));
-      set('.plans-preview [data-page="plans"]',`${text('freePlan')} <span>↗</span>`,true);
-      set('.mini-plan-row small',text('freeAtLaunch'));
+      set('#homePrivacyTitle',text('homePrivacyTitle'));
+      set('#homePrivacyLink',`${text('homePrivacyLink')} ↗`);
       const emptyState=home.querySelector('.product-empty');
       if(emptyState){
         const filtered=Boolean(state.search||state.selectedCategory!=='All');
@@ -2620,7 +2580,6 @@ import QRCode from 'qrcode';
   },true);
   $$('.nav-link,[data-page]').forEach((button)=>button.addEventListener('click',()=>{if(button.dataset.page)renderPage(button.dataset.page);}));
   if(!PREVIEW_MODE){
-    document.querySelector('.plans-preview')?.remove();
     for(const page of ['saved','plans','careers']){
       $$(`[data-page="${page}"]`).forEach((link)=>link.remove());
     }
