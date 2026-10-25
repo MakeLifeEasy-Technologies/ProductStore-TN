@@ -136,6 +136,15 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 11px;bord
 .repost-note{margin:-3px 0 12px 42px;color:#7b8674;font-size:10px}
 .community-report{border-top:1px solid var(--line);padding:12px 0}
 .community-report blockquote{margin:8px 0;padding:10px;border-left:2px solid #aab8a0;background:#f8f9f6;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.active-admin-row{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.active-admin-row>div{flex:1;min-width:0}
+.active-admin-row b,.active-admin-row small{display:block}
+.active-admin-row small{margin-top:4px;color:var(--muted);font-size:9px;overflow-wrap:anywhere}
+.admin-status-badge{border-radius:999px;padding:5px 9px;background:#e8eee4;color:#536a4c;font-size:8px;font-weight:700;white-space:nowrap}
+.admin-status-badge.pending{background:#f6edda;color:#8b6b2d}
+:root[data-theme=dark] .active-admin-row{border-color:#353a45}
+:root[data-theme=dark] .admin-status-badge{background:#2c392d;color:#b7d0a8}
+:root[data-theme=dark] .admin-status-badge.pending{background:#453b28;color:#e7cf91}
 .blocked-account{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:12px 0;font-size:13px}
 .idea-card footer{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);margin-top:13px;padding-top:10px}
 .idea-card footer button{border:0;background:transparent;color:#72776c;font:11px var(--sans);cursor:pointer;padding:3px}

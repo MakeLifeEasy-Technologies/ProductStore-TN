@@ -761,11 +761,12 @@ async function confirmAccountAction(request, env, purpose) {
     .bind(await sha256(token), purpose, Math.floor(Date.now() / 1000)).first();
   if (!record) throw new HttpError(400, 'This link is invalid or has expired. Request a new one.');
   if (purpose === 'email_verification') {
+    const account = await env.DB.prepare('SELECT password_hash FROM users WHERE id = ?').bind(record.user_id).first();
     await env.DB.batch([
       env.DB.prepare('UPDATE users SET email_verified_at = strftime(\'%Y-%m-%dT%H:%M:%fZ\', \'now\') WHERE id = ?').bind(record.user_id),
       env.DB.prepare('UPDATE account_tokens SET used_at = ? WHERE id = ?').bind(Math.floor(Date.now() / 1000), record.id),
     ]);
-    return json({ email_verified: true, message: 'Email verified. You can now sign in.' });
+    return json({ email_verified: true, message: account?.password_hash ? 'Email verified. You can now sign in.' : 'Email verified. Sign in and choose Forgot password to set your password.' });
   }
   const password = String(body.new_password || '');
   if (password.length < 12 || password.length > 128) throw new HttpError(422, 'Use a password between 12 and 128 characters.');
@@ -1382,6 +1383,22 @@ async function searchAdminUsers(db, env, query) {
   })));
 }
 
+async function listActiveAdministrators(db, env) {
+  const result = await db.prepare(`SELECT u.id, u.username, u.display_name,
+      CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE COALESCE(u.email_encrypted, u.email) END AS email,
+      u.email_verified_at,
+      (u.account_type = 'admin' OR EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'admin' AND r.revoked_at IS NULL)) AS is_admin,
+      EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code = 'superadmin' AND r.revoked_at IS NULL) AS is_superadmin
+    FROM users u WHERE u.status = 'active' AND (u.account_type = 'admin' OR EXISTS (
+      SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_code IN ('admin', 'superadmin') AND r.revoked_at IS NULL
+    )) ORDER BY is_superadmin DESC, u.display_name COLLATE NOCASE`).all();
+  return Promise.all(result.results.map(async (user) => ({
+    ...user,
+    email: user.email ? await decryptPersonalData(env, user.email, 'account-email') : null,
+    email_verified: Boolean(user.email_verified_at),
+  })));
+}
+
 async function grantAdminRole(db, env, actor, userId) {
   const target = await db.prepare(
     'SELECT id, status, email_verified_at FROM users WHERE id = ?',
@@ -1422,6 +1439,70 @@ async function grantAdminRole(db, env, actor, userId) {
     throw new HttpError(409, `This pilot has reached its ${adminLimit}-administrator limit. Email info@makelifeeasy.co.in for help.`);
   }
   return { id: userId, is_admin: true };
+}
+
+async function createAdminInvitation(request, env, actor) {
+  if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
+  const body = await readJson(request);
+  const name = String(body.name || '').trim();
+  const email = String(body.email || '').trim().toLowerCase();
+  const username = await requireAvailableUsername(env.DB, body.username);
+  if (name.length < 2 || name.length > 120) throw new HttpError(422, 'Enter a name between 2 and 120 characters.');
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(422, 'Enter a valid email address.');
+  if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
+  if (await findUserByEmail(env.DB, env, email)) throw new HttpError(409, 'An account already exists for this email. Search for that account and grant admin access instead.');
+  await assertSignupHasCapacity(env.DB, env, 'admin');
+  const adminLimit = configuredLimit(env, 'ADMIN_ROLE_LIMIT', PILOT_LIMIT_DEFAULTS.admins);
+  const activeAdmins = await env.DB.prepare(`SELECT COUNT(*) AS count FROM (
+    SELECT id FROM users WHERE account_type = 'admin'
+    UNION SELECT user_id AS id FROM user_roles WHERE role_code = 'admin' AND revoked_at IS NULL
+  )`).first();
+  if (Number(activeAdmins?.count || 0) >= adminLimit) {
+    throw new HttpError(409, `This pilot has reached its ${adminLimit}-administrator limit. Email info@makelifeeasy.co.in for help.`);
+  }
+
+  const id = uuid();
+  await insertSignupUser(env.DB, env, {
+    id,
+    email,
+    username,
+    display_name: name,
+    google_subject: `admin-invitation:${uuid()}`,
+    account_type: 'admin',
+    status: 'active',
+    password_hash: null,
+    email_verified_at: null,
+  });
+
+  try {
+    const roleResult = await env.DB.batch([
+      env.DB.prepare(`INSERT INTO user_roles (id, user_id, role_code, granted_by_user_id)
+        SELECT ?, ?, 'admin', ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)
+          AND (SELECT COUNT(*) FROM (
+            SELECT id FROM users WHERE account_type = 'admin'
+            UNION SELECT user_id AS id FROM user_roles WHERE role_code = 'admin' AND revoked_at IS NULL
+          )) <= ?`).bind(uuid(), id, actor.id, id, adminLimit),
+      env.DB.prepare(`INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action)
+        SELECT ?, ?, ?, 'admin_granted' WHERE EXISTS (
+          SELECT 1 FROM user_roles WHERE user_id = ? AND role_code = 'admin' AND revoked_at IS NULL
+        )`).bind(uuid(), actor.id, id, id),
+    ]);
+    if (!roleResult[0]?.meta?.changes) {
+      await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id).run();
+      throw new HttpError(409, `This pilot has reached its ${adminLimit}-administrator limit. Email info@makelifeeasy.co.in for help.`);
+    }
+    const token = await createAccountToken(env.DB, id, 'email_verification', 24 * 60 * 60);
+    const verificationLink = `${new URL(request.url).origin}/#verify_token=${encodeURIComponent(token)}`;
+    await sendAccountEmail(env, email, 'Your MakeLifeEasy administrator invitation',
+      `Hello ${name},\n\nA superadmin created an administrator account for you. Verify your email within 24 hours:\n\n${verificationLink}\n\nAfter verifying, choose Sign in, then Forgot password to set your private password. Your username is @${username}. Never share your password or sign-in codes.`);
+  } catch (error) {
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM admin_role_audit WHERE target_user_id = ? AND actor_user_id = ?').bind(id, actor.id),
+      env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id),
+    ]).catch(() => {});
+    throw error;
+  }
+  return json({ id, username, message: 'Administrator invitation created. The account holder must verify their email, then use Forgot password to set a private password.' }, 201);
 }
 
 async function revokeAdminRole(db, actor, userId) {
@@ -3373,6 +3454,15 @@ async function handleRequest(request, env) {
   if (method === 'GET' && path === '/api/v1/admin/users') {
     if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
     return json(await searchAdminUsers(env.DB, env, url.searchParams.get('q') || ''));
+  }
+  if (method === 'GET' && path === '/api/v1/admin/users/active') {
+    if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+    return json(await listActiveAdministrators(env.DB, env));
+  }
+  if (method === 'POST' && path === '/api/v1/admin/users/invitations') {
+    const active = await requireMutation(request, env);
+    if (!active.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');
+    return createAdminInvitation(request, env, active.user);
   }
   if (method === 'GET' && path === '/api/v1/admin/pilot-usage') {
     if (!auth?.user.is_superadmin) throw new HttpError(403, 'Superadmin access is required.');

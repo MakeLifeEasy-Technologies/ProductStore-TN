@@ -74,6 +74,10 @@ Signed-in users have an account menu in the app header with **My profile** and *
 
 Signing out ends the Product Store session; it does not sign the user out of Google in their browser. The app uses a standard, non-personalized Google button so the previous account name is not shown on the signed-out screen, and tells Google not to auto-select that account after Product Store logout. If the user chooses Google again, Google may still offer accounts already signed into that browser.
 
+### How does the superadmin create and manage administrators?
+
+The superadmin profile has a **Create administrator** form for the person's name, username, and email. It creates an individual account, records the admin grant, and emails a verification link. After verification, the invited administrator uses **Forgot password** to set their own password. The **Active administrators** panel lists active and invited admin accounts and allows the superadmin to revoke regular admin access. For a clean database setup and the first superadmin bootstrap, follow [NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md](NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md) and run [superadmin_creation_sql_query.sql](../superadmin_creation_sql_query.sql) after the owner account is created and verified.
+
 ### How do Innovate Score and Seller Score work?
 
 Shopper members earn Innovate Score through public post likes and reposts. Sellers see Seller Score instead: three points for each active product published in the last 30 days, plus one point per like received on active products in the last 30 days. Converting a shopper account to a seller resets its Innovate Score. Both scores describe activity; neither measures quality, safety, trustworthiness, or seller reliability. Featured-post ranking also uses recent engagement and freshness, and featured placement is not paid advertising.
