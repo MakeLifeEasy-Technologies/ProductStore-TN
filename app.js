@@ -21,8 +21,8 @@ import QRCode from 'qrcode';
       welcomeKicker:'MADE WITH CARE IN TAMIL NADU',
       welcomeTitle:'Discover local.<br><em>Support local.</em>',
       welcomeDescription:'Find something made nearby, or bring your shop online.',
-      welcomeExplore:'Explore local finds',
-      welcomeSeller:'Start selling',
+      welcomeExplore:'Create a shopper account',
+      welcomeSeller:'Create a seller account',
       welcomeExistingAccount:'Already have an account?',
       welcomeHowItWorks:'How it works',
       welcomeGuideNote:'Simple steps for shoppers and sellers',
@@ -298,8 +298,8 @@ import QRCode from 'qrcode';
       welcomeKicker:'தமிழ்நாட்டின் அன்புடன் உருவாக்கப்பட்டது',
       welcomeTitle:'உள்ளூரைக் கண்டறியுங்கள்.<br><em>உள்ளூரை ஆதரியுங்கள்.</em>',
       welcomeDescription:'அருகில் உருவான பொருட்களைப் பாருங்கள் அல்லது உங்கள் கடையை இணையத்தில் தொடங்குங்கள்.',
-      welcomeExplore:'உள்ளூர் பொருட்களைப் பாருங்கள்',
-      welcomeSeller:'விற்பனையைத் தொடங்குங்கள்',
+      welcomeExplore:'வாடிக்கையாளர் கணக்கை உருவாக்குங்கள்',
+      welcomeSeller:'விற்பனையாளர் கணக்கை உருவாக்குங்கள்',
       welcomeExistingAccount:'ஏற்கெனவே கணக்கு உள்ளதா?',
       welcomeHowItWorks:'எப்படிச் செயல்படுகிறது',
       welcomeGuideNote:'வாடிக்கையாளர், விற்பனையாளர் வழிகாட்டி',
@@ -1603,6 +1603,7 @@ import QRCode from 'qrcode';
     target.innerHTML=`<div class="dashboard-metrics"><div class="dashboard-metric"><b>${escapeHtml(formatResourceBytes(usage.d1.file_size_bytes))}</b><span>D1 database size</span></div><div class="dashboard-metric"><b>${Number(usage.d1.table_count)}</b><span>D1 tables</span></div><div class="dashboard-metric"><b>${Number(usage.r2.object_count)}</b><span>R2 objects</span></div><div class="dashboard-metric"><b>${escapeHtml(formatResourceBytes(usage.r2.stored_bytes))}</b><span>R2 stored object bytes</span></div></div><p class="faint">${escapeHtml(usage.note)} Measured ${new Date(usage.measured_at).toLocaleString()}.</p>`;
   }
   function showWelcome() {
+    if(state.user){openHowItWorks();return;}
     $('.app-shell').classList.add('hidden');
     $('.mobile-nav').classList.add('hidden');
     $('#welcomeScreen').classList.remove('hidden');
@@ -2076,7 +2077,7 @@ import QRCode from 'qrcode';
     }
     showServiceNotice('Connecting to marketplace services…');
     const session=await apiRequest('/auth/me',{}, {silent:true});
-    if(session?.user){state.user=adaptApiUser(session.user);syncUser();await loadPreferences();}
+    if(session?.user){state.user=adaptApiUser(session.user);syncUser();if(!$('#welcomeScreen').classList.contains('hidden'))dismissWelcome('home');await loadPreferences();}
     if(state.user?.role==='seller'){
       const application=await apiRequest('/seller/application',{}, {silent:true});
       state.sellerApplication=application?.application||null;
@@ -2389,7 +2390,7 @@ import QRCode from 'qrcode';
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='retry-explore-sellers'){scheduleExploreSellers();return;}
     if(action==='welcome-guide'){openHowItWorks();return;}
-    if(action==='welcome-browse'){dismissWelcome('explore');return;}
+    if(action==='welcome-browse'){dismissWelcome(null);authModal('signup','buyer');return;}
     if(action==='welcome-signup'){dismissWelcome(null);authModal('signup',button.dataset.role==='seller'?'seller':'buyer');return;}
     if(action==='welcome-profile'){dismissWelcome('profile');return;}
     if(action==='welcome-signin'){dismissWelcome(null);authModal('login');return;}
