@@ -4,19 +4,19 @@ Internal engineering reference for maintainers. This document records implementa
 
 ## Deployment status
 
-- The live `production` Pages deployment is commit `b68c181` and remains configured for Google sign-in only.
-- The `main` Preview deployment contains the password-auth and chat code. Production does not currently serve those routes.
-- Production D1 migrations `0001` through `0007` were applied on 2026-10-22. This prepared schema only; it did not deploy or enable the feature code.
-- The Pages Production environment currently has no secrets configured. Email/password signup and recovery fail closed until a verified sender, `AUTH_EMAIL_FROM`, and the `RESEND_API_KEY` runtime secret are configured and tested.
+- The 1.0.0 release handover records username/password, email OTP sign-in, email verification, and password recovery as deployed. Google sign-in is disabled in both the UI and API. Confirm the live deployment and environment settings before acting on this snapshot.
+- Production D1 migrations through `0026_account_email_encryption.sql` are recorded as applied.
+- The release handover records `RESEND_API_KEY` as configured by secret name and `AUTH_EMAIL_FROM` as the verified sender. Secret values were not inspected, and real mailbox delivery still requires an operator-controlled end-to-end check.
+- Seller signup creates a pending seller record. The seller must submit the complete application, then an administrator must approve it before product creation or seller product-media uploads are allowed. The Pages API enforces the approval check independently of the UI.
 
 ## Authentication and account security
 
 - Google ID tokens are verified server-side with Google's token information endpoint and checked against the configured client ID. The application does not receive the user's Google password.
-- The preview email/password implementation accepts passwords from 12 to 128 characters. It uses PBKDF2-HMAC-SHA-256 with 600,000 iterations, a random 16-byte salt, and a 256-bit derived hash. The readable password is not written to D1.
+- Email/password signup accepts passwords from 12 to 128 characters. The Pages API uses PBKDF2-HMAC-SHA-256 with 100,000 iterations, a random 16-byte salt, and a 256-bit derived hash because Cloudflare Workers WebCrypto rejects iteration counts above 100,000. Password login accepts usernames only; email is used for verification, recovery, and OTP sign-in. The readable password is not written to D1. If the account platform changes, review the KDF and move to a maintained Argon2id implementation where supported.
 - Email-verification and password-reset links use random 32-byte tokens. Only SHA-256 token hashes are stored. Verification tokens expire after 24 hours; password-reset tokens expire after 30 minutes. Tokens are single-use. Completing a password reset revokes active sessions.
 - Session credentials are opaque random tokens sent in the `mle_session` cookie with `Secure`, `HttpOnly`, `SameSite=Lax`, and `Path=/` attributes. D1 stores a SHA-256 hash of the token, a CSRF value, a 30-day expiry, and revocation state.
 - Mutating routes require same-origin requests and the session CSRF token. Request JSON is limited to 32 KB. Authentication limits are enforced using hashed Cloudflare client-IP buckets in D1.
-- Password hashing performance has not been measured in the deployed Cloudflare runtime. Do not enable email/password authentication in Production until its CPU behavior and complete email lifecycle have been checked in Preview.
+- Treat live password-hash performance and the complete email lifecycle as release checks. The operator handover records HTTP checks but does not claim that real mailbox delivery was tested.
 
 ## Data encryption and access
 

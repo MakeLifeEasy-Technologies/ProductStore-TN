@@ -14,7 +14,11 @@ const PILOT_LIMIT_DEFAULTS = Object.freeze({
   communityMediaPerUser: 5,
 });
 const GOOGLE_CLIENT_ID = '757940642252-9f7vfm8ecv35nf9qp2mpcmeni9u2vflt.apps.googleusercontent.com';
-const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$fKTodsLhG1DFmrTE14CJGK3eYqxM1kecmDevCR8Opn0';
+// Cloudflare Workers rejects WebCrypto PBKDF2 requests above 100,000 rounds.
+// Keep the dummy hash on the same supported cost so unknown usernames return a
+// normal auth response instead of a runtime 500.
+const PASSWORD_HASH_ITERATIONS = 100_000;
+const DUMMY_PASSWORD_HASH = 'pbkdf2-sha256$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 const PHONE_CIPHERTEXT_PREFIX = 'enc:v1:';
 const PERSONAL_DATA_CIPHERTEXT_PREFIX = 'pii:v1:';
 const CATEGORIES = new Map([
@@ -74,14 +78,14 @@ async function readJson(request) {
 async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600_000 }, key, 256);
-  return `pbkdf2-sha256$600000$${encodeBytes(salt)}$${encodeBytes(bits)}`;
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PASSWORD_HASH_ITERATIONS }, key, 256);
+  return `pbkdf2-sha256$${PASSWORD_HASH_ITERATIONS}$${encodeBytes(salt)}$${encodeBytes(bits)}`;
 }
 
 async function verifyPassword(password, stored) {
   const [algorithm, iterationsText, saltText, expectedText] = String(stored || '').split('$');
   const iterations = Number(iterationsText);
-  if (algorithm !== 'pbkdf2-sha256' || iterations < 600_000 || iterations > 2_000_000 || !saltText || !expectedText) return false;
+  if (algorithm !== 'pbkdf2-sha256' || iterations !== PASSWORD_HASH_ITERATIONS || !saltText || !expectedText) return false;
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const actual = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: decodeBase64Url(saltText), iterations }, key, 256));
   const expected = decodeBase64Url(expectedText);
@@ -545,7 +549,7 @@ async function createPasswordAccount(request, env) {
   if (password.length < 12 || password.length > 128) throw new HttpError(422, 'Use a password between 12 and 128 characters.');
   if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) throw new HttpError(503, 'Account email is not configured yet. Please try again later.');
   const existing = await findUserByEmail(env.DB, env, email);
-  if (existing) throw new HttpError(409, 'An account already exists for this email address. Sign in or use account recovery.');
+  if (existing) throw new HttpError(409, 'An account already exists for this email address. Sign in with your username and password, use an email sign-in code, or reset your password.');
   await assertSignupHasCapacity(env.DB, env, accountType);
   const passwordHash = await hashPassword(password);
   const user = { id: uuid(), email, username, display_name: name, account_type: accountType };
@@ -567,16 +571,15 @@ async function loginPassword(request, env) {
   if (!originIsSame(request)) throw new HttpError(403, 'Cross-origin requests are not allowed.');
   await rateLimit(env.DB, request, 'password-login', 10, 60);
   const body = await readJson(request);
-  const identifier = String(body.username || body.identifier || body.email || '').trim().toLowerCase();
+  const username = String(body.username || '').trim().replace(/^@/, '').toLowerCase();
   const password = String(body.password || '');
-  if (!identifier || identifier.length > 254 || !password || password.length > 128) {
+  if (!username || username.length > 30 || !password || password.length > 128) {
     throw new HttpError(401, 'Username or password is incorrect.');
   }
-  const user = identifier.includes('@')
-    ? await findUserByEmail(env.DB, env, identifier, 'id, password_hash, email_verified_at, status')
-    : await env.DB.prepare('SELECT id, password_hash, email_verified_at, status FROM users WHERE username = ? COLLATE NOCASE').bind(identifier.replace(/^@/, '')).first();
+  const user = await env.DB.prepare('SELECT id, password_hash, email_verified_at, status FROM users WHERE username = ? COLLATE NOCASE').bind(username).first();
   const valid = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
-  if (!user || !valid) throw new HttpError(401, 'Username or password is incorrect.');
+  if (!user) throw new HttpError(404, 'No account was found for that username. Check the username or create an account.');
+  if (!valid) throw new HttpError(401, 'That password does not match this username. Try again or reset your password.');
   if (user.status !== 'active') throw new HttpError(403, 'This account is not active.');
   if (!user.email_verified_at) throw new HttpError(403, 'Verify your email address before signing in. Enter the code sent to your email or request another code.');
   return issueSession(env.DB, request, user.id, env);
@@ -997,10 +1000,7 @@ async function completeAccountProfile(request, env, active) {
     .first();
   if (!district) throw new HttpError(422, 'Select a valid Tamil Nadu district.');
 
-  const storeName = String(body.store_name || '').trim();
-  if (active.user.account_type === 'seller' && (storeName.length < 2 || storeName.length > 160)) {
-    throw new HttpError(422, 'Store name must have between 2 and 160 characters.');
-  }
+  const storeName = String(body.store_name || name).trim();
   await updateUserUsername(env.DB, active.user.id, username);
   await env.DB.prepare('UPDATE users SET display_name = ?, bio = ?, shopping_district_id = ? WHERE id = ?')
     .bind(name, bio, district.id, active.user.id)
@@ -1032,7 +1032,7 @@ async function upgradeShopperToSeller(request, env, active) {
     throw new HttpError(409, 'This account already has a seller profile.');
   }
   const body = await readJson(request);
-  const storeName = String(body.store_name || '').trim();
+  const storeName = String(body.store_name || active.user.display_name || '').trim();
   if (storeName.length < 2 || storeName.length > 160) {
     throw new HttpError(422, 'Store name must have between 2 and 160 characters.');
   }
@@ -1250,8 +1250,11 @@ async function migratePersonalData(env) {
 async function submitSellerApplication(request, env, auth) {
   const db = env.DB;
   const seller = await sellerForUser(db, auth.user.id);
-  if (!seller || seller.status !== 'pending') {
-    throw new HttpError(403, 'Only a pending seller can submit an application.');
+  if (!seller) throw new HttpError(403, 'Seller profile access is required.');
+  const previousApplication = await db.prepare('SELECT status FROM seller_applications WHERE seller_id = ?').bind(seller.id).first();
+  const resubmittingRejected = seller.status === 'suspended' && previousApplication?.status === 'rejected';
+  if (seller.status !== 'pending' && !resubmittingRejected) {
+    throw new HttpError(403, 'Only a pending seller or a seller with a rejected application can submit details.');
   }
   const body = await readJson(request);
   const businessName = String(body.business_name || '').trim();
@@ -1284,8 +1287,8 @@ async function submitSellerApplication(request, env, auth) {
   const encryptedAddress = await encryptPersonalData(env, address, 'seller-business-address');
   await db.batch([
     db.prepare(`UPDATE sellers SET display_name = ?, home_district_id = ?, delivery_radius_km = ?,
-      delivery_over_30 = ? WHERE id = ? AND status = ?`)
-      .bind(businessName, district.id, deliveryRadius, deliveryOver30 ? 1 : 0, seller.id, 'pending'),
+      delivery_over_30 = ?, status = 'pending' WHERE id = ? AND status IN ('pending', 'suspended')`)
+      .bind(businessName, district.id, deliveryRadius, deliveryOver30 ? 1 : 0, seller.id),
     db.prepare(
       `INSERT INTO seller_applications
        (id, seller_id, seller_type, contact_phone, business_address, business_address_encrypted, district_id, product_categories, business_description, policy_accepted_at, status)

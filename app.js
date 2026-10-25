@@ -108,6 +108,19 @@ import QRCode from 'qrcode';
       authCreateTitle:'Create your account',
       authLoginButton:'Sign in',
       authCreateButton:'Create account',
+      authCreating:'Creating account…',
+      authSigningIn:'Signing in…',
+      authTooShort:'Use a password with at least 12 characters.',
+      authServiceUnavailable:'The account service is not connected. Please try again later.',
+      authNetworkError:'Could not reach the account service. Check your connection and try again.',
+      authEmailExists:'An account already exists for this email. Sign in, use an email code, or reset your password.',
+      authUsernameTaken:'That username is already taken. Choose another.',
+      authAccountMissing:'No account was found for that username. Check it or create an account.',
+      authPasswordMismatch:'That password does not match this username. Try again or reset your password.',
+      authExistingSignIn:'Go to sign in',
+      authUseEmailCode:'Use an email sign-in code',
+      authCreateAccountLink:'Create an account',
+      authResetPassword:'Reset password',
       googleContinueHint:'Existing accounts sign in; new accounts complete a short setup.',
       authGoogleDivider:'Or continue with Google',
       authMessageSellerTitle:'Sign in to message this seller.',
@@ -233,7 +246,6 @@ import QRCode from 'qrcode';
       accountSetupDistrict:'Your district',
       accountSetupBio:'A little about you (optional)',
       accountSetupPhoto:'Profile photo (optional)',
-      accountSetupStoreName:'Shop name',
       accountSetupNext:'Continue',
       accountSetupBack:'Back',
       accountSetupFinish:'Finish setup',
@@ -364,6 +376,19 @@ import QRCode from 'qrcode';
       authCreateTitle:'உங்கள் கணக்கை உருவாக்குங்கள்',
       authLoginButton:'உள்நுழை',
       authCreateButton:'கணக்கை உருவாக்கு',
+      authCreating:'கணக்கு உருவாக்கப்படுகிறது…',
+      authSigningIn:'உள்நுழைகிறது…',
+      authTooShort:'குறைந்தது 12 எழுத்துகள் கொண்ட கடவுச்சொல்லைப் பயன்படுத்துங்கள்.',
+      authServiceUnavailable:'கணக்கு சேவையை அணுக முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
+      authNetworkError:'கணக்கு சேவையுடன் இணைக்க முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
+      authEmailExists:'இந்த மின்னஞ்சலுக்கு ஏற்கெனவே கணக்கு உள்ளது. உள்நுழையுங்கள், மின்னஞ்சல் குறியீட்டைப் பயன்படுத்துங்கள் அல்லது கடவுச்சொல்லை மீட்டமைக்கவும்.',
+      authUsernameTaken:'இந்தப் பயனர் பெயர் ஏற்கெனவே பயன்பாட்டில் உள்ளது. வேறு பெயரைத் தேர்ந்தெடுக்கவும்.',
+      authAccountMissing:'இந்தப் பயனர் பெயருக்கு கணக்கு இல்லை. சரிபார்க்கவும் அல்லது புதிய கணக்கை உருவாக்கவும்.',
+      authPasswordMismatch:'இந்தப் பயனர் பெயருடன் இந்தக் கடவுச்சொல் பொருந்தவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது கடவுச்சொல்லை மீட்டமைக்கவும்.',
+      authExistingSignIn:'உள்நுழைவு பக்கத்திற்குச் செல்லுங்கள்',
+      authUseEmailCode:'மின்னஞ்சல் குறியீட்டைப் பயன்படுத்துங்கள்',
+      authCreateAccountLink:'கணக்கை உருவாக்குங்கள்',
+      authResetPassword:'கடவுச்சொல்லை மீட்டமைக்கவும்',
       googleContinueHint:'ஏற்கெனவே உள்ள கணக்கில் உள்நுழையலாம்; புதிய கணக்கிற்கு சிறிய அமைப்பு படிகள் உள்ளன.',
       authGoogleDivider:'அல்லது Google மூலம் தொடரவும்',
       authMessageSellerTitle:'இந்த விற்பனையாளருக்கு செய்தி அனுப்ப உள்நுழையுங்கள்.',
@@ -489,7 +514,6 @@ import QRCode from 'qrcode';
       accountSetupDistrict:'உங்கள் மாவட்டம்',
       accountSetupBio:'உங்களைப் பற்றி (விருப்பம்)',
       accountSetupPhoto:'சுயவிவரப் படம் (விருப்பம்)',
-      accountSetupStoreName:'கடைப் பெயர்',
       accountSetupNext:'தொடரவும்',
       accountSetupBack:'பின் செல்லவும்',
       accountSetupFinish:'அமைப்பை முடிக்கவும்',
@@ -552,7 +576,6 @@ import QRCode from 'qrcode';
     'Send report ↗':'புகாரை அனுப்புங்கள் ↗','Seller account':'விற்பனையாளர் கணக்கு',
     'Your seller account':'உங்கள் விற்பனையாளர் கணக்கு','Seller packages':'விற்பனையாளர் தொகுப்புகள்',
     'View packages ↗':'தொகுப்புகளைப் பாருங்கள் ↗','No published products yet.':'இதுவரை பொருட்கள் வெளியிடப்படவில்லை.',
-    'Saved products and following makers are not available yet.':'சேமித்த பொருட்கள் மற்றும் பின்தொடரும் தயாரிப்பாளர்கள் இன்னும் கிடைக்கவில்லை.',
     'Search':'தேடுங்கள்','Close':'மூடுங்கள்','Try again':'மீண்டும் முயற்சிக்கவும்','Loading…':'ஏற்றப்படுகிறது…',
     'Cash on delivery is the only payment method available for Product Store TN 1.0.0.':'ProductStore TN 1.0.0-இல் பொருள் கிடைக்கும்போது பணம் செலுத்துவது மட்டுமே உள்ளது.',
     'Innovate':'புதுமை','Innovate in motion.':'புதுமைகள் முன்னேறட்டும்.',
@@ -1276,8 +1299,13 @@ import QRCode from 'qrcode';
     const selectedCategories=new Set(application.product_categories||[]);
     const categoryOptions=categories.map((category)=>`<label class="seller-category-option"><input type="checkbox" name="product_categories" value="${escapeHtml(category.code)}" ${selectedCategories.has(category.code)?'checked':''}> ${escapeHtml(category.name)}</label>`).join('');
     const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${application.district===district||(!application.district&&user.location===district)?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
-    const radius=Number(application.delivery_radius_km||0);
-    return `<section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller application</h3><span>${application.status==='submitted'?'Submitted · awaiting review':'Complete to request review'}</span></div><p class="faint">Tell us about your shop and what you make. We do not collect PAN, GSTIN, bank details, or identity documents in this application.</p><form class="modal-form" id="sellerApplicationForm"><div class="field"><label>Business / shop name</label><input name="business_name" value="${escapeHtml(user.storeName||'')}" required minlength="2" maxlength="160"></div><div class="field"><label>Business type</label><select name="seller_type" required><option value="">Choose one</option><option value="individual" ${application.seller_type==='individual'?'selected':''}>Individual</option><option value="proprietorship" ${application.seller_type==='proprietorship'?'selected':''}>Sole proprietorship</option><option value="partnership" ${application.seller_type==='partnership'?'selected':''}>Partnership</option><option value="company" ${application.seller_type==='company'?'selected':''}>Company</option></select></div><div class="field"><label>Contact phone</label><input name="contact_phone" type="tel" autocomplete="tel" pattern="(\\+?91)?[6-9][0-9]{9}" placeholder="9876543210" value="${escapeHtml(application.contact_phone||user.phone||'')}" required></div><div class="field"><label>Business address</label><textarea name="business_address" minlength="8" maxlength="500" required>${escapeHtml(application.business_address||'')}</textarea></div><div class="field"><label>District</label><select name="district" required><option value="">Choose district</option>${districtOptions}</select></div>${deliverySettingsMarkup(application)}<fieldset class="field"><legend>What do you sell? Select all that apply.</legend><div class="seller-category-list">${categoryOptions}</div></fieldset><div class="field"><label>About your business and products</label><textarea name="business_description" maxlength="2000" required>${escapeHtml(application.business_description||'')}</textarea></div><label class="seller-policy-check"><input type="checkbox" name="policy_accepted" required><span>I confirm these details are accurate and agree that MakeLifeEasy may review this seller application and listing information.</span></label><button class="button-dark form-button" type="submit">${application.status==='submitted'?'Update application':'Submit for admin review'} <span>↗</span></button></form></section>`;
+    if(application.status==='submitted'){
+      const categoryNames=(application.product_categories||[]).map((code)=>categories.find((category)=>category.code===code)?.name||code).join(', ');
+      const delivery=application.delivery_over_30?'30+ km':`${Number(application.delivery_radius_km||0)} km`;
+      return `<section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller application</h3><span>Submitted · awaiting admin review</span></div><p>Your application is complete. Product listings and shop photo/video uploads unlock after approval.</p><div class="seller-application-summary"><p><b>Shop:</b> ${escapeHtml(user.storeName||'')}</p><p><b>Business type:</b> ${escapeHtml(application.seller_type||'')}</p><p><b>Contact:</b> ${escapeHtml(application.contact_phone||'')}</p><p><b>Address:</b> ${escapeHtml(application.business_address||'')} · ${escapeHtml(districtLabel(application.district||''))}</p><p><b>Categories:</b> ${escapeHtml(categoryNames)}</p><p><b>Delivery area:</b> ${escapeHtml(delivery)}</p><p><b>About:</b> ${escapeHtml(application.business_description||'')}</p></div></section>`;
+    }
+    const rejected=application.status==='rejected';
+    return `<section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller application</h3><span>${rejected?'Needs changes':'Complete to request review'}</span></div><p>${rejected?'Your application was not approved. Update the details below and resubmit for review.':'Complete your shop details to request admin approval. You can publish products and shop photos or videos after approval.'} We do not collect PAN, GSTIN, bank details, or identity documents in this application.</p><form class="modal-form" id="sellerApplicationForm"><div class="field"><label>Business / shop name</label><input name="business_name" value="${escapeHtml(user.storeName||'')}" required minlength="2" maxlength="160"></div><div class="field"><label>Business type</label><select name="seller_type" required><option value="">Choose one</option><option value="individual" ${application.seller_type==='individual'?'selected':''}>Individual</option><option value="proprietorship" ${application.seller_type==='proprietorship'?'selected':''}>Sole proprietorship</option><option value="partnership" ${application.seller_type==='partnership'?'selected':''}>Partnership</option><option value="company" ${application.seller_type==='company'?'selected':''}>Company</option></select></div><div class="field"><label>Contact phone</label><input name="contact_phone" type="tel" autocomplete="tel" pattern="(\\+?91)?[6-9][0-9]{9}" placeholder="9876543210" value="${escapeHtml(application.contact_phone||user.phone||'')}" required></div><div class="field"><label>Business address</label><textarea name="business_address" minlength="8" maxlength="500" required>${escapeHtml(application.business_address||'')}</textarea></div><div class="field"><label>District</label><select name="district" required><option value="">Choose district</option>${districtOptions}</select></div>${deliverySettingsMarkup(application)}<fieldset class="field"><legend>What do you sell? Select all that apply.</legend><div class="seller-category-list">${categoryOptions}</div></fieldset><div class="field"><label>About your business and products</label><textarea name="business_description" maxlength="2000" required>${escapeHtml(application.business_description||'')}</textarea></div><label class="seller-policy-check"><input type="checkbox" name="policy_accepted" required><span>I confirm these details are accurate and agree that MakeLifeEasy may review this seller application and listing information.</span></label><button class="button-dark form-button" type="submit">${rejected?'Resubmit for admin review':'Submit for admin review'} <span>↗</span></button></form></section>`;
   }
   function deliverySettingsMarkup(application={}) {
     const radius=Math.max(0,Math.min(30,Number(application.delivery_radius_km||0)));
@@ -1301,7 +1329,7 @@ import QRCode from 'qrcode';
     const user=state.user; const isSeller=user.role==='seller'; const myProducts=state.products.filter((product)=>product.sellerId===(user.sellerId||user.id));
     if(!PREVIEW_MODE&&user.role==='rider')return `<div class="profile-header">${profileAvatar(user,'R')}<div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="empty-state"><span>↗</span><h2>Delivery partner tools are not available yet.</h2><p>Routes, applications, and delivery tracking are not connected to this site.</p></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1><p>${user.role==='superadmin'?'Superadmin · Platform owner':'Administrator'} · Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review completed seller applications before their products go live.'}</p></div>${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section>${COMMUNITY_FEATURES_ENABLED?'<section class="dashboard-section" id="adminCommunityReports"><p class="faint">Loading community reports…</p></section>':''}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
-    if(!PREVIEW_MODE)return `<div class="profile-header">${profileAvatar(user,'Y',isSeller?(user.storeAvatarUrl||user.avatarUrl):user.avatarUrl)}<div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1>${isSeller?'':`<span class="member-role-tag shopper-member-tag">${text('shopperMemberBadge')}</span>`}<p>${escapeHtml(isSeller?text('profileRoleSeller'):text('profileRoleShopper'))} · ${escapeHtml(user.location||'Tamil Nadu')} · ${Number(user.followerCount||0)} ${text(Number(user.followerCount||0)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(user.innovateScore||0)} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(user.sellerStatus||'Status unavailable')}</span></div><p class="faint">${user.sellerStatus==='active'?'Your free seller package is active. Product publishing and media uploads are available.':'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.'}</p>${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section>${user.sellerStatus==='pending'?sellerApplicationMarkup(user):''}${user.sellerStatus==='active'?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>${text('deliveryLimit')}</h3><span>${user.followerCount||0} ${text((user.followerCount||0)===1?'follower':'followers')}</span></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup(state.sellerApplication||{delivery_radius_km:user.deliveryRadiusKm,delivery_over_30:user.deliveryOver30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><button type="button" class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.sellerSlug||'')}">${text('shopProfile')} ↗</button></section>`:''}${user.sellerStatus==='active'?sellerContactSettingsMarkup(user):''}<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product">${product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" muted playsinline controls preload="metadata" style="width:54px;height:54px;object-fit:cover"></video>`:`<img src="${escapeHtml(product.image)}" alt="">`}<div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller packages</h3><button class="text-link" data-page="plans">View packages ↗</button></div><p class="faint">Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.</p></section>`:`<section class="dashboard-section"><h3>Account</h3><p class="faint">${text('shopperAccountIntro')}</p><button class="button-dark" data-action="upgrade-seller">${text('becomeSeller')} <span>↗</span></button></section>`}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
+    if(!PREVIEW_MODE)return `<div class="profile-header">${profileAvatar(user,'Y',isSeller?(user.storeAvatarUrl||user.avatarUrl):user.avatarUrl)}<div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1>${isSeller?'':`<span class="member-role-tag shopper-member-tag">${text('shopperMemberBadge')}</span>`}<p>${escapeHtml(isSeller?text('profileRoleSeller'):text('profileRoleShopper'))} · ${escapeHtml(user.location||'Tamil Nadu')} · ${Number(user.followerCount||0)} ${text(Number(user.followerCount||0)===1?'follower':'followers')} · ${text('innovatorScore')} ${Number(user.innovateScore||0)} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(state.sellerApplication?.status==='rejected'?'Application needs changes':user.sellerStatus||'Status unavailable')}</span></div><p class="faint">${user.sellerStatus==='active'?'Your free seller package is active. Product publishing and media uploads are available.':state.sellerApplication?.status==='rejected'?'Your application needs changes before approval. Update and resubmit it for review.':'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.'}</p>${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section>${user.sellerStatus==='pending'||(user.sellerStatus==='suspended'&&state.sellerApplication?.status==='rejected')?sellerApplicationMarkup(user):''}${user.sellerStatus==='active'?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>${text('deliveryLimit')}</h3><span>${user.followerCount||0} ${text((user.followerCount||0)===1?'follower':'followers')}</span></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup(state.sellerApplication||{delivery_radius_km:user.deliveryRadiusKm,delivery_over_30:user.deliveryOver30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><button type="button" class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.sellerSlug||'')}">${text('shopProfile')} ↗</button></section>`:''}${user.sellerStatus==='active'?sellerContactSettingsMarkup(user):''}<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product">${product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" muted playsinline controls preload="metadata" style="width:54px;height:54px;object-fit:cover"></video>`:`<img src="${escapeHtml(product.image)}" alt="">`}<div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller packages</h3><button class="text-link" data-page="plans">View packages ↗</button></div><p class="faint">Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.</p></section>`:`<section class="dashboard-section"><h3>Account</h3><p class="faint">${text('shopperAccountIntro')}</p><button class="button-dark" data-action="upgrade-seller">${text('becomeSeller')} <span>↗</span></button></section>`}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='rider')return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'R').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">DELIVERY PARTNER</div><h1>Your routes are just<br>around the corner.</h1><p>Your delivery area and completed routes at a glance.</p></div><div class="dash-stats"><div class="stat-card"><small>APPLICATION</small><b style="font-size:17px">In progress</b></div><div class="stat-card"><small>AREA</small><b style="font-size:17px">${escapeHtml(user.location||'Tamil Nadu')}</b></div><div class="stat-card"><small>DELIVERIES</small><b>—</b></div></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='admin'||user.role==='superadmin')return PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">PRODUCT STORE · OPERATIONS</div><h1>Good morning, ${escapeHtml(user.name)}.</h1><p>Manage seller applications. Admin roles are granted by a trusted operator, not selected at signup.</p></div><section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`:'';
     return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'Y').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1>${isSeller?'':`<span class="member-role-tag shopper-member-tag">${text('shopperMemberBadge')}</span>`}<p>${escapeHtml(user.role)} · ${escapeHtml(user.location||'Tamil Nadu')} ${user.email?`· ${escapeHtml(user.email)}`:''}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div>${isSeller?`<div class="dash-stats"><div class="stat-card"><small>PRODUCTS</small><b>${myProducts.length}</b></div><div class="stat-card"><small>FOLLOWERS</small><b>${state.following.filter((id)=>id===user.id).length+24}</b></div><div class="stat-card"><small>SELLER PLAN</small><b style="font-size:16px">${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.name||'Local')}</b></div></div><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your products</h3><button class="text-link" data-action="add-product">+ Add a product</button></div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product"><img src="${escapeHtml(product.image)}" alt=""><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.active===false?'Draft':'Live'}</small></div><strong>${money(product.price)}</strong></div>`).join(''):`<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>Your first product belongs here.</h2><p>Add a photo, share a little story, and set your price.</p><button class="button-dark" data-action="add-product">Add your first product <span>↗</span></button></div>`}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller plan</h3><button class="text-link" data-page="plans">Explore plans ↗</button></div><p class="faint" style="font-size:10px">${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.range||'Up to 5 km')} · ${escapeHtml(plans.find((plan)=>plan.id===user.planId)?.detail||'Self delivery within your neighborhood')}</p></section>`:`<div class="dashboard-section"><div class="dashboard-section-head"><h3>Your saved picks</h3><button class="text-link" data-page="saved">See all ↗</button></div><p class="faint" style="font-size:10px">${state.saved.length} things you’d like to come back to.</p></div><div class="dashboard-section"><div class="dashboard-section-head"><h3>Want to sell with us?</h3><button class="text-link" data-action="upgrade-seller">${text('becomeSeller')} ↗</button></div><p class="faint" style="font-size:10px">Your local shop can meet a whole new neighbourhood.</p></div>`}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
@@ -1654,7 +1682,6 @@ import QRCode from 'qrcode';
         username:values.username,
         location:values.location,
         bio:values.bio,
-        store_name:values.store_name,
       }};
       showOnboardingReminder();
     }else if(state.user?.profileSetupComplete)accountSetupDraft=null;
@@ -1728,7 +1755,7 @@ import QRCode from 'qrcode';
     }
     const formTitle=text(introKey);
     const googleOption=API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><p class="auth-divider" data-i18n="authGoogleDivider">${text('authGoogleDivider')}</p><div id="googleSignInButton"></div></div>`:'';
-    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${introKey}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>${presetRole==='seller'?`<div class="field"><label for="storeName" data-i18n="shopName">${text('shopName')}</label><input id="storeName" name="storeName" placeholder="${text('shopName')}" data-i18n-placeholder="shopName" required></div>`:''}`:''}${signup?`<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field"><label for="authUsername" data-i18n="loginUsername">${text('loginUsername')}</label><input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'authCreateButton':'authLoginButton'}">${text(signup?'authCreateButton':'authLoginButton')} <span>↗</span></button>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>${googleOption}`);
+    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${introKey}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>`:''}${signup?`<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field"><label for="authUsername" data-i18n="loginUsername">${text('loginUsername')}</label><input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'authCreateButton':'authLoginButton'}">${text(signup?'authCreateButton':'authLoginButton')} <span>↗</span></button><p class="form-feedback hidden" id="authFeedback" role="alert" aria-live="assertive"></p><div class="form-feedback-actions hidden" id="authFeedbackActions"></div>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>${googleOption}`);
     if(signup)attachUsernameField($('#authForm'));
     refreshPhoneAuthOption();
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();
@@ -1820,17 +1847,15 @@ import QRCode from 'qrcode';
     if(!user)return;
     const draft=accountSetupDraft?.userId===user.id?accountSetupDraft:null;
     const draftValues=draft?.values||{};
-    const seller=user.role==='seller';
     const name=draftValues.display_name??user.name??user.display_name??'';
     const username=draftValues.username??user.username??'';
     const location=draftValues.location??user.profileDistrict??user.shopping_district_name??'';
-    const storeName=draftValues.store_name??user.storeName??user.seller_memberships?.[0]?.seller_name??'';
     const bio=draftValues.bio??user.bio??'';
     const options=districts.map((district)=>`<option value="${escapeHtml(district)}" ${location===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
     $('#onboardingReminder')?.classList.add('hidden');
     showModal(`<div class="modal-kicker">${text('accountSetupStepOne')}</div><h2 id="modalTitle">${text('accountSetupTitle')}</h2><p>${text('accountSetupIntro')}</p><div class="onboarding-progress" id="accountSetupProgress" role="progressbar" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1" aria-label="${text('accountSetupStepOne')}"><span class="active"></span><span></span></div><form class="modal-form" id="accountSetupForm" data-step="1">
       <section class="onboarding-step" data-step-content="1"><div class="field"><label for="onboardingName">${text('accountSetupName')}</label><input id="onboardingName" name="display_name" autocomplete="name" value="${escapeHtml(name)}" minlength="2" maxlength="120" required></div></section>
-      <section class="onboarding-step hidden" data-step-content="2"><p class="onboarding-privacy-note">${text('accountSetupPrivacyNotice')}</p><div class="field"><label for="onboardingDistrict">${text('accountSetupDistrict')}</label><select id="onboardingDistrict" name="location" required><option value="">${text('accountSetupDistrict')}</option>${options}</select></div><div class="field"><label for="onboardingBio">${text('accountSetupBio')}</label><textarea id="onboardingBio" name="bio" maxlength="500">${escapeHtml(bio)}</textarea></div>${seller?`<div class="field"><label for="onboardingStoreName">${text('accountSetupStoreName')}</label><input id="onboardingStoreName" name="store_name" value="${escapeHtml(storeName)}" minlength="2" maxlength="160" required></div>`:''}<div class="field"><label for="onboardingPhoto">${text('accountSetupPhoto')}</label><input id="onboardingPhoto" name="file" type="file" accept="image/jpeg,image/png,image/webp"></div><p class="field-hint">JPEG, PNG, or WebP · up to 5 MB. This photo is private to your account.</p></section>
+      <section class="onboarding-step hidden" data-step-content="2"><p class="onboarding-privacy-note">${text('accountSetupPrivacyNotice')}</p><div class="field"><label for="onboardingDistrict">${text('accountSetupDistrict')}</label><select id="onboardingDistrict" name="location" required><option value="">${text('accountSetupDistrict')}</option>${options}</select></div><div class="field"><label for="onboardingBio">${text('accountSetupBio')}</label><textarea id="onboardingBio" name="bio" maxlength="500">${escapeHtml(bio)}</textarea></div><div class="field"><label for="onboardingPhoto">${text('accountSetupPhoto')}</label><input id="onboardingPhoto" name="file" type="file" accept="image/jpeg,image/png,image/webp"></div><p class="field-hint">JPEG, PNG, or WebP · up to 5 MB. This photo is private to your account.</p></section>
       <div class="onboarding-actions"><button type="button" class="text-button hidden" data-action="account-setup-back">${text('accountSetupBack')}</button><button type="button" class="button-dark" data-action="account-setup-next">${text('accountSetupNext')} <span>↗</span></button><button type="submit" class="button-dark hidden" id="accountSetupFinish">${text('accountSetupFinish')} <span>↗</span></button></div><button type="button" class="text-button onboarding-signout" data-action="close-modal">${text('accountSetupCancel')}</button></form>`);
     attachUsernameField($('#accountSetupForm'),username);
     $('#onboardingName').closest('.field').after($('#accountUsername').closest('.username-field'));
@@ -1849,8 +1874,10 @@ import QRCode from 'qrcode';
     $('#accountSetupFinish').classList.toggle('hidden',step===1);
   }
   function sellerUpgradeModal() {
-    const options=districts.map((district)=>`<option value="${escapeHtml(district)}" ${state.user?.profileDistrict===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
-    showModal(`<div class="modal-kicker">SELLER ONBOARDING</div><h2 id="modalTitle">${text('upgradeSellerTitle')}</h2><p>${text('upgradeSellerIntro')}</p><form class="modal-form" id="sellerUpgradeForm"><div class="field"><label for="upgradeStoreName">${text('accountSetupStoreName')}</label><input id="upgradeStoreName" name="store_name" value="${escapeHtml(state.user?.name||'')}" minlength="2" maxlength="160" required></div><div class="field"><label for="upgradeDistrict">${text('accountSetupDistrict')}</label><select id="upgradeDistrict" name="location" required><option value="">${text('accountSetupDistrict')}</option>${options}</select></div><button class="button-dark form-button">${text('saveAndContinueSeller')} <span>↗</span></button></form>`);
+    const location=state.user?.profileDistrict||state.user?.location||'';
+    const options=districts.map((district)=>`<option value="${escapeHtml(district)}" ${location===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
+    const districtField=districts.includes(location)?`<input type="hidden" name="location" value="${escapeHtml(location)}">`:`<div class="field"><label for="upgradeDistrict">${text('accountSetupDistrict')}</label><select id="upgradeDistrict" name="location" required><option value="">${text('accountSetupDistrict')}</option>${options}</select></div>`;
+    showModal(`<div class="modal-kicker">SELLER ONBOARDING</div><h2 id="modalTitle">${text('upgradeSellerTitle')}</h2><p>${text('upgradeSellerIntro')} You’ll add your shop and business details in the seller application next.</p><form class="modal-form" id="sellerUpgradeForm"><input type="hidden" name="store_name" value="${escapeHtml(state.user?.name||'')}" />${districtField}<button class="button-dark form-button">Continue to seller application <span>↗</span></button></form>`);
   }
   function forgotPasswordModal() {
     showModal(`<div class="modal-kicker">ACCOUNT RECOVERY</div><h2 id="modalTitle">Reset your password.</h2><p>We’ll send instructions if an account matches that email.</p><form class="modal-form" id="passwordResetRequestForm"><div class="field"><label for="resetEmail">Email address</label><input id="resetEmail" name="email" type="email" autocomplete="email" required></div><button class="button-dark form-button" type="submit">Send instructions <span>↗</span></button></form>`);
@@ -1877,8 +1904,7 @@ import QRCode from 'qrcode';
       if(updatedStoreField){updatedStoreField.classList.toggle('hidden',role!=='seller');$('#storeName').disabled=role!=='seller';$('#storeName').required=role==='seller';}
       return;
     }
-    if(role==='seller'&&!storeField){const name=$('#authName')?.closest('.field');name.insertAdjacentHTML('afterend','<div class="field"><label for="storeName">Store name</label><input id="storeName" name="storeName" placeholder="Your lovely little shop" required></div>');}
-    if(role!=='seller'&&storeField)storeField.remove();
+    if(storeField)storeField.remove();
   }
   function supportInfoModal() {
     showModal('<div class="modal-kicker">HELP & SUPPORT</div><h2 id="modalTitle">We’re here to help.</h2><p>For Product Store questions, email our support team. For general information, visit MakeLifeEasy.</p><a class="button-dark support-site-link" href="mailto:info@makelifeeasy.co.in">info@makelifeeasy.co.in <span>↗</span></a><a class="text-link support-site-link" href="https://www.makelifeeasy.co.in" target="_blank" rel="noreferrer">www.makelifeeasy.co.in ↗</a>');
@@ -1900,7 +1926,7 @@ import QRCode from 'qrcode';
       const response=await fetch(`${API_BASE_URL.replace(/\/$/,'')}${path}`,{...options,method,credentials:'include',headers});
       const data=await response.json().catch(()=>({}));
       if(data.csrf_token)csrfToken=data.csrf_token;
-      if(!response.ok)throw new Error(data.error?.message||data.message||'The API could not complete that request.');
+      if(!response.ok){const error=new Error(data.error?.message||data.message||'The API could not complete that request.');error.status=response.status;throw error;}
       return data;
     } catch(error){const handled=onError?.(error)===true;if(!handled&&!silent)toast(error.message||'Please try again in a moment.');return null;}
   }
@@ -2076,12 +2102,63 @@ import QRCode from 'qrcode';
   async function submitAuth(form) {
     if(GOOGLE_ONLY_AUTH){toast('Use Google sign-in to access your account.');return;}
     const values=Object.fromEntries(new FormData(form)); const signup=form.dataset.mode==='signup';
-    if(signup&&values.password.length<12){toast('Use a password with at least 12 characters.');return;}
-    if(!API_BASE_URL){toast('Connect the backend API to enable sign in and account creation.');return;}
-    const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)},{onError:(error)=>{if(!signup&&/verify your email address before signing in/i.test(error.message)){verificationPendingModal(values.username);return true;}return false;}});
-    if(!apiUser)return;
-    if(signup){verificationPendingModal(values.email,true);return;}
-    await continueAfterAuthentication(apiUser,signup?'Account created. Check your email to verify it.':'Signed in successfully.');
+    if(signup&&values.password.length<12){setFormFeedback(form,text('authTooShort'));return;}
+    if(!API_BASE_URL){setFormFeedback(form,text('authServiceUnavailable'));return;}
+    if(form.dataset.submitting==='true')return;
+    const button=form.querySelector('button[type="submit"]');
+    const idleContent=button?.innerHTML;
+    form.dataset.submitting='true';
+    form.setAttribute('aria-busy','true');
+    if(button){button.disabled=true;button.innerHTML=`<span class="button-spinner" aria-hidden="true"></span>${text(signup?'authCreating':'authSigningIn')}`;}
+    setFormFeedback(form,'');
+    try{
+      const apiUser=await apiRequest(signup?'/auth/signup':'/auth/login',{method:'POST',body:JSON.stringify(values)},{onError:(error)=>{
+        if(!signup&&/verify your email address before signing in/i.test(error.message)){verificationPendingModal(values.username);return true;}
+        if(signup&&error.status===409&&/account already exists/i.test(error.message)){
+          setFormFeedback(form,text('authEmailExists'),'existing-email');
+          return true;
+        }
+        if(signup&&error.status===409&&/username is already taken/i.test(error.message)){
+          setFormFeedback(form,text('authUsernameTaken'));
+          $('#accountUsername')?.focus();
+          return true;
+        }
+        if(!signup&&error.status===404){setFormFeedback(form,text('authAccountMissing'),'missing-account');return true;}
+        if(!signup&&error.status===401){setFormFeedback(form,text('authPasswordMismatch'),'wrong-password');return true;}
+        const message=error instanceof TypeError?text('authNetworkError'):error.message||'Account request failed. Please try again.';
+        setFormFeedback(form,message);
+        return true;
+      }});
+      if(!apiUser)return;
+      if(signup){verificationPendingModal(values.email,true);return;}
+      await continueAfterAuthentication(apiUser,'Signed in successfully.');
+    }catch(error){
+      setFormFeedback(form,error instanceof TypeError?text('authNetworkError'):error.message||'Account request failed. Please try again.');
+    }finally{
+      form.dataset.submitting='false';
+      form.removeAttribute('aria-busy');
+      if(button){button.disabled=false;button.innerHTML=idleContent;}
+    }
+  }
+  function setFormFeedback(form,message,actionType=''){
+    const feedback=form?.querySelector('#authFeedback');
+    if(!feedback)return;
+    const actions=form.querySelector('#authFeedbackActions');
+    feedback.textContent=message;
+    feedback.classList.toggle('hidden',!message);
+    feedback.classList.toggle('form-feedback-error',Boolean(message));
+    if(actions){
+      const actionMarkup=actionType==='existing-email'
+        ?`<button type="button" class="text-button" data-action="auth-mode" data-mode="login">${text('authExistingSignIn')}</button><button type="button" class="text-button" data-action="email-otp-signin">${text('authUseEmailCode')}</button>`
+        :actionType==='missing-account'
+          ?`<button type="button" class="text-button" data-action="auth-mode" data-mode="signup">${text('authCreateAccountLink')}</button>`
+          :actionType==='wrong-password'
+            ?`<button type="button" class="text-button" data-action="forgot-password">${text('authResetPassword')}</button>`
+            :'';
+      actions.innerHTML=actionMarkup;
+      actions.classList.toggle('hidden',!actionMarkup);
+    }
+    if(message)feedback.scrollIntoView({block:'nearest'});
   }
   function randomId() { return Math.random().toString(36).slice(2,10); }
   function closeAccountMenu() {
@@ -2269,6 +2346,7 @@ import QRCode from 'qrcode';
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='retry-explore-sellers'){scheduleExploreSellers();return;}
     if(action==='welcome-guide'){$('#welcomePaths').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});return;}
+    if(action==='welcome-browse'){dismissWelcome('explore');return;}
     if(action==='welcome-signup'){dismissWelcome(null);authModal('signup',button.dataset.role==='seller'?'seller':'buyer');return;}
     if(action==='welcome-signin'){dismissWelcome(null);authModal('login');return;}
     if(action==='welcome-open'){showWelcome();return;}
@@ -2432,9 +2510,12 @@ import QRCode from 'qrcode';
       })});
       if(result){
         state.user.storeName=values.business_name;
+        state.user.sellerStatus='pending';
+        const session=await apiRequest('/auth/me',{}, {silent:true});
+        if(session?.user)state.user=adaptApiUser(session.user);
         await loadSellerApplication();
         renderPage('profile');
-        toast('Seller application submitted for admin review.');
+        toast(state.sellerApplication?.status==='submitted'?'Seller application submitted. Publishing opens after admin approval.':'Seller application saved.');
       }
     }
     else if(form.id==='sellerDeliveryForm'){
@@ -2542,7 +2623,6 @@ import QRCode from 'qrcode';
         username:values.username,
         bio:values.bio,
         location:values.location,
-        store_name:values.store_name,
       })});
       if(!result)return;
       state.user=adaptApiUser(result.user);

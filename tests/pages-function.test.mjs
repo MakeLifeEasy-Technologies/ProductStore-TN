@@ -47,6 +47,7 @@ function mockEnv({
   userInserts = [],
   usernamesInUse = [],
   accountByEmail = null,
+  passwordLoginUser = null,
   adminSellerRows = [],
   publicSellerRow = null,
   publicSellerProducts = [productRow],
@@ -67,6 +68,9 @@ function mockEnv({
           if ((sql.includes('FROM users') && sql.includes('email_hash = ?')) ||
               sql.includes('FROM users WHERE email = ? COLLATE NOCASE')) {
             return accountByEmail;
+          }
+          if (sql.includes('SELECT id, password_hash, email_verified_at, status FROM users WHERE username =')) {
+            return passwordLoginUser;
           }
           if (sql.includes('FROM sellers s') && sql.includes('JOIN seller_members sm')) return publicSellerRow;
           if (sql.includes('SELECT COUNT(*) AS account_count FROM users WHERE account_type = ?')) {
@@ -300,7 +304,7 @@ test('username availability canonicalizes handles and returns available suggesti
   assert.equal(invalid.status, 422);
 });
 
-test('password sign-in looks up the username without requiring an email address', async () => {
+test('password sign-in reports when no account exists for the username', async () => {
   const calls = [];
   const env = mockEnv({ calls });
   const response = await onRequest({
@@ -312,9 +316,29 @@ test('password sign-in looks up the username without requiring an email address'
     env,
   });
 
-  assert.equal(response.status, 401);
-  assert.match((await response.json()).error.message, /username or password is incorrect/i);
+  assert.equal(response.status, 404);
+  assert.match((await response.json()).error.message, /no account was found for that username/i);
   assert.ok(calls.includes('SELECT id, password_hash, email_verified_at, status FROM users WHERE username = ? COLLATE NOCASE'));
+});
+
+test('password sign-in rejects an incorrect password without a runtime error', async () => {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('the-correct-password'), 'PBKDF2', false, ['deriveBits']);
+  const derived = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100_000 }, key, 256);
+  const passwordHash = `pbkdf2-sha256$100000$${Buffer.from(salt).toString('base64url')}$${Buffer.from(derived).toString('base64url')}`;
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'local.maker', password: 'the-wrong-password' }),
+    }),
+    env: mockEnv({ passwordLoginUser: {
+      id: 'existing-user', password_hash: passwordHash, email_verified_at: '2026-10-22T00:00:00Z', status: 'active',
+    } }),
+  });
+
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error.message, /password does not match/i);
 });
 
 test('signup enforces shopper and seller pilot caps before account creation', async () => {
@@ -381,6 +405,7 @@ test('new account email addresses are encrypted and stored with a keyed lookup o
     assert.equal(userInserts.length, 1);
     const columns = userInserts[0].sql.match(/INSERT INTO users \(([^)]+)\)/)[1].split(',').map((column) => column.trim());
     const inserted = Object.fromEntries(columns.map((column, index) => [column, userInserts[0].values[index]]));
+    assert.equal(inserted.password_hash.split('$')[1], '100000');
     assert.match(inserted.email, /^private\+[0-9a-f-]+@private\.invalid$/);
     assert.match(inserted.email_encrypted, /^pii:v1:/);
     assert.match(inserted.email_hash, /^[A-Za-z0-9_-]+$/);
@@ -437,6 +462,31 @@ test('signup rejects a username that is already taken, regardless of case', asyn
   assert.equal(response.status, 409);
   assert.match(result.error.message, /already taken/);
   assert.equal(calls.some((sql) => sql.startsWith('INSERT INTO users')), false);
+});
+
+test('signup reports an existing email address before creating a duplicate account', async () => {
+  const userInserts = [];
+  const env = mockEnv({ accountByEmail: { id: 'existing-user' }, userInserts });
+  env.RESEND_API_KEY = 'test-key';
+  env.AUTH_EMAIL_FROM = 'Store <hello@example.com>';
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/auth/signup', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'already.registered@example.com',
+        name: 'New Shopper',
+        username: 'new.shopper',
+        password: 'a-secure-password-123',
+        account_type: 'buyer',
+      }),
+    }),
+    env,
+  });
+
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error.message, /account already exists for this email address/i);
+  assert.equal(userInserts.length, 0);
 });
 
 test('Google authentication endpoints are disabled unless explicitly enabled', async () => {

@@ -2,11 +2,11 @@
 
 ## Current production state
 
-- The Pages site is live and `/api/v1/health/ready` reports a healthy D1 binding.
-- Production D1 migrations `0001` through `0007` were applied on 2026-10-22 after testing them against a schema-only production export. A full production export was restored into an isolated in-memory SQLite database; SQLite integrity and required tables passed. The temporary export was deleted after the check.
-- A pre-migration D1 Time Travel bookmark was available. D1 Time Travel is always enabled; the current retention period depends on the Cloudflare plan. See [Cloudflare D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
-- Production still runs its existing Pages deployment. It does not yet expose the chat API, email/password sign-in, payment processing, or subscriptions.
-- Production catalog currently has no published products.
+- The 1.0.0 handover records the Pages release as deployed, with readiness, catalog, and account sign-in endpoints returning HTTP 200. Check the handover before each release because the live environment can change independently of this checkout.
+- Production D1 migrations through `0026_account_email_encryption.sql` are recorded as applied. Confirm migration state and the target database before applying future migrations.
+- The deployed sign-in flow uses username/password, email verification codes, email one-time sign-in codes, and email password recovery. Google sign-in is disabled. Real mailbox delivery still needs an operator-controlled end-to-end check.
+- Seller accounts remain pending until an administrator approves a completed application. Product listings and seller product media uploads require an active approved seller record at the API.
+- The production catalog currently has no published products, according to the latest operator handover.
 - Initial launch preference: one free seller plan, with sellers managing packing and delivery themselves. The current workspace UI removes paid plan placeholders; subscription billing and commission charges stay disabled until their terms are set.
 - The Cloudflare Pages production secret list is empty. Email/password signup therefore remains unavailable in production; Google sign-in continues to work.
 
@@ -36,7 +36,7 @@ The production schema and data export were loaded into an isolated in-memory SQL
 
 - Current privacy text discloses Google sign-in, service-readable profile/order information, service providers, data-location limits, and the fact that the service is not wholly end-to-end encrypted.
 - API mutations require same-origin checks and CSRF tokens; sessions use Secure, HttpOnly, SameSite cookies. Authentication endpoints have hashed-IP rate limits, request bodies are size-limited, and seller/order APIs enforce ownership checks.
-- Email/password signup fails closed until a sender and `RESEND_API_KEY` are configured. Production Pages currently has no configured secrets. Password-hash CPU performance must be observed in Preview before enabling this path.
+- Account signup, verification, recovery, and email-code sign-in require a valid production `RESEND_API_KEY` secret and verified `AUTH_EMAIL_FROM` sender. The release handover records the secret name as configured, but delivery was not end-to-end verified. Check Cloudflare Pages Functions logs and test with an operator-controlled mailbox when signup email fails.
 - Remaining abuse work includes seller/product reporting, buyer/seller blocking, operational moderation queues, admin audit trails, and a tested incident response procedure.
 
 ## Release gates requiring external setup or decisions
