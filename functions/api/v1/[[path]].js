@@ -834,7 +834,11 @@ async function userOutput(db, env, userId) {
     .prepare(
       `SELECT u.id, u.username, u.display_name,
               CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE COALESCE(u.email_encrypted, u.email) END AS email,
-              u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at, u.innovate_score,
+              u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
+              CASE WHEN u.account_type = 'buyer'
+                AND NOT EXISTS (SELECT 1 FROM seller_members sm WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active')
+                AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL)
+              THEN u.innovate_score ELSE NULL END AS innovate_score,
               (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
               u.avatar_media_id IS NOT NULL AS has_avatar,
               u.shopping_district_id, d.name_en AS shopping_district_name, u.profile_setup_completed_at, u.created_at
@@ -849,6 +853,11 @@ async function userOutput(db, env, userId) {
       `SELECT s.id AS seller_id, s.display_name AS seller_name, s.slug AS seller_slug,
               s.status AS seller_status, sm.role, d.name_en AS location, s.bio,
               s.delivery_radius_km, s.delivery_over_30, s.contact_enabled,
+              3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+                AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
+              (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
+                WHERE p.seller_id = s.id AND p.status = 'active'
+                  AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) AS seller_score,
               (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
               CASE WHEN s.avatar_media_id IS NOT NULL AND s.status = 'active'
                 THEN '/api/v1/store-media/' || s.avatar_media_id ELSE NULL END AS seller_avatar_url
@@ -975,7 +984,7 @@ async function createSeller(db, env, user, storeName, location) {
          WHERE EXISTS (SELECT 1 FROM sellers WHERE id = ?)`,
       )
       .bind(memberId, user.id, sellerId, sellerId),
-    db.prepare(`UPDATE users SET account_type = 'seller' WHERE id = ?
+    db.prepare(`UPDATE users SET account_type = 'seller', innovate_score = 0 WHERE id = ?
       AND EXISTS (SELECT 1 FROM seller_members WHERE seller_id = ? AND user_id = ?)`)
       .bind(user.id, sellerId, user.id),
   ]);
@@ -1071,7 +1080,11 @@ async function publicSellerProfile(db, slug) {
   const seller = await db.prepare(`SELECT s.id, s.slug, s.display_name, s.bio, s.avatar_media_id,
       s.delivery_radius_km, s.delivery_over_30, d.name_en AS district,
       sa.business_description, owner.display_name AS owner_name, owner.username AS owner_username,
-      owner.innovate_score,
+      3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+        AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
+      (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
+        WHERE p.seller_id = s.id AND p.status = 'active'
+          AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) AS seller_score,
       s.contact_enabled AS contact_enabled,
       (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count
     FROM sellers s
@@ -1092,7 +1105,7 @@ async function publicSellerProfile(db, slug) {
       delivery_over_30: Boolean(seller.delivery_over_30),
       contact_enabled: Boolean(seller.contact_enabled),
       follower_count: Number(seller.follower_count || 0),
-      innovate_score: Number(seller.innovate_score || 0),
+      seller_score: Number(seller.seller_score || 0),
     },
     products: products.results.map(mapProduct),
     map_url: seller.district
@@ -1104,13 +1117,27 @@ async function publicSellerProfile(db, slug) {
 async function publicCommunityProfile(db, viewer, userId) {
   const viewerId = viewer?.user?.id || null;
   const user = await db.prepare(`SELECT u.id, u.username, u.display_name, u.account_type,
-      u.bio, u.innovate_score, d.name_en AS district,
+      u.bio, CASE WHEN u.account_type = 'buyer'
+                AND NOT EXISTS (SELECT 1 FROM seller_members sm WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active')
+                AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL)
+              THEN u.innovate_score ELSE NULL END AS innovate_score,
+      d.name_en AS district,
       (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
       EXISTS (SELECT 1 FROM community_user_follows f
         WHERE f.follower_user_id = ? AND f.followed_user_id = u.id) AS viewer_follows,
       (SELECT s.slug FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
         WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active'
-        ORDER BY s.created_at LIMIT 1) AS seller_slug
+        ORDER BY s.created_at LIMIT 1) AS seller_slug,
+      (SELECT 3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+          AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
+        (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
+          WHERE p.seller_id = s.id AND p.status = 'active'
+            AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))
+       FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
+       WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active'
+       ORDER BY s.created_at LIMIT 1) AS seller_score,
+      EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code = 'admin' AND ur.revoked_at IS NULL) AS is_admin,
+      EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code = 'superadmin' AND ur.revoked_at IS NULL) AS is_superadmin
     FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id
     WHERE u.id = ? AND u.status = 'active'`)
     .bind(viewerId, userId).first();
@@ -1133,10 +1160,11 @@ async function publicCommunityProfile(db, viewer, userId) {
   return json({
     user: {
       ...user,
-      innovate_score: Number(user.innovate_score || 0),
+      innovate_score: user.innovate_score === null ? null : Number(user.innovate_score || 0),
+      seller_score: Number(user.seller_score || 0),
       follower_count: Number(user.follower_count || 0),
       viewer_follows: Boolean(user.viewer_follows),
-      role: user.seller_slug ? 'seller' : user.account_type === 'buyer' ? 'shopper' : user.account_type,
+      role: user.seller_slug ? 'seller' : user.is_superadmin ? 'superadmin' : user.is_admin ? 'admin' : user.account_type === 'buyer' ? 'shopper' : user.account_type,
     },
     posts: posts.results.map((post) => ({
       ...post,
@@ -1381,6 +1409,9 @@ async function grantAdminRole(db, env, actor, userId) {
         )
        ) < ?`,
     ).bind(uuid(), userId, actor.id, adminLimit),
+    db.prepare(`UPDATE users SET innovate_score = 0 WHERE id = ?
+      AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND role_code = 'admin' AND revoked_at IS NULL)`)
+      .bind(userId, userId),
     db.prepare(
       `INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action)
        SELECT ?, ?, ?, 'admin_granted'
@@ -2492,11 +2523,25 @@ async function communityFeed(db, auth, url) {
   const queryLimit = sort === 'featured' ? Math.min(50, limit * 5) : limit;
   const results = await db.prepare(`SELECT p.id, p.post_type, p.body, p.product_id, p.created_at,
       u.id AS author_id, u.username AS author_username, u.display_name AS author_name,
-      u.innovate_score AS author_innovate_score, u.account_type AS author_account_type,
+      CASE WHEN u.account_type = 'buyer'
+                AND NOT EXISTS (SELECT 1 FROM seller_members sm WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active')
+                AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL)
+              THEN u.innovate_score ELSE NULL END AS author_innovate_score,
+      u.account_type AS author_account_type,
+      (SELECT 3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+          AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
+        (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
+          WHERE p.seller_id = s.id AND p.status = 'active'
+            AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))
+       FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
+       WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active'
+       ORDER BY s.created_at LIMIT 1) AS author_seller_score,
       (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS author_follower_count,
       CASE WHEN EXISTS (SELECT 1 FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
-        WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active' AND s.status = 'active')
-        THEN 'seller' ELSE 'shopper' END AS author_role,
+        WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active') THEN 'seller'
+        WHEN u.account_type = 'buyer'
+          AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL)
+        THEN 'shopper' ELSE 'member' END AS author_role,
       p.attachment_media_id, p.attachment_video_id,
       reposter.username AS reposted_by_username, reposter.display_name AS reposted_by,
       d.name_en AS district, COALESCE(r.created_at, p.created_at) AS feed_created_at,
@@ -2680,18 +2725,14 @@ async function communityLeaderboards(db, url, auth) {
   }
   const sellers = await db.prepare(`SELECT s.id, s.slug, s.display_name, d.name_en AS district,
       owner.id AS owner_user_id, owner.username AS owner_username, owner.display_name AS owner_name,
-      owner.innovate_score,
       (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
       EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
-      3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') +
-        (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
-          WHERE p.seller_id = s.id AND p.status = 'active') AS lifetime_score,
-      MIN(500, 3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+      3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
           AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
         (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
           WHERE p.seller_id = s.id AND p.status = 'active'
-            AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))) AS monthly_score
-      ,s.created_at
+            AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) AS seller_score,
+      s.created_at
     FROM sellers s
     JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
     JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
@@ -2699,7 +2740,9 @@ async function communityLeaderboards(db, url, auth) {
     WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = owner.id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = owner.id AND b.blocked_user_id = ?)
-    ORDER BY monthly_score DESC, lifetime_score DESC, s.created_at ASC LIMIT 100`)
+    ORDER BY seller_score DESC, follower_count DESC,
+      (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') DESC,
+      s.created_at DESC LIMIT 100`)
     .bind(viewerId, districtName, districtName, viewerId, viewerId).all();
   const innovators = await db.prepare(`  SELECT u.id, u.username, u.display_name, d.name_en AS district,
       u.account_type, u.innovate_score,
@@ -2724,12 +2767,15 @@ async function communityLeaderboards(db, url, auth) {
     LEFT JOIN community_post_reposts r ON r.post_id = p.id AND r.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')
     WHERE p.status = 'published' AND u.status = 'active'
       AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')
+      AND u.account_type = 'buyer'
+      AND NOT EXISTS (SELECT 1 FROM seller_members sm WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active')
+      AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL)
       AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = u.id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = u.id AND b.blocked_user_id = ?)
     GROUP BY u.id ORDER BY monthly_score DESC, recent_posts DESC LIMIT 100`)
     .bind(viewerId, districtName, districtName, viewerId, viewerId).all();
-  const risingSellers = sellers.results.filter((seller) => seller.monthly_score > 0 &&
+  const risingSellers = sellers.results.filter((seller) => seller.seller_score > 0 &&
     seller.created_at >= new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()).slice(0, 10);
   const risingInnovators = innovators.results.filter((innovator) => innovator.recent_posts > 0 &&
     innovator.account_created_at >= new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()).slice(0, 10);
@@ -2737,8 +2783,8 @@ async function communityLeaderboards(db, url, auth) {
     sellers: sellers.results.map((seller) => ({
       ...seller,
       viewer_follows: Boolean(seller.viewer_follows),
-      lifetime_score: Number(seller.lifetime_score),
-      monthly_score: Number(seller.monthly_score),
+      seller_score: Number(seller.seller_score),
+      monthly_score: Number(seller.seller_score),
     })),
     innovators: innovators.results.map((innovator) => ({
       ...innovator,
@@ -2782,7 +2828,7 @@ async function featuredSellers(db, url, auth) {
         AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
       (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
         WHERE p.seller_id = s.id AND p.status = 'active'
-          AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) AS engagement_score,
+          AND l.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) AS seller_score,
       s.created_at
     FROM sellers s
     JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
@@ -2792,7 +2838,8 @@ async function featuredSellers(db, url, auth) {
       AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active')
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = owner.id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = owner.id AND b.blocked_user_id = ?)
-    ORDER BY engagement_score DESC, follower_count DESC, product_count DESC, s.created_at DESC
+      AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active')
+    ORDER BY seller_score DESC, follower_count DESC, product_count DESC, s.created_at DESC
     LIMIT ?`)
     .bind(districtName, districtName, viewerId, viewerId, limit).all();
   return json({
@@ -2801,7 +2848,7 @@ async function featuredSellers(db, url, auth) {
       avatar_url: seller.avatar_media_id ? `/api/v1/store-media/${seller.avatar_media_id}` : null,
       follower_count: Number(seller.follower_count || 0),
       product_count: Number(seller.product_count || 0),
-      engagement_score: Number(seller.engagement_score || 0),
+      seller_score: Number(seller.seller_score || 0),
     })),
     period_days: 30,
     district: districtName,

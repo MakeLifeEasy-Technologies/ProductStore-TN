@@ -57,6 +57,13 @@ ProductStore TN brings local sellers and shoppers together through product disco
 - Home uses statewide discovery; Explore can filter the seller row by the selected district.
 - There is no paid placement in this ranking. The UI explains that recent publishing and likes inform the ranking.
 
+### Shopper Innovate Score and Seller Score
+
+- Innovate Score is reserved for shopper members. A shopper receives +2 when one of their posts gets a like, +2 when they repost another member's post, and the post's shopper author receives +1 for each repost. Self-likes and self-reposts do not award points.
+- Converting a shopper account to a seller resets its Innovate Score. Sellers keep the same login and account, but their profile and community cards show Seller Score instead.
+- Seller Score uses the documented 30-day formula: `3 × active products published in the last 30 days + product likes received in the last 30 days`. Seller leaderboards, featured sellers, seller profiles, and public shop pages use this same score. It is calculated from current active listings and recent likes; it is not a quality or reliability rating.
+- The database maintains shopper Innovate Score. Seller Score is calculated from product and like records when requested, so there is no manually editable seller-score value to drift out of sync.
+
 ### Seller and shopper profile galleries
 
 - **Seller point of view:** the signed-in seller profile has a square media-tile gallery of the seller's published product photos and videos. Tiles include product name, category, price, district, stock, public-listing context, and a Manage listing action. Approved sellers can add a product from the gallery; pending sellers see that their uploads appear after approval.

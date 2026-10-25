@@ -74,9 +74,9 @@ Signed-in users have an account menu in the app header with **My profile** and *
 
 Signing out ends the Product Store session; it does not sign the user out of Google in their browser. The app uses a standard, non-personalized Google button so the previous account name is not shown on the signed-out screen, and tells Google not to auto-select that account after Product Store logout. If the user chooses Google again, Google may still offer accounts already signed into that browser.
 
-### What is the Innovate score or featured ranking?
+### How do Innovate Score and Seller Score work?
 
-It is an activity-based discovery signal, using recent likes, reposts, listing activity, and freshness as documented in the release report. It is not a measure of product quality, safety, trustworthiness, or seller reliability, and featured placement is not paid advertising.
+Shopper members earn Innovate Score through public post likes and reposts. Sellers see Seller Score instead: three points for each active product published in the last 30 days, plus one point per like received on active products in the last 30 days. Converting a shopper account to a seller resets its Innovate Score. Both scores describe activity; neither measures quality, safety, trustworthiness, or seller reliability. Featured-post ranking also uses recent engagement and freshness, and featured placement is not paid advertising.
 
 ## Production configuration
 
