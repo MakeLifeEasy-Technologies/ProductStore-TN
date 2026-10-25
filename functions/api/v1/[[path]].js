@@ -340,7 +340,7 @@ const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'help', 'makelifee
 function validateUsername(value) {
   const username = String(value || '').trim().replace(/^@/, '').toLocaleLowerCase('en');
   if (!USERNAME_PATTERN.test(username) || RESERVED_USERNAMES.has(username)) {
-    throw new HttpError(422, 'Choose a username with 3–30 letters, numbers, dots, or underscores. It must start and end with a letter or number.');
+    throw new HttpError(422, 'Try a username like arun.kumar or madurai_maker. Use no spaces; dots and underscores are okay.');
   }
   return username;
 }
