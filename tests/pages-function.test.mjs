@@ -50,6 +50,7 @@ function mockEnv({
   adminSellerRows = [],
   publicSellerRow = null,
   publicSellerProducts = [productRow],
+  discoverySellerRows = [],
 } = {}) {
   const db = {
     prepare(sql) {
@@ -88,6 +89,9 @@ function mockEnv({
           return sql.includes('SELECT 1') ? { value: 1 } : null;
         },
         async all() {
+          if (sql.includes('FROM sellers s') && sql.includes('s.bio, s.avatar_media_id')) {
+            return { results: discoverySellerRows };
+          }
           if (sql.includes('FROM sellers s') && sql.includes('seller_applications sa')) {
             return { results: adminSellerRows };
           }
@@ -122,6 +126,7 @@ function mockEnv({
     PERSONAL_DATA_KEY: '02'.repeat(32),
     COMMUNITY_FEATURES_ENABLED: communityFeaturesEnabled ? 'true' : 'false',
     userInserts,
+    calls,
   };
 }
 
@@ -941,6 +946,51 @@ test('featured sellers are publicly discoverable with district validation', asyn
   });
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).items, []);
+});
+
+test('seller discovery searches active local shops even when they have no products', async () => {
+  const env = mockEnv({
+    discoverySellerRows: [{
+      id: 'seller-id',
+      slug: 'local-maker',
+      display_name: 'Local Maker',
+      bio: null,
+      avatar_media_id: null,
+      district: 'Chennai',
+      owner_name: 'Maker Owner',
+      owner_username: 'maker',
+      business_description: 'Handwoven home goods',
+      follower_count: 4,
+      product_count: 0,
+      viewer_follows: 0,
+      created_at: '2025-01-01T00:00:00Z',
+    }],
+  });
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/discovery/sellers?district=Chennai&q=maker'),
+    env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).items, [{
+    id: 'seller-id',
+    slug: 'local-maker',
+    display_name: 'Local Maker',
+    bio: null,
+    avatar_media_id: null,
+    district: 'Chennai',
+    owner_name: 'Maker Owner',
+    owner_username: 'maker',
+    business_description: 'Handwoven home goods',
+    follower_count: 4,
+    product_count: 0,
+    viewer_follows: false,
+    created_at: '2025-01-01T00:00:00Z',
+    avatar_url: null,
+    description: 'Handwoven home goods',
+  }]);
+  assert.equal(env.calls.some((sql) => sql.includes('s.status = \'active\'') &&
+    sql.includes('owner.username LIKE ?') && sql.includes('LIMIT 24')), true);
 });
 
 test('shopper follow toggles require a signed-in account and persist a community follow', async () => {

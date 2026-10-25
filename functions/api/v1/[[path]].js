@@ -2805,6 +2805,54 @@ async function featuredSellers(db, url, auth) {
   });
 }
 
+async function discoverSellers(db, url, auth) {
+  const viewerId = auth?.user?.id || '';
+  const district = url.searchParams.get('district');
+  let districtName = null;
+  if (district && district !== 'all') {
+    districtName = district.trim().slice(0, 80);
+    const exists = await db.prepare('SELECT 1 FROM districts WHERE name_en = ? COLLATE NOCASE AND is_active = 1')
+      .bind(districtName).first();
+    if (!exists) throw new HttpError(422, 'Choose a valid district.');
+  }
+  const query = (url.searchParams.get('q') || '').trim().slice(0, 80);
+  const result = await db.prepare(`SELECT s.id, s.slug, s.display_name, s.bio, s.avatar_media_id,
+      d.name_en AS district, owner.display_name AS owner_name, owner.username AS owner_username,
+      sa.business_description,
+      (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
+      (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') AS product_count,
+      EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
+      s.created_at
+    FROM sellers s
+    JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
+    LEFT JOIN districts d ON d.id = s.home_district_id
+    LEFT JOIN seller_applications sa ON sa.seller_id = s.id
+    WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+      AND (? = '' OR s.display_name LIKE ? COLLATE NOCASE
+        OR owner.display_name LIKE ? COLLATE NOCASE
+        OR owner.username LIKE ? COLLATE NOCASE
+        OR COALESCE(NULLIF(sa.business_description, ''), s.bio, '') LIKE ? COLLATE NOCASE)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = owner.id)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = owner.id AND b.blocked_user_id = ?)
+    ORDER BY product_count DESC, follower_count DESC, s.created_at DESC
+    LIMIT 24`)
+    .bind(viewerId, districtName, districtName, query, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, viewerId, viewerId)
+    .all();
+  return json({
+    items: result.results.map((seller) => ({
+      ...seller,
+      avatar_url: seller.avatar_media_id ? `/api/v1/store-media/${seller.avatar_media_id}` : null,
+      description: seller.business_description || seller.bio || '',
+      follower_count: Number(seller.follower_count || 0),
+      product_count: Number(seller.product_count || 0),
+      viewer_follows: Boolean(seller.viewer_follows),
+    })),
+    district: districtName,
+    query,
+  });
+}
+
 async function setCommunityUserFollow(db, auth, followedUserId, active) {
   if (followedUserId === auth.user.id) throw new HttpError(422, 'You cannot follow your own account.');
   const user = await db.prepare(`SELECT id, account_type FROM users WHERE id = ?
@@ -2938,6 +2986,7 @@ async function handleRequest(request, env) {
 
   const auth = await currentSession(request, env.DB, env);
   if (method === 'GET' && path === '/api/v1/discovery/featured-sellers') return featuredSellers(env.DB, url, auth);
+  if (method === 'GET' && path === '/api/v1/discovery/sellers') return discoverSellers(env.DB, url, auth);
   const productLikeRoute = /^\/api\/v1\/products\/[0-9a-f-]{36}\/like$/i.test(path);
   const communityBlockRoute = /^\/api\/v1\/users\/[0-9a-f-]{36}\/block$/i.test(path);
   if ((path.startsWith('/api/v1/community/') || path.startsWith('/api/v1/admin/community/') ||
