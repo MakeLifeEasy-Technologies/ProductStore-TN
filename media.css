@@ -398,9 +398,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .onboarding-progress span{flex:1;border-radius:99px;background:#e6e9e2}
 .onboarding-progress span.active{background:#61775a}
 .onboarding-reminder{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px;padding:10px 13px;border:1px solid #e3e8dd;border-radius:6px;background:#f5f7f1;color:#596151;font-size:10px}
+.onboarding-reminder-copy{display:grid;gap:3px;flex:1;min-width:0}
+.onboarding-reminder-copy b{font-size:11px}
+.onboarding-reminder-copy small{color:var(--muted);font-size:9px}
+.onboarding-reminder-meter{width:70px;height:5px;overflow:hidden;border-radius:99px;background:#e2e7dc}
+.onboarding-reminder-meter span{display:block;width:0;height:100%;border-radius:inherit;background:#718565;transition:width .2s ease}
+:root[data-theme=dark] .onboarding-reminder{border-color:#343c32;background:#232a24;color:#d4dfce}
+:root[data-theme=dark] .onboarding-reminder-meter{background:#3a4437}
+:root[data-theme=dark] .onboarding-reminder-meter span{background:#a4bd93}
 .onboarding-profile-reminder{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .onboarding-profile-reminder p{margin:4px 0 0;color:var(--muted);font-size:10px}
 .onboarding-profile-reminder .button-dark{flex:none}
+.profile-checklist{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0;padding:0;list-style:none}
+.profile-checklist li{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px}
+.profile-checklist li>span{color:#a4773e;font-weight:700}
+.profile-checklist li.complete>span{color:#527249}
+:root[data-theme=dark] .profile-checklist li>span{color:#d4b36c}
+:root[data-theme=dark] .profile-checklist li.complete>span{color:#a6c596}
 .seller-share-section{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .seller-share-section h3{margin:0}
 .seller-share-section p{margin:4px 0 0}
@@ -443,7 +457,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 :root[data-theme=dark] .public-shop-stats span,:root[data-theme=dark] .shop-ad-poster{border-color:#394638;background:#252b24}
 :root[data-theme=dark] .shop-ad-poster h3{color:#e3e9df}
 :root[data-theme=dark] .shop-ad-poster img{background:#fff}
-@media(max-width:600px){.onboarding-reminder{align-items:flex-start;flex-direction:column;gap:5px}.onboarding-profile-reminder{align-items:flex-start;flex-direction:column}.seller-share-section{align-items:flex-start;flex-direction:column}.public-shop-page{margin-top:12px}.public-shop-brand{align-items:flex-start;flex-direction:column;gap:6px}.public-shop-intro .profile-avatar{width:58px;height:58px}.public-shop-stats{gap:7px}.shop-share-actions{justify-content:flex-start}}
+@media(max-width:600px){.onboarding-reminder{align-items:flex-start;flex-wrap:wrap;gap:8px}.onboarding-reminder-meter{width:100%;order:3}.onboarding-reminder .text-link{margin-left:auto}.onboarding-profile-reminder{align-items:flex-start;flex-direction:column}.seller-share-section{align-items:flex-start;flex-direction:column}.public-shop-page{margin-top:12px}.public-shop-brand{align-items:flex-start;flex-direction:column;gap:6px}.public-shop-intro .profile-avatar{width:58px;height:58px}.public-shop-stats{gap:7px}.shop-share-actions{justify-content:flex-start}}
 .account-menu{position:fixed;top:72px;right:18px;z-index:20;display:grid;gap:3px;width:min(240px,calc(100vw - 24px));padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--white);box-shadow:0 14px 38px #20251d24}
 .account-menu-heading{display:grid;gap:3px;padding:9px 10px 11px;border-bottom:1px solid var(--line)}
 .account-menu-heading b{font-size:12px;font-weight:600}

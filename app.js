@@ -7,6 +7,7 @@ import QRCode from 'qrcode';
   const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
   const LANGUAGE_KEY = 'mle-product-store-language';
   const WELCOME_KEY = 'mle-product-store-welcome-seen';
+  const PROFILE_CHECKLIST_VERSION = 2;
   const copy = {
     en: {
       languageLabel:'EN',
@@ -264,6 +265,16 @@ import QRCode from 'qrcode';
       accountSetupCancel:'Do this later',
       accountSetupResume:'Finish profile setup',
       accountSetupReminder:'Finish your profile when you’re ready.',
+      profileChecklistTitle:'Your profile is almost complete.',
+      profileChecklistUpdate:'Profile checklist updated. Take a quick look.',
+      profileChecklistProgress:'{done} of {total} key details added',
+      profileChecklistName:'Display name',
+      profileChecklistUsername:'Username',
+      profileChecklistDistrict:'District',
+      profileChecklistOptional:'A short bio and profile photo are optional.',
+      profileChecklistComplete:'Your profile basics are complete.',
+      profileChecklistLater:'Later',
+      profileChecklistReview:'Review profile',
       shopShareTitle:'Share your shop',
       shopShareIntro:'One link for your customers.',
       shopCopyLink:'Copy shop link',
@@ -541,6 +552,16 @@ import QRCode from 'qrcode';
       accountSetupCancel:'பிறகு தொடருங்கள்',
       accountSetupResume:'சுயவிவர அமைப்பை முடிக்கவும்',
       accountSetupReminder:'தயாரானதும் உங்கள் சுயவிவரத்தை முடிக்கலாம்.',
+      profileChecklistTitle:'உங்கள் சுயவிவரம் கிட்டத்தட்ட முடிந்தது.',
+      profileChecklistUpdate:'சுயவிவரப் பட்டியல் புதுப்பிக்கப்பட்டுள்ளது. ஒருமுறை பாருங்கள்.',
+      profileChecklistProgress:'{total}-இல் {done} முக்கிய விவரங்கள் சேர்க்கப்பட்டுள்ளன',
+      profileChecklistName:'காட்டப்படும் பெயர்',
+      profileChecklistUsername:'பயனர் பெயர்',
+      profileChecklistDistrict:'மாவட்டம்',
+      profileChecklistOptional:'சிறு அறிமுகமும் சுயவிவரப் படமும் விருப்பமானவை.',
+      profileChecklistComplete:'உங்கள் சுயவிவரத்தின் அடிப்படை விவரங்கள் முடிந்துவிட்டன.',
+      profileChecklistLater:'பிறகு',
+      profileChecklistReview:'சுயவிவரத்தைப் பாருங்கள்',
       shopShareTitle:'கடையைப் பகிருங்கள்',
       shopShareIntro:'வாடிக்கையாளர்களுக்கான ஒரே இணைப்பு.',
       shopCopyLink:'கடை இணைப்பை நகலெடு',
@@ -1077,6 +1098,7 @@ import QRCode from 'qrcode';
     translateInterface();
     refreshDistrictLabels();
     $$('.delivery-settings-form,#sellerApplicationForm').forEach(updateDeliveryOutput);
+    showOnboardingReminder();
     if(languageChanged&&$('#googleSignInButton'))renderGoogleButton();
     if(languageChanged){
       if(page==='explore')renderExplore();
@@ -1651,7 +1673,7 @@ import QRCode from 'qrcode';
     if(page==='ideas')renderCommunity();
     if(page==='messages')renderMessages();
     if(page==='shop')renderPublicShop();
-    if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!state.user.profileSetupComplete)section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder"><div><b>${text('accountSetupReminder')}</b><p>${text('accountSetupIntro')}</p></div><button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL){renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);renderActiveAdmins();}if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!profileBasicsComplete(state.user))section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder">${profileChecklistMarkup(state.user)}<button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL){renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);renderActiveAdmins();}if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
     if(page==='profile'&&state.user?.role==='superadmin'&&API_BASE_URL){
       const resourceSection=document.createElement('section');
       resourceSection.className='dashboard-section';
@@ -1721,7 +1743,7 @@ import QRCode from 'qrcode';
   function closeModal() {
     $('#modalBackdrop').classList.add('hidden');
     const form=$('#accountSetupForm');
-    if(state.user&&!state.user.profileSetupComplete&&form){
+    if(state.user&&!profileBasicsComplete(state.user)&&form){
       const values=Object.fromEntries(new FormData(form));
       accountSetupDraft={userId:state.user.id,step:Number(form.dataset.step)||1,values:{
         display_name:values.display_name,
@@ -1730,7 +1752,7 @@ import QRCode from 'qrcode';
         bio:values.bio,
       }};
       showOnboardingReminder();
-    }else if(state.user?.profileSetupComplete)accountSetupDraft=null;
+    }else if(state.user&&profileBasicsComplete(state.user))accountSetupDraft=null;
   }
   function attachUsernameField(form, initialValue='') {
     if(!form)return;
@@ -1887,10 +1909,45 @@ import QRCode from 'qrcode';
     await continueAfterAuthentication(result,'Signed in with Google.');
   }
   function showOnboardingReminder() {
-    $('#onboardingReminder')?.classList.toggle('hidden',!state.user||state.user.profileSetupComplete);
+    const reminder=$('#onboardingReminder');
+    if(!reminder)return;
+    const completion=profileBasicsCompletion(state.user);
+    const dismissed=state.user&&localStorage.getItem(profileChecklistSeenKey(state.user))==='seen';
+    reminder.classList.toggle('hidden',!state.user||Boolean(dismissed));
+    if(!state.user||dismissed)return;
+    $('#onboardingReminderTitle').textContent=text(completion.complete?'profileChecklistUpdate':'profileChecklistTitle');
+    $('#onboardingReminderProgress').textContent=text('profileChecklistProgress').replace('{done}',completion.done).replace('{total}',completion.total);
+    $('#onboardingReminderMeter').style.width=`${Math.round(completion.done/completion.total*100)}%`;
+    $('[data-action="resume-onboarding"]',reminder).textContent=text(completion.complete?'profileChecklistReview':'accountSetupResume');
+  }
+  function profileChecklistSeenKey(user) {
+    return `mle-profile-checklist:${user.id}:v${PROFILE_CHECKLIST_VERSION}`;
+  }
+  function markProfileChecklistSeen(user=state.user) {
+    if(user)localStorage.setItem(profileChecklistSeenKey(user),'seen');
+  }
+  function profileBasicsCompletion(user=state.user) {
+    if(!user)return {done:0,total:3,complete:false};
+    // Keep this list role-neutral. Adding a new required profile field here
+    // automatically surfaces the optional reminder to existing accounts.
+    const items=[
+      {key:'profileChecklistName',complete:Boolean(String(user.name||user.display_name||'').trim())},
+      {key:'profileChecklistUsername',complete:Boolean(String(user.username||'').trim())},
+      {key:'profileChecklistDistrict',complete:Boolean(String(user.profileDistrict||user.shopping_district_name||'').trim())},
+    ];
+    const done=items.filter((item)=>item.complete).length;
+    return {done,total:items.length,complete:done===items.length,items};
+  }
+  function profileBasicsComplete(user=state.user) {
+    return profileBasicsCompletion(user).complete;
+  }
+  function profileChecklistMarkup(user=state.user) {
+    const progress=profileBasicsCompletion(user);
+    return `<div><b>${text('profileChecklistTitle')}</b><p>${text('profileChecklistProgress').replace('{done}',progress.done).replace('{total}',progress.total)}</p><ul class="profile-checklist">${progress.items.map((item)=>`<li class="${item.complete?'complete':''}"><span aria-hidden="true">${item.complete?'✓':'○'}</span>${text(item.key)}</li>`).join('')}</ul><p>${text('profileChecklistOptional')}</p></div>`;
   }
   function accountSetupModal(user=state.user) {
     if(!user)return;
+    markProfileChecklistSeen(user);
     const draft=accountSetupDraft?.userId===user.id?accountSetupDraft:null;
     const draftValues=draft?.values||{};
     const name=draftValues.display_name??user.name??user.display_name??'';
@@ -2115,7 +2172,7 @@ import QRCode from 'qrcode';
     if($('#view-explore')&&!$('#view-explore').classList.contains('hidden'))renderExplore();
     $('#previewBanner')?.remove();
     if(state.user?.location&&districts.includes(state.user.location)){state.district=state.user.location;syncLocation();}
-    if(state.user&&!state.user.profileSetupComplete)accountSetupModal(state.user);
+    showOnboardingReminder();
   }
   function showServiceNotice(message) {
     const banner=$('#previewBanner');
@@ -2145,7 +2202,6 @@ import QRCode from 'qrcode';
     await loadSellerApplication();
     pendingPlanId=null;
     persist();syncUser();
-    if(!state.user.profileSetupComplete){accountSetupModal(state.user);return;}
     showOnboardingReminder();
     closeModal();renderPage('profile');toast(message);
   }
@@ -2235,6 +2291,7 @@ import QRCode from 'qrcode';
     $('#welcomeSigninButton')?.closest('.welcome-signin-prompt')?.classList.toggle('hidden',!!user);
     const welcomeSellerButton=$('#welcomeSellerButton');
     if(welcomeSellerButton){welcomeSellerButton.textContent=user?(user.role==='seller'?'Open seller dashboard ↗':'View seller options ↗'):'Start selling ↗';welcomeSellerButton.dataset.action=user?'welcome-profile':'welcome-signup';}
+    showOnboardingReminder();
   }
   async function logout() {
     if(API_BASE_URL){const result=await apiRequest('/auth/logout',{method:'POST',body:'{}'});if(result===null)return;}
@@ -2435,6 +2492,7 @@ import QRCode from 'qrcode';
     if(action==='account-profile'){closeAccountMenu();renderPage('profile');return;}
     if(action==='auth-message-seller'){authModal('login','buyer','message-seller');return;}
     if(action==='resume-onboarding'){accountSetupModal();return;}
+    if(action==='dismiss-profile-reminder'){markProfileChecklistSeen();showOnboardingReminder();return;}
     if(action==='share-shop'){openShopShare(state.user?.sellerSlug);return;}
     if(action==='share-public-shop'){openShopShare(id);return;}
     if(action==='copy-shop-link'){
