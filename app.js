@@ -931,7 +931,8 @@ import QRCode from 'qrcode';
     welcomeSet('#welcomeSellerButton',`${text('welcomeSeller')} <span>↗</span>`,true);
     welcomeSet('#welcomeExistingAccountText',text('welcomeExistingAccount'));
     welcomeSet('#welcomeSigninButton',text('signIn'));
-    welcomeSet('#welcomeReopenButton',text('welcomeHowItWorks'));
+    welcomeSet('#welcomeReopenTitle',text('welcomeHowItWorks'));
+    welcomeSet('#welcomeReopenNote',text('welcomeGuideNote'));
     applyTheme(currentTheme);
     const home=$('#view-home');
     if(home){
@@ -943,8 +944,6 @@ import QRCode from 'qrcode';
       set('.hero-copy h1',text('heroTitle'),true);
       set('.hero-copy>p',text('heroDescription'));
       set('#exploreButton',`${text('explore')} <span>↘</span>`,true);
-      set('#homeGuideTitle',text('welcomeHowItWorks'));
-      set('#homeGuideNote',text('welcomeGuideNote'));
       set('.hero-trust',`<b>✳</b> ${text('heroTrust')}`,true);
       set('.category-intro small',text('categoryIntro'));
       set('.category-intro b',text('categoryHeading'));
@@ -2645,6 +2644,7 @@ import QRCode from 'qrcode';
   welcomeReopenButton.className='welcome-reopen-button';
   welcomeReopenButton.id='welcomeReopenButton';
   welcomeReopenButton.dataset.action='welcome-open';
+  welcomeReopenButton.innerHTML='<span class="welcome-reopen-icon" aria-hidden="true">✳</span><span class="welcome-reopen-copy"><strong id="welcomeReopenTitle"></strong><small id="welcomeReopenNote"></small></span>';
   $('#themeToggle').before(welcomeReopenButton);
   $('#welcomeLanguageToggle').addEventListener('click',()=>applyLanguage(currentLanguage==='en'?'ta':'en'));
   $('#sidebarToggle')?.addEventListener('click',()=>{
