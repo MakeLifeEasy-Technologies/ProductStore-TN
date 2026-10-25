@@ -6,7 +6,6 @@ import QRCode from 'qrcode';
   const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
   const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
   const LANGUAGE_KEY = 'mle-product-store-language';
-  const WELCOME_KEY = 'mle-product-store-welcome-seen';
   const PROFILE_CHECKLIST_VERSION = 2;
   const copy = {
     en: {
@@ -1643,7 +1642,6 @@ import QRCode from 'qrcode';
     $('#welcomeExploreButton').focus();
   }
   function dismissWelcome(page='home') {
-    localStorage.setItem(WELCOME_KEY,'seen');
     $('#welcomeScreen').classList.add('hidden');
     $('.app-shell').classList.remove('hidden');
     $('.mobile-nav').classList.remove('hidden');
@@ -2916,7 +2914,9 @@ import QRCode from 'qrcode';
   initializeMotion();
   $('#themeToggle').addEventListener('click',toggleTheme);
   $('#cartCount').textContent=state.cart.length;syncUser();syncLocation();renderHomeGrid();renderPage('home');applyLanguage();
-  if(localStorage.getItem(WELCOME_KEY)!=='seen'&&['','#home'].includes(window.location.hash))showWelcome();
+  // Guests always start at the welcome page. Only a valid server session may
+  // move them into the storefront during bootstrap; a stale local flag cannot.
+  if(!state.user&&['','#home'].includes(window.location.hash))showWelcome();
   else{$('#welcomeScreen').classList.add('hidden');$('.app-shell').classList.remove('hidden');$('.mobile-nav').classList.remove('hidden');}
   bootstrapApi();processAccountLink();
 })();
