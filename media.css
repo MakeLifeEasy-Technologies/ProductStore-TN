@@ -487,6 +487,9 @@ html[lang=ta] :is(body,button,input,textarea,select,h1,h2,h3,h4,p,a,span,strong,
 .explore-seller-actions .follow-button{padding:8px 12px;font-size:10px}
 .explore-sellers-message{margin:8px 0;color:var(--muted);font-size:11px;line-height:1.5}
 .explore-sellers-message .text-button{margin-left:8px}
+.profile-guest-actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:20px}
+.profile-guest-actions .button-dark{margin:0}
+.profile-guest-actions .text-button{display:inline-flex;min-height:48px;align-items:center;padding:0 12px}
 :root[data-theme="dark"] .featured-sellers-section{border-color:#354336;background:linear-gradient(135deg,#202a21,#1b201d 70%)}
 :root[data-theme="dark"] .featured-seller-card,:root[data-theme="dark"] .explore-seller-card,:root[data-theme="dark"] .community-signin{background:var(--white)}
 .media-cap-note{flex-basis:100%;color:var(--muted);font-size:10px;line-height:1.5}
