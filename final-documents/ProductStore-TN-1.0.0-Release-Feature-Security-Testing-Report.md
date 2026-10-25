@@ -2,16 +2,20 @@
 
 **Product:** MakeLifeEasy Product Store for Tamil Nadu
 **Release:** 1.0.0
-**Report date:** 24 October 2026
+**Report date:** 25 October 2026
 **Production database migrations:** `0021_community_video_posts.sql`, `0022_server_stored_chat.sql`, `0023_account_profile_setup.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d`
-**Latest application-code commit:** `b9de764`
-**Latest Cloudflare Pages deployment:** https://e89cb713.productstoretn-mvp.pages.dev
+**Latest application-code commit:** `0eddf93`
+**Latest Cloudflare Pages deployment:** https://0aef18c7.productstoretn-mvp.pages.dev
 **Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
+
+### 25 October 2026 deployment update
+
+Commit `0eddf93` adds superadmin administrator invitations and an active-admin panel with regular-admin revocation. Invitees verify their email and set their own password. The SQL companion file bootstraps the first superadmin and provides a read-only active-administrator query. [The new D1 and first-superadmin setup guide](./NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md) documents a clean-database launch while retaining the current database for rollback. This deployment did not change the production D1 binding or apply database migrations. JavaScript syntax checks, `git diff --check`, and the Pages build passed; the automated test suite was not run for this update.
 
 ## Release summary
 

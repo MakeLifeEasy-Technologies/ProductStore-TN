@@ -1,10 +1,12 @@
 # ProductStore TN 1.0.0 — Operator FAQ and Release Handover
 
-**Last updated:** 24 October 2026  
-**Production branch:** `production`  
+**Last updated:** 25 October 2026
+**Production branch:** `production`
 **Custom storefront:** https://store.makelifeeasy.co.in
 
 This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
+
+The 25 October 2026 deployment is commit `0eddf93`, available at https://0aef18c7.productstoretn-mvp.pages.dev. It adds the superadmin invitation and active-admin management flow. For a separate clean D1 launch and first-owner bootstrap, use [the D1 setup guide](./NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md).
 
 ## Release status at handover
 
