@@ -35,7 +35,7 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
 - **VIS-03 — Use my language and appearance.** As a visitor or account holder, I want English/Tamil and light/dark controls so the interface remains readable to me.
   - Acceptance: changing language updates navigation labels without losing icons; theme and language controls remain reachable at phone widths; content uses the selected theme.
 - **VIS-04 — Navigate on a narrow phone.** As a phone user, I want a short, stable primary bar and a clearly labeled More menu so routes do not overflow or become tiny.
-  - Acceptance: Discover, Explore, Innovate, Messages, and More fit at 320px; profile, Following, and secondary destinations remain reachable through More or the account menu; active routes are indicated; the menu closes after navigation, outside click, or Escape.
+  - Acceptance: Discover, Explore, Innovate, Messages, and More fit at 320px; destinations that do not fit (Following, My Shop when applicable, profile, notifications, Saved picks, and Deliver with us) remain available through the mobile More menu; the desktop sidebar keeps Following, profile, notifications, and Saved picks in its main navigation and puts only Deliver with us under More; active routes are indicated; the mobile menu closes after navigation, outside click, or Escape.
 
 ### B. Account, identity, and access
 
