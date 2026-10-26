@@ -13,9 +13,24 @@ import QRCode from 'qrcode';
       languageAction:'Switch language to Tamil',
       darkModeAction:'Switch to dark appearance',
       lightModeAction:'Switch to light appearance',
-      heroKicker:'LOCAL FINDS FROM TAMIL NADU',
-      heroTitle:'Find your kind<br>of <em>local.</em>',
-      heroDescription:'Shop local. Find something made in Tamil Nadu.',
+      heroKicker:'PRODUCTS, SHOPS & MAKER UPDATES',
+      heroTitle:'Fresh from your circle and across Tamil Nadu.',
+      heroDescription:'Products from shops you follow, nearby makers, and sellers across the state.',
+      discoverFollowingKicker:'YOUR LOCAL CIRCLE',
+      discoverFollowingTitle:'Fresh from shops you follow',
+      discoverFollowingMore:'Manage followed shops',
+      discoverNoFollowsTitle:'Follow a shop to personalize Discover.',
+      discoverNoFollowsBody:'Follow local makers to see their latest products and video updates here.',
+      discoverFindShops:'Find shops to follow',
+      discoverShopsKicker:'SUGGESTED SHOPS',
+      discoverShopsTitle:'Shops to follow',
+      discoverDistrictScope:'In your district',
+      discoverStateScope:'Across Tamil Nadu',
+      discoverScopeDistrictNote:'Suggested shops in {district}',
+      discoverScopeStateNote:'Suggested shops from across Tamil Nadu',
+      discoverFollowedProducts:'New products from followed shops',
+      discoverFollowedUpdates:'Seller posts and videos',
+      discoverFollowedEmpty:'No new updates from your followed shops yet.',
       explore:'Explore the store',
       startSelling:'Start selling',
       welcomeKicker:'MADE WITH CARE IN TAMIL NADU',
@@ -40,7 +55,7 @@ import QRCode from 'qrcode';
       sellerStepOne:'Create your account',
       sellerStepTwo:'Submit your shop for review',
       sellerStepThree:'Publish after approval',
-      localEdit:'LOCAL FINDS',
+      localEdit:'ACROSS TAMIL NADU',
       sellerArtKicker:'FROM TAMIL NADU',
       sellerHere:'Your shop,<br>right here.',
       sellerOpen:'Seller sign-up is open',
@@ -48,8 +63,8 @@ import QRCode from 'qrcode';
       categoryIntro:'SHOP BY CATEGORY',
       categoryHeading:'Find your feeling.',
       marketplace:'LOCAL FINDS',
-      marketplaceHeading:'Discover local makers.',
-      viewAll:'View all',
+      marketplaceHeading:'Products from local shops',
+      viewAll:'Explore all',
       peopleToKnow:'LOCAL MAKERS',
       madeBy:'Made nearby.',
       discoverMakers:'Meet makers across Tamil Nadu.',
@@ -87,7 +102,7 @@ import QRCode from 'qrcode';
       usernameTaken:'That username is taken.',
       usernameSuggestion:'Try',
       marketplaceEmpty:'MARKETPLACE',
-      marketplaceEmptyHeading:'Across Tamil Nadu.',
+      marketplaceEmptyHeading:'New finds from Tamil Nadu',
       noResultsHeading:'No matching products yet.',
       previewEmptyHeading:'No local finds just yet.',
       catalogEmptyHeading:'Local finds are on the way.',
@@ -176,10 +191,16 @@ import QRCode from 'qrcode';
       exploreAllDistricts:'All districts',
       exploreSellersTitle:'Local sellers',
       exploreSellersKicker:'SHOP LOCALLY',
+      matchingShops:'Matching shops',
+      exploreProductsHeading:'Products',
       exploreSellersLoading:'Finding local sellers…',
       exploreSellersEmpty:'No sellers found in this district yet.',
       exploreSellersUnavailable:'Local sellers could not be loaded.',
       exploreViewShop:'View shop',
+      shopFollowersTitle:'People who follow this shop',
+      shopFollowersEmpty:'No one follows this shop yet.',
+      back:'Back',
+      backToResults:'Back to results',
       exploreProductsCount:'products',
       followSellerAction:'Follow',
       followingSellerAction:'Following',
@@ -300,9 +321,24 @@ import QRCode from 'qrcode';
       languageAction:'மொழியை ஆங்கிலத்திற்கு மாற்று',
       darkModeAction:'இருண்ட தோற்றத்திற்கு மாற்று',
       lightModeAction:'ஒளிரும் தோற்றத்திற்கு மாற்று',
-      heroKicker:'தமிழ்நாட்டில் உருவான உள்ளூர் பொருட்கள்',
-      heroTitle:'உள்ளூரில் உருவான<br><em>அருமையானவை.</em>',
-      heroDescription:'தமிழ்நாட்டில் உருவான பொருட்களை வாங்குங்கள்.',
+      heroKicker:'பொருட்கள், கடைகள் மற்றும் புதிய பதிவுகள்',
+      heroTitle:'உங்கள் கடைகள் மற்றும் தமிழ்நாடு முழுவதிலுமிருந்து புதியவை.',
+      heroDescription:'நீங்கள் பின்தொடரும் கடைகள், அருகிலுள்ள தயாரிப்பாளர்கள், மாநிலம் முழுவதிலுமுள்ள விற்பனையாளர்களின் பொருட்கள்.',
+      discoverFollowingKicker:'உங்கள் உள்ளூர் வட்டம்',
+      discoverFollowingTitle:'நீங்கள் பின்தொடரும் கடைகளின் புதியவை',
+      discoverFollowingMore:'பின்தொடரும் கடைகளை நிர்வகிக்கவும்',
+      discoverNoFollowsTitle:'Discover-ஐ தனிப்பயனாக்க ஒரு கடையைப் பின்தொடருங்கள்.',
+      discoverNoFollowsBody:'உள்ளூர் தயாரிப்பாளர்களைப் பின்தொடர்ந்து அவர்களின் புதிய பொருட்களையும் வீடியோ புதுப்பிப்புகளையும் இங்கே காணுங்கள்.',
+      discoverFindShops:'பின்தொடர கடைகளைக் கண்டறியுங்கள்',
+      discoverShopsKicker:'பரிந்துரைக்கப்படும் கடைகள்',
+      discoverShopsTitle:'பின்தொடர கடைகள்',
+      discoverDistrictScope:'உங்கள் மாவட்டத்தில்',
+      discoverStateScope:'தமிழ்நாடு முழுவதும்',
+      discoverScopeDistrictNote:'{district} மாவட்டத்தில் பரிந்துரைக்கப்படும் கடைகள்',
+      discoverScopeStateNote:'தமிழ்நாடு முழுவதிலுமுள்ள பரிந்துரைக்கப்படும் கடைகள்',
+      discoverFollowedProducts:'பின்தொடரும் கடைகளின் புதிய பொருட்கள்',
+      discoverFollowedUpdates:'விற்பனையாளர்களின் பதிவுகள் மற்றும் வீடியோக்கள்',
+      discoverFollowedEmpty:'நீங்கள் பின்தொடரும் கடைகளில் புதிய பதிவுகள் இல்லை.',
       explore:'கடைகளைப் பாருங்கள்',
       startSelling:'விற்பனையைத் தொடங்குங்கள்',
       welcomeKicker:'தமிழ்நாட்டின் அன்புடன் உருவாக்கப்பட்டது',
@@ -327,7 +363,7 @@ import QRCode from 'qrcode';
       sellerStepOne:'கணக்கை உருவாக்குங்கள்',
       sellerStepTwo:'கடை விவரங்களைச் சமர்ப்பியுங்கள்',
       sellerStepThree:'ஒப்புதல் கிடைத்ததும் பொருட்களைப் பதிவிடுங்கள்',
-      localEdit:'உள்ளூர் பொருட்கள்',
+      localEdit:'தமிழ்நாடு முழுவதும்',
       sellerArtKicker:'தமிழ்நாட்டிலிருந்து',
       sellerHere:'உங்கள் கடை,<br>இங்கே.',
       sellerOpen:'விற்பனையாளர் பதிவு திறந்துள்ளது',
@@ -335,8 +371,8 @@ import QRCode from 'qrcode';
       categoryIntro:'வகை வாரியாகப் பாருங்கள்',
       categoryHeading:'உங்களுக்குப் பிடித்ததைத் தேடுங்கள்.',
       marketplace:'உள்ளூர் பொருட்கள்',
-      marketplaceHeading:'உள்ளூர் கடைகளைக் கண்டறியுங்கள்.',
-      viewAll:'அனைத்தையும் பாருங்கள்',
+      marketplaceHeading:'உள்ளூர் கடைகளின் பொருட்கள்',
+      viewAll:'அனைத்தையும் தேடுங்கள்',
       peopleToKnow:'உள்ளூர் கடைகள்',
       madeBy:'அருகிலுள்ள படைப்புகள்.',
       discoverMakers:'தமிழ்நாட்டு படைப்பாளர்களைச் சந்தியுங்கள்.',
@@ -374,7 +410,7 @@ import QRCode from 'qrcode';
       usernameTaken:'இந்தப் பயனர் பெயர் ஏற்கெனவே பயன்பாட்டில் உள்ளது.',
       usernameSuggestion:'இதைக் முயற்சிக்கவும்:',
       marketplaceEmpty:'சந்தை',
-      marketplaceEmptyHeading:'தமிழ்நாடு முழுவதும்.',
+      marketplaceEmptyHeading:'தமிழ்நாட்டின் புதிய பொருட்கள்',
       noResultsHeading:'பொருட்கள் எதுவும் கிடைக்கவில்லை.',
       previewEmptyHeading:'உள்ளூர் பொருட்கள் விரைவில் வரும்.',
       catalogEmptyHeading:'உள்ளூர் பொருட்கள் விரைவில் வரும்.',
@@ -462,10 +498,16 @@ import QRCode from 'qrcode';
       exploreAllDistricts:'அனைத்து மாவட்டங்களும்',
       exploreSellersTitle:'உள்ளூர் விற்பனையாளர்கள்',
       exploreSellersKicker:'உள்ளூர் கடைகள்',
+      matchingShops:'பொருந்தும் கடைகள்',
+      exploreProductsHeading:'பொருட்கள்',
       exploreSellersLoading:'உள்ளூர் விற்பனையாளர்களைத் தேடுகிறது…',
       exploreSellersEmpty:'இந்த மாவட்டத்தில் விற்பனையாளர்கள் இன்னும் இல்லை.',
       exploreSellersUnavailable:'உள்ளூர் விற்பனையாளர்களை ஏற்ற முடியவில்லை.',
       exploreViewShop:'கடையைப் பாருங்கள்',
+      shopFollowersTitle:'இந்தக் கடையைப் பின்தொடர்பவர்கள்',
+      shopFollowersEmpty:'இந்தக் கடையை இன்னும் யாரும் பின்தொடரவில்லை.',
+      back:'பின் செல்லுங்கள்',
+      backToResults:'முடிவுகளுக்குத் திரும்புங்கள்',
       exploreProductsCount:'பொருட்கள்',
       followSellerAction:'பின்தொடருங்கள்',
       followingSellerAction:'பின்தொடர்கிறீர்கள்',
@@ -859,6 +901,7 @@ import QRCode from 'qrcode';
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
   let state = { ...seed, cart:savedCart, publicShop:null };
+  state.homeSellerScope='district';
   let exploreSellerSearchTimer = null;
   let accountSetupDraft=null;
   let phoneAuthMethods = { phone_auth_enabled:false, whatsapp_auth_enabled:false };
@@ -995,14 +1038,9 @@ import QRCode from 'qrcode';
         const element=home.querySelector(selector);
         if(element){if(html)element.innerHTML=value;else element.textContent=value;}
       };
-      set('.hero-copy .eyebrow',`<span></span> ${text('heroKicker')}`,true);
-      set('.hero-copy h1',text('heroTitle'),true);
-      set('.hero-copy>p',text('heroDescription'));
-      set('#exploreButton',`${text('explore')} <span>↘</span>`,true);
-      set('#heroArtKicker',text('sellerArtKicker'));
-      set('#heroArtTitle',text('sellerHere'),true);
-      set('#heroArtCaption',text('sellerOpen'));
-      set('#heroSellerCta',text('sellerSignup'));
+      set('#discoverKicker',text('heroKicker'));
+      set('#heroTitle',text('heroTitle'),true);
+      set('#heroDescription',text('heroDescription'));
       set('.category-intro small',text('categoryIntro'));
       set('.category-intro b',text('categoryHeading'));
       const hasCatalog=PREVIEW_MODE||state.products.length>0;
@@ -1178,14 +1216,96 @@ import QRCode from 'qrcode';
     if(!items.length){target.classList.add('hidden');return;}
     target.innerHTML=`<div class="section-heading"><div><div class="eyebrow plain">${currentLanguage==='ta'?'கடந்த 30 நாள் ஈடுபாட்டின் அடிப்படையில்':'RANKED BY RECENT ACTIVITY'}</div><h2>${currentLanguage==='ta'?'பிரபலமான உள்ளூர் கடைகள்':'Featured local sellers'}</h2></div></div><p class="faint">${currentLanguage==='ta'?'புதிய பொருட்கள் மற்றும் விருப்பங்களின் அடிப்படையில்; கட்டண விளம்பரம் அல்ல.':'Ranked by recent product publishing and likes, not paid placement.'}</p><div class="featured-seller-grid">${items.map((seller)=>`<article class="featured-seller-card"><button class="featured-seller-link" data-action="seller-profile" data-id="${escapeHtml(seller.slug)}">${avatar(seller.display_name,'sage',seller.avatar_url)}<span><b>${escapeHtml(seller.display_name)}</b><small>${escapeHtml(districtLabel(seller.district||'Tamil Nadu'))} · ${Number(seller.product_count)} ${currentLanguage==='ta'?'பொருட்கள்':'products'}</small></span><span class="featured-seller-arrow" aria-hidden="true">↗</span></button><small class="featured-seller-score">${text('sellerScore')} ${Number(seller.seller_score||0)}</small></article>`).join('')}</div>`;
   }
+  async function renderDiscoverSellers(force=false) {
+    const target=$('#discoverSellerList');
+    const section=$('#featuredSellersHome');
+    if(!target||!section)return;
+    const district=state.homeSellerScope==='district'&&districts.includes(state.district)?state.district:'all';
+    const key=`${district}:${state.following.join(',')}:${state.user?.sellerId||''}`;
+    if(!force&&target.dataset.key===key&&(target.dataset.loading==='true'||target.dataset.loaded==='true'))return;
+    target.dataset.key=key;
+    const requestId=Number(target.dataset.requestId||0)+1;
+    target.dataset.requestId=String(requestId);
+    target.dataset.loading='true';
+    target.dataset.loaded='false';
+    $('#discoverSellerScopeNote').textContent=district==='all'
+      ?text('discoverScopeStateNote')
+      :text('discoverScopeDistrictNote').replace('{district}',districtLabel(district));
+    $('#discoverDistrictScope').setAttribute('aria-pressed',String(district!=='all'));
+    $('#discoverStateScope').setAttribute('aria-pressed',String(district==='all'));
+    if(!API_BASE_URL){section.classList.add('hidden');return;}
+    section.classList.remove('hidden');
+    target.innerHTML=`<p class="faint">${currentLanguage==='ta'?'கடைகள் ஏற்றப்படுகின்றன…':'Loading shops…'}</p>`;
+    const result=await apiRequest(`/discovery/featured-sellers?district=${encodeURIComponent(district)}&limit=6`,{}, {silent:true});
+    if(Number(target.dataset.requestId)!==requestId)return;
+    target.dataset.loading='false';
+    target.dataset.loaded=String(Boolean(result));
+    if(!result){target.innerHTML=`<p class="faint">${text('exploreSellersUnavailable')}</p>`;return;}
+    const items=result.items||[];
+    if(!items.length){target.innerHTML=`<p class="discover-empty-note">${currentLanguage==='ta'?'இந்தப் பகுதியில் செயலில் உள்ள கடைகள் இன்னும் இல்லை.':'No active shops with published products in this area yet.'}</p>`;return;}
+    target.innerHTML=`<div class="featured-seller-grid">${items.map((seller)=>{
+      const following=state.following.includes(seller.id);
+      const ownShop=state.user?.sellerId===seller.id;
+      return `<article class="featured-seller-card"><button class="featured-seller-link" data-action="seller-profile" data-id="${escapeHtml(seller.slug)}">${avatar(seller.display_name,'sage',seller.avatar_url)}<span><b>${escapeHtml(seller.display_name)}</b><small>${escapeHtml(districtLabel(seller.district||'Tamil Nadu'))} · ${Number(seller.product_count)} ${currentLanguage==='ta'?'பொருட்கள்':'products'}</small></span><span class="featured-seller-arrow" aria-hidden="true">↗</span></button><button class="seller-followers-link" data-action="seller-followers" data-id="${escapeHtml(seller.slug)}">${Number(seller.follower_count)} ${text('followers')}</button>${ownShop?'':`<button class="follow-button ${following?'following':''}" data-action="follow" data-id="${escapeHtml(seller.id)}" aria-pressed="${following}">${following?text('followingSellerAction'):`${text('followSellerAction')} +`}</button>`}</article>`;
+    }).join('')}</div>`;
+  }
+  async function renderDiscoverFollowing(force=false) {
+    const section=$('#discoverFollowingSection');
+    const productTarget=$('#discoverFollowedProducts');
+    const updateTarget=$('#discoverFollowedUpdates');
+    if(!section||!productTarget||!updateTarget)return;
+    if(!state.user){section.classList.add('hidden');return;}
+    section.classList.remove('hidden');
+    const followingKey=state.following.slice().sort().join(',');
+    const key=`${state.user.id}:${followingKey}:${state.products.length}`;
+    if(!force&&section.dataset.key===key&&(section.dataset.loading==='true'||section.dataset.loaded==='true'))return;
+    section.dataset.key=key;
+    const requestId=Number(section.dataset.requestId||0)+1;
+    section.dataset.requestId=String(requestId);
+    section.dataset.loading='true';
+    section.dataset.loaded='false';
+    const empty=$('#discoverFollowingEmpty');
+    if(!state.following.length){
+      empty?.classList.remove('hidden');
+      $('.discover-followed-product-section',section)?.classList.add('hidden');
+      $('.discover-followed-update-section',section)?.classList.add('hidden');
+      section.dataset.loading='false';
+      section.dataset.loaded='true';
+      return;
+    }
+    empty?.classList.add('hidden');
+    $('.discover-followed-product-section',section)?.classList.remove('hidden');
+    const followedProducts=state.products.filter((product)=>state.following.includes(product.sellerId))
+      .sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,4);
+    productTarget.innerHTML=followedProducts.length?followedProducts.map(productCard).join():`<p class="faint">${text('discoverFollowedEmpty')}</p>`;
+    const updateSection=$('.discover-followed-update-section',section);
+    if(!COMMUNITY_FEATURES_ENABLED||!API_BASE_URL){updateSection?.classList.add('hidden');section.dataset.loading='false';section.dataset.loaded='true';return;}
+    updateSection?.classList.remove('hidden');
+    updateTarget.innerHTML=`<p class="faint">${currentLanguage==='ta'?'புதிய பதிவுகள் ஏற்றப்படுகின்றன…':'Loading seller updates…'}</p>`;
+    const result=await apiRequest('/community/feed?following=true&sort=latest&limit=8',{}, {silent:true});
+    if(Number(section.dataset.requestId)!==requestId)return;
+    section.dataset.loading='false';
+    section.dataset.loaded=String(Boolean(result));
+    if(!result){updateTarget.innerHTML=`<p class="faint">${currentLanguage==='ta'?'விற்பனையாளர் பதிவுகளை ஏற்ற முடியவில்லை.':'Seller updates could not be loaded.'} <button class="text-link" data-action="refresh-discover-following">${text('retry')}</button></p>`;return;}
+    const posts=result.items||[];
+    updateTarget.innerHTML=posts.length?posts.map(communityPostMarkup).join():`<p class="faint">${text('discoverFollowedEmpty')}</p>`;
+  }
   async function loadExploreSellers(target, requestId) {
     if(!target||Number(target.dataset.requestId)!==requestId)return;
     if(!API_BASE_URL){
       target.innerHTML=`<p class="faint">${text('exploreSellersUnavailable')}</p>`;
       return;
     }
+    const hasShopFilters=Boolean(state.exploreQuery.trim())||state.exploreDistrict!=='all'||state.exploreCategory!=='All';
     const params=new URLSearchParams({district:state.exploreDistrict||'all',q:state.exploreQuery.trim()});
-    const response=await apiRequest(`/discovery/sellers?${params}`,{}, {silent:true});
+    let response;
+    if(hasShopFilters){
+      params.set('category',state.exploreCategory==='All'?'':state.exploreCategory);
+      params.set('limit','12');
+      response=await apiRequest(`/discovery/sellers?${params}`,{}, {silent:true});
+    }else{
+      response=await apiRequest('/discovery/featured-sellers?district=all&limit=4&sort=random',{}, {silent:true});
+    }
     if(Number(target.dataset.requestId)!==requestId)return;
     if(!response){
       target.innerHTML=`<div class="explore-sellers-message"><p>${text('exploreSellersUnavailable')}</p><button class="text-button" data-action="retry-explore-sellers">${text('retry')}</button></div>`;
@@ -1196,7 +1316,7 @@ import QRCode from 'qrcode';
       const following=state.following.includes(seller.id)||seller.viewer_follows;
       const ownShop=state.user?.sellerId===seller.id;
       const description=seller.description||seller.bio||'';
-      return `<article class="explore-seller-card"><div class="explore-seller-main"><button class="explore-seller-profile" data-action="seller-profile" data-id="${escapeHtml(seller.slug)}" aria-label="${escapeHtml(text('exploreViewShop'))}: ${escapeHtml(seller.display_name)}">${avatar(seller.display_name,'sage',seller.avatar_url)}<span><b>${escapeHtml(seller.display_name)}</b><small>${escapeHtml(districtLabel(seller.district||'Tamil Nadu'))}</small></span><span class="featured-seller-arrow" aria-hidden="true">↗</span></button>${description?`<p>${escapeHtml(description)}</p>`:''}<div class="explore-seller-meta"><span>${Number(seller.product_count)} ${text('exploreProductsCount')}</span><span>${Number(seller.follower_count)} ${text('followers')}</span></div></div><div class="explore-seller-actions">${ownShop?'':`<button class="follow-button ${following?'following':''}" data-action="follow" data-id="${escapeHtml(seller.id)}" aria-pressed="${following}">${following?text('followingSellerAction'):`${text('followSellerAction')} +`}</button>`}<button class="text-button" data-action="seller-profile" data-id="${escapeHtml(seller.slug)}">${text('exploreViewShop')}</button></div></article>`;
+      return `<article class="explore-seller-card"><div class="explore-seller-main"><button class="explore-seller-profile" data-action="seller-profile" data-id="${escapeHtml(seller.slug)}" aria-label="${escapeHtml(text('exploreViewShop'))}: ${escapeHtml(seller.display_name)}">${avatar(seller.display_name,'sage',seller.avatar_url)}<span><b>${escapeHtml(seller.display_name)}</b><small>${escapeHtml(districtLabel(seller.district||'Tamil Nadu'))}</small></span><span class="featured-seller-arrow" aria-hidden="true">↗</span></button>${description?`<p>${escapeHtml(description)}</p>`:''}<div class="explore-seller-meta"><span>${Number(seller.product_count)} ${text('exploreProductsCount')}</span><button class="seller-followers-link" data-action="seller-followers" data-id="${escapeHtml(seller.slug)}">${Number(seller.follower_count)} ${text('followers')}</button></div></div><div class="explore-seller-actions">${ownShop?'':`<button class="follow-button ${following?'following':''}" data-action="follow" data-id="${escapeHtml(seller.id)}" aria-pressed="${following}">${following?text('followingSellerAction'):`${text('followSellerAction')} +`}</button>`}<button class="text-button" data-action="seller-profile" data-id="${escapeHtml(seller.slug)}">${text('exploreViewShop')}</button></div></article>`;
     }).join('')}</div>`:`<p class="explore-sellers-message">${text('exploreSellersEmpty')}</p>`;
   }
   function scheduleExploreSellers() {
@@ -1215,6 +1335,11 @@ import QRCode from 'qrcode';
     const products=state.products.filter((product)=>exploreMatches(product)
       &&(state.exploreDistrict==='all'||product.sellerDistrict===state.exploreDistrict));
     const extended=state.products.filter((product)=>product.deliveryOver30&&exploreMatches(product));
+    const hasShopFilters=Boolean(state.exploreQuery.trim())||state.exploreDistrict!=='all'||state.exploreCategory!=='All';
+    const shopHeading=$('#featuredSellersExplore h2');
+    if(shopHeading)shopHeading.textContent=hasShopFilters?text('matchingShops'):text('discoverShopsTitle');
+    const productHeading=$('#exploreProductsHeading');
+    if(productHeading)productHeading.textContent=state.exploreDistrict==='all'?text('exploreTitle'):districtLabel(state.exploreDistrict);
     const sortByReach=(a,b)=>Number(b.followerCount||0)-Number(a.followerCount||0)
       ||Number(b.likeCount||0)-Number(a.likeCount||0);
     results.innerHTML=products.length
@@ -1232,7 +1357,7 @@ import QRCode from 'qrcode';
       return `<option value="${escapeHtml(category.code)}" ${state.exploreCategory===category.code?'selected':''}>${escapeHtml(label)}</option>`;
     }).join('');
     const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${state.exploreDistrict===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
-    section.innerHTML=`<div class="explore-head"><div class="eyebrow plain">PRODUCT STORE · TAMIL NADU</div><h1>${text('exploreTitle')}</h1><p>${text('exploreDescription')}</p></div><div class="explore-controls"><label class="explore-search"><span aria-hidden="true">⌕</span><input id="exploreSearch" type="search" value="${escapeHtml(state.exploreQuery)}" placeholder="${text('exploreSearchPlaceholder')}" autocomplete="off"></label><label><span>${text('exploreDistrict')}</span><select id="exploreDistrict"><option value="all" ${state.exploreDistrict==='all'?'selected':''}>${text('exploreAllDistricts')}</option>${districtOptions}</select></label><label><span>${text('everything')}</span><select id="exploreCategory">${categoryOptions}</select></label></div><section class="featured-sellers-section" id="featuredSellersExplore"><div class="section-heading"><div><div class="eyebrow plain">${text('exploreSellersKicker')}</div><h2>${text('exploreSellersTitle')}</h2></div></div></section><section class="extended-delivery-section" id="extendedDeliverySection"><div class="section-heading"><div><div class="eyebrow plain">${text('extendedDeliveryTitle')}</div><p>${text('extendedDeliveryNote')}</p></div></div><div class="product-grid" id="extendedDeliveryResults"></div></section><section class="explore-results-section"><div class="section-heading"><div><div class="eyebrow plain">${text('exploreAllDistricts')}</div><h2>${state.exploreDistrict==='all'?text('exploreTitle'):escapeHtml(districtLabel(state.exploreDistrict))}</h2></div></div><div class="product-grid" id="exploreResults"></div></section>`;
+    section.innerHTML=`<div class="explore-head"><div class="eyebrow plain">PRODUCT STORE · TAMIL NADU</div><h1>${text('exploreTitle')}</h1><p>${text('exploreDescription')}</p></div><div class="explore-controls"><label class="explore-search"><span aria-hidden="true">⌕</span><input id="exploreSearch" type="search" value="${escapeHtml(state.exploreQuery)}" placeholder="${text('exploreSearchPlaceholder')}" autocomplete="off"></label><label><span>${text('exploreDistrict')}</span><select id="exploreDistrict"><option value="all" ${state.exploreDistrict==='all'?'selected':''}>${text('exploreAllDistricts')}</option>${districtOptions}</select></label><label><span>${text('everything')}</span><select id="exploreCategory">${categoryOptions}</select></label></div><section class="featured-sellers-section" id="featuredSellersExplore"><div class="section-heading"><div><div class="eyebrow plain">${state.exploreQuery||state.exploreDistrict!=='all'||state.exploreCategory!=='All'?text('exploreSellersKicker'):text('discoverShopsKicker')}</div><h2>${state.exploreQuery||state.exploreDistrict!=='all'||state.exploreCategory!=='All'?text('matchingShops'):text('discoverShopsTitle')}</h2></div></div></section><section class="extended-delivery-section" id="extendedDeliverySection"><div class="section-heading"><div><div class="eyebrow plain">${text('extendedDeliveryTitle')}</div><p>${text('extendedDeliveryNote')}</p></div></div><div class="product-grid" id="extendedDeliveryResults"></div></section><section class="explore-results-section"><div class="section-heading"><div><div class="eyebrow plain">${text('exploreProductsHeading')}</div><h2 id="exploreProductsHeading">${state.exploreDistrict==='all'?text('exploreTitle'):escapeHtml(districtLabel(state.exploreDistrict))}</h2></div></div><div class="product-grid" id="exploreResults"></div></section>`;
     const toolbarSearch=$('#searchInput');
     if(toolbarSearch)toolbarSearch.value=state.exploreQuery;
     renderExploreResults();
@@ -1257,31 +1382,13 @@ import QRCode from 'qrcode';
       if(nearby)return nearby;
       return (b.likeCount||0)-(a.likeCount||0);
     });
-    $('#productGrid').innerHTML = products.length ? products.map(productCard).join('') : `<div class="empty-state product-empty"><span>${state.search||state.selectedCategory!=='All'?'⌕':'✳'}</span><h2>${state.search||state.selectedCategory!=='All'?'No matching products yet.':PREVIEW_MODE?'No local finds just yet.':'The local marketplace is getting started.'}</h2><p>${state.search||state.selectedCategory!=='All'?'Try a different search or category.':PREVIEW_MODE?'Try another search or category. The good stuff is still out there.':'Approved seller products will appear here as they are published. Be among the first to bring your shop online.'}</p>${state.search||state.selectedCategory!=='All'?'<button class="button-dark" data-action="clear-filters">Clear filters <span>↗</span></button>':!PREVIEW_MODE?'<button class="button-dark" data-action="auth-seller">Open a seller account <span>↗</span></button>':''}</div>`;
+    $('#productGrid').innerHTML = products.length ? products.map(productCard).join() : `<div class="empty-state product-empty"><span>${state.search||state.selectedCategory!=='All'?'⌕':'✳'}</span><h2>${state.search||state.selectedCategory!=='All'?'No matching products yet.':PREVIEW_MODE?'No local finds just yet.':'No published products yet.'}</h2><p>${state.search||state.selectedCategory!=='All'?'Try a different search or category.':PREVIEW_MODE?'Try another search or category. The good stuff is still out there.':'New products will appear here as approved sellers publish them. Use the shop suggestions above to discover active local makers.'}</p>${state.search||state.selectedCategory!=='All'?'<button class="button-dark" data-action="clear-filters">Clear filters <span>↗</span></button>':''}</div>`;
     const hasCatalog=PREVIEW_MODE||state.products.length>0;
     document.body.classList.toggle('catalog-empty',!hasCatalog);
-    $('.feed-section .eyebrow').innerHTML=hasCatalog?'THE LOCAL EDIT <span class="heading-line"></span>':'MARKETPLACE <span class="heading-line"></span>';
-    $('.feed-section h2').innerHTML=hasCatalog?'A good place to <em>begin.</em>':'A new home for <em>local finds.</em>';
-    $('#viewAll').classList.toggle('hidden',!hasCatalog);
-    const featured=state.products.find((product)=>product.image&&product.mediaType!=='video');
-    const heroImage=$('#heroImage');
-    const heroCaption=$('#heroCaption');
-    $('#heroEmptyArt').classList.toggle('hidden',hasCatalog);
-    if(featured){
-      heroImage.src=featured.image;
-      heroImage.alt=featured.name;
-      heroImage.classList.remove('hidden');
-      $('#heroProductName').textContent=featured.name;
-      $('#heroSellerName').textContent=featured.seller;
-      heroCaption.classList.remove('hidden');
-    }else{
-      heroImage.removeAttribute('src');
-      heroImage.classList.add('hidden');
-      heroCaption.classList.add('hidden');
-    }
-    renderMakers();
+    $('#viewAll').classList.remove('hidden');
     renderCategories();
-    void loadFeaturedSellers($('#featuredSellersHome'),'all');
+    void renderDiscoverSellers();
+    void renderDiscoverFollowing();
     applyLanguage();
   }
   function renderMakers() {
@@ -1647,7 +1754,7 @@ import QRCode from 'qrcode';
     $('.mobile-nav').classList.remove('hidden');
     if(page)renderPage(page);
     window.scrollTo({top:0});
-    (page==='explore'?$('#searchInput'):$('#exploreButton')).focus();
+    (page==='explore'?$('#searchInput'):$('#viewAll')||$('#searchInput'))?.focus();
   }
   function openHowItWorks() {
     const sellerAction=state.user
@@ -2037,7 +2144,7 @@ import QRCode from 'qrcode';
   }
   function adaptApiProduct(item) {
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
-    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,sellerSlug:item.seller.slug,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,deliveryRadiusKm:Number(item.seller.delivery_radius_km||0),deliveryOver30:item.seller.delivery_over_30===true,sellerContactEnabled:item.seller.contact_enabled===true,followerCount:Number(item.seller.follower_count||0),name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,rating:'New',likeCount:Number(item.like_count||0),liked:false};
+    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,sellerSlug:item.seller.slug,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,deliveryRadiusKm:Number(item.seller.delivery_radius_km||0),deliveryOver30:item.seller.delivery_over_30===true,sellerContactEnabled:item.seller.contact_enabled===true,followerCount:Number(item.seller.follower_count||0),name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,createdAt:item.created_at||'',rating:'New',likeCount:Number(item.like_count||0),liked:false};
   }
   async function openSellerProfile(slug,{pushHistory=true}={}) {
     if(!slug||!API_BASE_URL)return;
@@ -2076,13 +2183,16 @@ import QRCode from 'qrcode';
     const delivery=seller.delivery_over_30?text('delivery30Plus'):seller.delivery_radius_km?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
     const map=data.map_url?`<a class="text-link" href="${escapeHtml(data.map_url)}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:'';
     const message=seller.contact_enabled?`<button class="button-dark" data-action="message-maker" data-id="${escapeHtml(seller.id)}">${text('messageSeller')} <span>↗</span></button>`:'';
+    const isFollowing=state.following.includes(seller.id);
+    const follow=state.user&&state.user.sellerId!==seller.id?`<button class="follow-button ${isFollowing?'following':''}" data-action="follow" data-id="${escapeHtml(seller.id)}" aria-pressed="${isFollowing}">${isFollowing?text('followingSellerAction'):`${text('followSellerAction')} +`}</button>`:'';
     target.innerHTML=`<article class="public-shop-page">
+      <button class="text-link public-shop-back" data-action="shop-history-back">← ${text('backToResults')}</button>
       <div class="public-shop-ad">
         <div class="public-shop-brand"><span class="eyebrow">${text('shopPublicLabel')}</span><span class="shop-district">${escapeHtml(districtLabel(seller.district||'TAMIL NADU'))} · ${text('profileRoleSeller')}</span></div>
         <div class="public-shop-intro">${profileAvatar({name:seller.display_name},'S',seller.avatar_url)}<div><h1>${escapeHtml(seller.display_name)}</h1><p class="shop-owner">${escapeHtml(seller.owner_name||'')} ${seller.owner_username?`· @${escapeHtml(seller.owner_username)}`:''}</p></div></div>
         <p class="public-shop-description">${escapeHtml(seller.business_description||seller.bio||text('shopPageTitle'))}</p>
-        <div class="public-shop-stats"><span>${Number(seller.follower_count||0)} ${text(Number(seller.follower_count||0)===1?'follower':'followers')}</span><span>${text('sellerScore')} ${Number(seller.seller_score||0)}</span><span>${escapeHtml(delivery)}</span></div><small class="score-context">${text('sellerScoreContext')}</small>
-        <div class="profile-actions"><button class="button-dark" data-action="shop-products">${text('shopBrowse')} <span>↓</span></button>${message}${map}</div>
+        <div class="public-shop-stats"><button class="seller-followers-link" data-action="seller-followers" data-id="${escapeHtml(seller.slug)}">${Number(seller.follower_count||0)} ${text(Number(seller.follower_count||0)===1?'follower':'followers')}</button><span>${text('sellerScore')} ${Number(seller.seller_score||0)}</span><span>${escapeHtml(delivery)}</span></div><small class="score-context">${text('sellerScoreContext')}</small>
+        <div class="profile-actions"><button class="button-dark" data-action="shop-products">${text('shopBrowse')} <span>↓</span></button>${follow}${message}${map}</div>
         <p class="public-shop-note">${text('shopDeliveryNote')}</p>
       </div>
       <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>${text('productsVideos')}</h2></div><button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div>
@@ -2115,8 +2225,9 @@ import QRCode from 'qrcode';
       toast(text('shopQrUnavailable'));
     }
   }
-  async function openCommunityProfile(userId) {
+  async function openCommunityProfile(userId,{pushHistory=false}={}) {
     if(!userId)return;
+    if(pushHistory){const profileUrl=new URL('/',window.location.origin);profileUrl.hash=`member/${encodeURIComponent(userId)}`;window.history.pushState({},'',profileUrl);}
     const result=await apiRequest(`/community/users/${encodeURIComponent(userId)}`,{}, {silent:true});
     if(!result?.user){toast('This public profile could not be loaded.');return;}
     const user=result.user;
@@ -2125,13 +2236,27 @@ import QRCode from 'qrcode';
     const scoreSummary=scoreLabel?` · ${text(scoreLabel)} ${Number(user.role==='seller'?user.seller_score:user.innovate_score||0)}`:'';
     const followButton=state.user&&state.user.id!==user.id?`<button class="follow-button ${user.viewer_follows?'following':''}" data-action="follow-shopper" data-id="${escapeHtml(user.id)}" data-following="${Boolean(user.viewer_follows)}">${user.viewer_follows?'Following':'Follow +'}</button>`:'';
     const posts=(result.posts||[]).map((post)=>creatorPostMarkup(post,user.display_name)).join('');
-    showModal(`<div class="modal-kicker">${escapeHtml(districtLabel(user.district||'TAMIL NADU'))} · ${role}</div><h2 id="modalTitle">${escapeHtml(user.display_name)}</h2><p>@${escapeHtml(user.username)} · ${Number(user.follower_count)} ${text(Number(user.follower_count)===1?'follower':'followers')}${scoreSummary}</p><p>${escapeHtml(user.bio||'')}</p><div class="profile-actions">${user.seller_slug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.seller_slug)}">${text('shopProfile')} ↗</button>`:''}${followButton}</div><h3>${text('innovate')}</h3>${scoreLabel?`<p class="faint">${text(user.role==='seller'?'sellerScoreRules':'scoreRules')}</p>`:''}<div class="creator-post-grid">${posts||`<p class="faint">${currentLanguage==='ta'?'பகிரப்பட்ட பதிவுகள் இன்னும் இல்லை.':'No public posts yet.'}</p>`}</div>`);
+    showModal(`<button class="text-link profile-back-button" type="button" data-action="profile-history-back">← ${text('back')}</button><div class="modal-kicker">${escapeHtml(districtLabel(user.district||'TAMIL NADU'))} · ${role}</div><h2 id="modalTitle">${escapeHtml(user.display_name)}</h2><p>@${escapeHtml(user.username)} · ${Number(user.follower_count)} ${text(Number(user.follower_count)===1?'follower':'followers')}${scoreSummary}</p><p>${escapeHtml(user.bio||'')}</p><div class="profile-actions">${user.seller_slug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.seller_slug)}">${text('shopProfile')} ↗</button>`:''}${followButton}</div><h3>${text('innovate')}</h3>${scoreLabel?`<p class="faint">${text(user.role==='seller'?'sellerScoreRules':'scoreRules')}</p>`:''}<div class="creator-post-grid">${posts||`<p class="faint">${currentLanguage==='ta'?'பகிரப்பட்ட பதிவுகள் இன்னும் இல்லை.':'No public posts yet.'}</p>`}</div>`);
+  }
+  async function openSellerFollowers(slug) {
+    if(!slug)return;
+    showModal(`<div class="modal-kicker">${text('followers')}</div><h2 id="modalTitle">${text('shopFollowersTitle')}</h2><p class="faint">${text('exploreSellersLoading')}</p>`);
+    const result=await apiRequest(`/sellers/${encodeURIComponent(slug)}/followers`,{}, {silent:true});
+    if(!result){$('#modalBody').insertAdjacentHTML('beforeend',`<p class="faint">${text('exploreSellersUnavailable')}</p>`);return;}
+    const items=result.items||[];
+    showModal(`<div class="modal-kicker">${text('followers')}</div><h2 id="modalTitle">${text('shopFollowersTitle')}</h2>${items.length?`<div class="seller-followers-list">${items.map((user)=>`<button type="button" class="seller-follower-row" data-action="follower-profile" data-id="${escapeHtml(user.id)}" data-shop-slug="${escapeHtml(user.seller_slug||'')}"><span class="seller-follower-avatar">${escapeHtml((user.display_name||'M').slice(0,1).toUpperCase())}</span><span><b>${escapeHtml(user.display_name)}</b><small>@${escapeHtml(user.username)} · ${escapeHtml(districtLabel(user.district||'Tamil Nadu'))}</small></span><span aria-hidden="true">↗</span></button>`).join('')}</div>`:`<p class="faint">${text('shopFollowersEmpty')}</p>`}`);
+  }
+  async function openSellerFollowerProfile(userId,shopSlug) {
+    if(shopSlug){await openSellerProfile(shopSlug);return;}
+    await openCommunityProfile(userId,{pushHistory:true});
   }
   async function processAccountLink() {
     if(!API_BASE_URL)return;
     const url=new URL(window.location.href);const linkParams=new URLSearchParams(url.hash.slice(1));const verifyToken=linkParams.get('verify_token');const resetToken=linkParams.get('reset_token');
     const shopRoute=url.hash.match(/^#shop\/([a-z0-9-]{1,100})$/i);
     if(shopRoute){await openSellerProfile(decodeURIComponent(shopRoute[1]),{pushHistory:false});return;}
+    const memberRoute=url.hash.match(/^#member\/([0-9a-f-]{36})$/i);
+    if(memberRoute){await openCommunityProfile(decodeURIComponent(memberRoute[1]));return;}
     if(verifyToken){url.hash='';window.history.replaceState({},'',url);const result=await apiRequest('/auth/verify-email',{method:'POST',body:JSON.stringify({token:verifyToken})});if(result?.email_verified){if(state.user)state.user.emailVerified=true;persist();renderPage('profile');toast(result.message||'Your email is verified.');}return;}
     if(resetToken){url.hash='';window.history.replaceState({},'',url);passwordResetModal(resetToken);}
   }
@@ -2454,6 +2579,16 @@ import QRCode from 'qrcode';
     if(button.dataset.page&&button.dataset.action!=='close-modal'){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const action=button.dataset.action;const id=button.dataset.id;
     if(action==='retry-explore-sellers'){scheduleExploreSellers();return;}
+    if(action==='seller-followers'){void openSellerFollowers(id);return;}
+    if(action==='follower-profile'){void openSellerFollowerProfile(id,button.dataset.shopSlug);return;}
+    if(action==='profile-history-back'){if(window.location.hash.startsWith('#member/'))window.history.back();else closeModal();return;}
+    if(action==='shop-history-back'){if(window.history.length>1)window.history.back();else{state.publicShop=null;renderPage('explore');}return;}
+    if(action==='discover-seller-scope'){
+      state.homeSellerScope=button.dataset.scope==='all'?'all':'district';
+      void renderDiscoverSellers(true);
+      return;
+    }
+    if(action==='refresh-discover-following'){void renderDiscoverFollowing(true);return;}
     if(action==='welcome-guide'){openHowItWorks();return;}
     if(action==='welcome-browse'){dismissWelcome(null);authModal('signup','buyer');return;}
     if(action==='welcome-signup'){dismissWelcome(null);authModal('signup',button.dataset.role==='seller'?'seller':'buyer');return;}
@@ -2593,7 +2728,7 @@ import QRCode from 'qrcode';
     }
   });
   document.addEventListener('input',(event)=>{
-    if(event.target.id==='exploreSearch'){state.exploreQuery=event.target.value;renderExploreResults();}
+    if(event.target.id==='exploreSearch'){state.exploreQuery=event.target.value;$('#searchInput').value=state.exploreQuery;renderExploreResults();}
     const deliveryForm=event.target.closest('.delivery-settings-form,#sellerApplicationForm');
     if(deliveryForm){
       const checkbox=deliveryForm.querySelector('[name="delivery_over_30"]');
@@ -2881,7 +3016,7 @@ import QRCode from 'qrcode';
   $('#searchInput').addEventListener('input',(event)=>{
     state.exploreQuery=event.target.value;
     if(document.querySelector('.page-view:not(.hidden)')?.id!=='view-explore')renderPage('explore');
-    else renderExplore();
+    else {const exploreSearch=$('#exploreSearch');if(exploreSearch)exploreSearch.value=state.exploreQuery;renderExploreResults();}
   });
   $('#sellerCta').addEventListener('click',()=>state.user?.role==='seller'?renderPage('profile'):authModal('signup','seller'));
   $('#helpButton')?.addEventListener('click',supportInfoModal);
@@ -2889,12 +3024,12 @@ import QRCode from 'qrcode';
   $('#accountButton').addEventListener('click',()=>state.user?toggleAccountMenu():authModal('login'));
   $('#topMessages').addEventListener('click',()=>{renderPage('messages');});
   $('#cartButton').addEventListener('click',openCart);
-  $('#exploreButton').addEventListener('click',()=>renderPage('explore'));
-  $('#viewAll').addEventListener('click',()=>{state.selectedCategory='All';state.search='';$('#searchInput').value='';renderHomeGrid();$('#productGrid').scrollIntoView({behavior:'smooth'});});
-  $('#allMakers').addEventListener('click',()=>renderPage('following'));
   window.addEventListener('popstate',()=>{
     const route=window.location.hash.match(/^#shop\/([a-z0-9-]{1,100})$/i);
     if(route){openSellerProfile(decodeURIComponent(route[1]),{pushHistory:false});return;}
+    const memberRoute=window.location.hash.match(/^#member\/([0-9a-f-]{36})$/i);
+    if(memberRoute){void openCommunityProfile(decodeURIComponent(memberRoute[1]));return;}
+    if(!$('#modalBackdrop').classList.contains('hidden'))closeModal();
     if(!$('#view-shop').classList.contains('hidden')){state.publicShop=null;renderPage('home');}
   });
   document.addEventListener('keydown',(event)=>{

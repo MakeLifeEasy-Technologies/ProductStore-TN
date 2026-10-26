@@ -2591,6 +2591,8 @@ async function sendConversationMessage(request, db, auth, conversationId) {
 
 async function communityFeed(db, auth, url) {
   const viewerId = auth?.user?.id || '';
+  const followedSellersOnly = url.searchParams.get('following') === 'true';
+  if (followedSellersOnly && !viewerId) throw new HttpError(401, 'Sign in to see updates from sellers you follow.');
   const sort = url.searchParams.get('sort') === 'featured' ? 'featured' : 'latest';
   const district = url.searchParams.get('district');
   let districtName = null;
@@ -2648,6 +2650,12 @@ async function communityFeed(db, auth, url) {
     LEFT JOIN products product ON product.id = p.product_id
     WHERE p.status = 'published'
       AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+      AND (? = 0 OR EXISTS (
+        SELECT 1 FROM followed_sellers fs
+        JOIN seller_members sm ON sm.seller_id = fs.seller_id
+          AND sm.user_id = p.author_user_id AND sm.role = 'owner' AND sm.status = 'active'
+        WHERE fs.user_id = ? AND p.author_user_id <> ?
+      ))
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = p.author_user_id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = p.author_user_id AND b.blocked_user_id = ?)
       AND (r.user_id IS NULL OR (
@@ -2656,7 +2664,8 @@ async function communityFeed(db, auth, url) {
       ))
     ORDER BY CASE WHEN ? = 'featured' THEN featured_score END DESC,
       feed_created_at DESC, p.id DESC LIMIT ?`)
-    .bind(viewerId, viewerId, districtName, districtName, viewerId, viewerId, viewerId, viewerId, sort, queryLimit).all();
+    .bind(viewerId, viewerId, districtName, districtName, followedSellersOnly ? 1 : 0, viewerId, viewerId,
+      viewerId, viewerId, viewerId, viewerId, sort, queryLimit).all();
   let items = results.results;
   if (sort === 'featured') {
     const authorCounts = new Map();
@@ -2901,9 +2910,13 @@ async function featuredSellers(db, url, auth) {
   }
   const limitValue = Number(url.searchParams.get('limit') || 6);
   const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 12)) : 6;
+  const orderBy = url.searchParams.get('sort') === 'random'
+    ? 'RANDOM()'
+    : 'seller_score DESC, follower_count DESC, product_count DESC, s.created_at DESC';
   const result = await db.prepare(`SELECT s.id, s.slug, s.display_name, s.avatar_media_id,
       d.name_en AS district,
       (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
+      EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
       (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') AS product_count,
       3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
         AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
@@ -2919,10 +2932,9 @@ async function featuredSellers(db, url, auth) {
       AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active')
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = owner.id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = owner.id AND b.blocked_user_id = ?)
-      AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active')
-    ORDER BY seller_score DESC, follower_count DESC, product_count DESC, s.created_at DESC
+    ORDER BY ${orderBy}
     LIMIT ?`)
-    .bind(districtName, districtName, viewerId, viewerId, limit).all();
+    .bind(viewerId, districtName, districtName, viewerId, viewerId, limit).all();
   return json({
     items: result.results.map((seller) => ({
       ...seller,
@@ -2930,6 +2942,7 @@ async function featuredSellers(db, url, auth) {
       follower_count: Number(seller.follower_count || 0),
       product_count: Number(seller.product_count || 0),
       seller_score: Number(seller.seller_score || 0),
+      viewer_follows: Boolean(seller.viewer_follows),
     })),
     period_days: 30,
     district: districtName,
@@ -2947,6 +2960,9 @@ async function discoverSellers(db, url, auth) {
     if (!exists) throw new HttpError(422, 'Choose a valid district.');
   }
   const query = (url.searchParams.get('q') || '').trim().slice(0, 80);
+  const category = (url.searchParams.get('category') || '').trim().slice(0, 40);
+  const limitValue = Number(url.searchParams.get('limit') || 12);
+  const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 24)) : 12;
   const result = await db.prepare(`SELECT s.id, s.slug, s.display_name, s.bio, s.avatar_media_id,
       d.name_en AS district, owner.display_name AS owner_name, owner.username AS owner_username,
       sa.business_description,
@@ -2960,6 +2976,8 @@ async function discoverSellers(db, url, auth) {
     LEFT JOIN districts d ON d.id = s.home_district_id
     LEFT JOIN seller_applications sa ON sa.seller_id = s.id
     WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
+      AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+        AND (? = '' OR EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.code = ?)))
       AND (? = '' OR s.display_name LIKE ? COLLATE NOCASE
         OR owner.display_name LIKE ? COLLATE NOCASE
         OR owner.username LIKE ? COLLATE NOCASE
@@ -2967,8 +2985,8 @@ async function discoverSellers(db, url, auth) {
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = owner.id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = owner.id AND b.blocked_user_id = ?)
     ORDER BY product_count DESC, follower_count DESC, s.created_at DESC
-    LIMIT 24`)
-    .bind(viewerId, districtName, districtName, query, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, viewerId, viewerId)
+    LIMIT ?`)
+    .bind(viewerId, districtName, districtName, category, category, query, `%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`, viewerId, viewerId, limit)
     .all();
   return json({
     items: result.results.map((seller) => ({
@@ -2981,7 +2999,25 @@ async function discoverSellers(db, url, auth) {
     })),
     district: districtName,
     query,
+    category,
   });
+}
+
+async function listSellerFollowers(db, slug) {
+  const seller = await db.prepare(`SELECT s.id FROM sellers s
+    JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
+    WHERE s.slug = ? AND s.status = 'active'`).bind(slug).first();
+  if (!seller) throw new HttpError(404, 'Shop was not found.');
+  const result = await db.prepare(`SELECT u.id, u.username, u.display_name,
+      d.name_en AS district, u.account_type,
+      (SELECT s.slug FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
+        WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active'
+          AND s.status = 'active' ORDER BY s.created_at LIMIT 1) AS seller_slug
+    FROM followed_sellers fs JOIN users u ON u.id = fs.user_id AND u.status = 'active'
+    LEFT JOIN districts d ON d.id = u.shopping_district_id
+    WHERE fs.seller_id = ?
+    ORDER BY fs.created_at DESC, u.id LIMIT 100`).bind(seller.id).all();
+  return json({ items: result.results });
 }
 
 async function setCommunityUserFollow(db, auth, followedUserId, active) {
@@ -3118,6 +3154,8 @@ async function handleRequest(request, env) {
   const auth = await currentSession(request, env.DB, env);
   if (method === 'GET' && path === '/api/v1/discovery/featured-sellers') return featuredSellers(env.DB, url, auth);
   if (method === 'GET' && path === '/api/v1/discovery/sellers') return discoverSellers(env.DB, url, auth);
+  const sellerFollowers = path.match(/^\/api\/v1\/sellers\/([a-z0-9-]{1,100})\/followers$/i);
+  if (method === 'GET' && sellerFollowers) return listSellerFollowers(env.DB, sellerFollowers[1]);
   const productLikeRoute = /^\/api\/v1\/products\/[0-9a-f-]{36}\/like$/i.test(path);
   const communityBlockRoute = /^\/api\/v1\/users\/[0-9a-f-]{36}\/block$/i.test(path);
   if ((path.startsWith('/api/v1/community/') || path.startsWith('/api/v1/admin/community/') ||
