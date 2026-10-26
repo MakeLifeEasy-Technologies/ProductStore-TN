@@ -1202,7 +1202,9 @@ import QRCode from 'qrcode';
     Object.entries(navigation).forEach(([page,label])=>{
       $$('.main-nav .nav-link').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
       $$('.mobile-nav button').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
+      $$('.mobile-more-menu button').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
     });
+    setButtonText($('#mobileMoreButton'),currentLanguage==='ta'?'மேலும்':'More');
     const page=$$('.page-view').find((section)=>!section.classList.contains('hidden'))?.id.replace('view-','')||'home';
     if(search)search.placeholder=text(page==='explore'?'exploreSearchPlaceholder':'searchPlaceholder');
     const pageTitles={
@@ -2002,6 +2004,8 @@ import QRCode from 'qrcode';
     $('#crumbLabel').textContent=(currentLanguage==='ta'?tamilTitles[page]:titles[page])||(currentLanguage==='ta'?'கண்டறியுங்கள்':'Discover');
     $$('.nav-link').forEach((link)=>link.classList.toggle('active',link.dataset.page===page));
     $$('.mobile-nav button').forEach((link)=>link.classList.toggle('selected',link.dataset.page===page));
+    $('#mobileMoreButton')?.classList.toggle('selected',['ideas','following','my-shop'].includes(page));
+    $$('.mobile-more-menu [data-page]').forEach((link)=>link.classList.toggle('selected',link.dataset.page===page));
     if(page==='explore')renderExplore();
     if(page==='following')renderFollowing();
     if(page==='ideas')renderCommunity();
@@ -2467,7 +2471,7 @@ import QRCode from 'qrcode';
     const pending=state.user.sellerStatus!=='active';
     const taggableProducts=products.filter((product)=>Number(product.availableQuantity||0)>0);
     const postCards=(inventoryItems?.posts||sellerData.posts||[]).map((post)=>`<article class="seller-post-manage-card"><div class="seller-post-manage-media">${communityPostMediaMarkup(post, sellerData.seller.display_name||'Shop')}</div><div class="seller-post-manage-body"><p>${escapeHtml(post.body||'Shop update')}</p><small>${new Date(post.created_at).toLocaleDateString()} · ♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</small>${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}"><span>${escapeHtml(post.product_name||'Tagged product')}</span><b>View product ↗</b></button>`:''}<form class="seller-post-tag-form" data-id="${escapeHtml(post.id)}"><label>Product tag<select name="product_id"><option value="">No product tag</option>${taggableProducts.map((product)=>`<option value="${escapeHtml(product.id)}" ${product.id===post.product_id?'selected':''}>${escapeHtml(product.name)}</option>`).join('')}</select></label><button class="text-link">Save tag</button></form></div></article>`).join('');
-    target.innerHTML=`<header class="my-shop-hero"><div><span class="eyebrow">PRIVATE SELLER WORKSPACE</span><h1>${escapeHtml(sellerData.seller.display_name||'My Shop')}</h1><p>Manage your listings and the photos or reels customers can shop from.</p></div><div class="my-shop-actions">${!pending?'<button class="button-dark" data-action="add-product">+ Add product</button>':''}<button class="text-link" data-action="share-shop">Share shop ↗</button><button class="text-link" data-action="seller-profile" data-id="${escapeHtml(sellerData.seller.slug||'')}">View public shop ↗</button></div></header>${pending?`<section class="dashboard-section seller-approval-notice"><h2>Application ${escapeHtml(state.user.sellerStatus||'pending')}</h2><p>Your product publishing and shoppable seller posts unlock after admin approval.</p><button class="text-link" data-page="profile">Review seller application ↗</button></section>`:`<div class="my-shop-stats"><article><small>ACTIVE PRODUCTS</small><b>${products.length}</b></article><article><small>SHOP FOLLOWERS</small><b>${Number(sellerData.seller.follower_count||0)}</b></article><article><small>SELLER SCORE</small><b>${Number(sellerData.seller.seller_score||state.user.sellerScore||0)}</b></article></div><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Products</h2><p class="faint">Create, update price and stock, or archive a listing.</p></div><button class="text-link" data-action="add-product">+ Add product</button></div><div class="creator-post-grid seller-upload-grid">${products.map(sellerUploadMarkup).join('')||'<p class="faint">Your first product will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Shoppable photos &amp; reels</h2><p class="faint">Tag a product so viewers can open its order page. Remove a tag any time.</p></div><span class="faint">Add each update from its product above.</span></div><div class="seller-post-manage-list">${postCards||'<p class="faint">Your published shop posts and reels will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><h2>Orders</h2><button class="text-link" data-action="view-orders" data-mode="seller">Manage orders ↗</button></div></section>`}`;
+    target.innerHTML=`<header class="my-shop-hero"><div><span class="eyebrow">PRIVATE SELLER WORKSPACE</span><h1>${escapeHtml(sellerData.seller.display_name||'My Shop')}</h1><p>Manage your listings and the photos or reels customers can shop from.</p></div><div class="my-shop-actions">${!pending?'<button class="button-dark" data-action="add-product">+ Add product</button>':''}<button class="text-link" data-action="share-shop">Share shop ↗</button><button class="text-link" data-action="seller-profile" data-id="${escapeHtml(sellerData.seller.slug||'')}">View public shop ↗</button></div></header>${pending?`<section class="dashboard-section seller-approval-notice"><h2>Application ${escapeHtml(state.user.sellerStatus||'pending')}</h2><p>Your product publishing and shoppable seller posts unlock after admin approval.</p><button class="text-link" data-page="profile">Review seller application ↗</button></section>`:`<div class="my-shop-stats"><article><small>ACTIVE PRODUCTS</small><b>${products.length}</b></article><button type="button" class="my-shop-followers-card" data-action="seller-followers" data-id="${escapeHtml(sellerData.seller.slug||'')}" aria-label="${currentLanguage==='ta'?'கடைப் பின்தொடர்பவர்களைக் காண்க':'View shop followers'}"><small>SHOP FOLLOWERS</small><b>${Number(sellerData.seller.follower_count||0)}</b></button><article><small>SELLER SCORE</small><b>${Number(sellerData.seller.seller_score||state.user.sellerScore||0)}</b></article></div><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Products</h2><p class="faint">Create, update price and stock, or archive a listing.</p></div><button class="text-link" data-action="add-product">+ Add product</button></div><div class="creator-post-grid seller-upload-grid">${products.map(sellerUploadMarkup).join('')||'<p class="faint">Your first product will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Shoppable photos &amp; reels</h2><p class="faint">Tag a product so viewers can open its order page. Remove a tag any time.</p></div><span class="faint">Add each update from its product above.</span></div><div class="seller-post-manage-list">${postCards||'<p class="faint">Your published shop posts and reels will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><h2>Orders</h2><button class="text-link" data-action="view-orders" data-mode="seller">Manage orders ↗</button></div></section>`}`;
   }
   function sellerShopUrl(slug) {
     const url=new URL('/',window.location.origin);
@@ -2480,7 +2484,7 @@ import QRCode from 'qrcode';
     const publicSeller=state.publicShop?.seller?.slug===slug?state.publicShop.seller:null;
     const shopName=publicSeller?.display_name||state.user?.storeName||'';
     const shopDistrict=districtLabel(publicSeller?.district||state.user?.profileDistrict||state.user?.location||'Tamil Nadu');
-    showModal(`<div class="shop-share-layout"><div class="modal-kicker">${text('shopShareTitle')}</div><h2 id="modalTitle">${text('shopShareTitle')}</h2><p>${text('shopShareIntro')}</p><div class="shop-ad-poster" id="shopAdPoster"><span class="eyebrow">${text('shopPublicLabel')}</span><h3>${escapeHtml(shopName)}</h3><p>${escapeHtml(shopDistrict)}</p><img id="shopShareQr" alt="${text('shopQrAlt')}" width="224" height="224"><small>${escapeHtml(link)}</small><b>MakeLifeEasy Product Store · Tamil Nadu</b></div><label class="field shop-share-link"><span class="field-hint">${text('shopShareTitle')}</span><input id="shopShareUrl" readonly value="${escapeHtml(link)}"></label><div class="shop-share-actions"><button class="button-dark" data-action="copy-shop-link">${text('shopCopyLink')}</button><a class="text-link" id="downloadShopQr" download="${escapeHtml(slug)}-shop-qr.png">${text('shopQrDownload')}</a><button class="text-link" id="shopPrintFlyer" data-action="print-shop-flyer" disabled>${text('shopPrintFlyer')}</button></div></div>`);
+    showModal(`<div class="shop-share-layout"><div class="modal-kicker">${text('shopShareTitle')}</div><h2 id="modalTitle">${text('shopShareTitle')}</h2><p>${text('shopShareIntro')}</p><div class="shop-ad-poster" id="shopAdPoster"><span class="eyebrow">${text('shopPublicLabel')}</span><h3>${escapeHtml(shopName)}</h3><p>${escapeHtml(shopDistrict)}</p><img id="shopShareQr" alt="${text('shopQrAlt')}" width="224" height="224"><span class="shop-poster-scan">${currentLanguage==='ta'?'கடையைப் பார்க்க QR குறியீட்டை ஸ்கேன் செய்யுங்கள்':'Scan to visit this shop'}</span><small>${escapeHtml(link)}</small><b class="shop-poster-brand"><span aria-hidden="true">m</span> MakeLifeEasy <strong>Product Store</strong></b></div><label class="field shop-share-link"><span class="field-hint">${text('shopShareTitle')}</span><input id="shopShareUrl" readonly value="${escapeHtml(link)}"></label><div class="shop-share-actions"><button class="button-dark" data-action="copy-shop-link">${text('shopCopyLink')}</button><a class="text-link" id="downloadShopQr" download="${escapeHtml(slug)}-shop-qr.png">${text('shopQrDownload')}</a><button class="text-link" id="shopPrintFlyer" data-action="print-shop-flyer" disabled>${text('shopPrintFlyer')}</button></div></div>`);
     try {
       const image=await QRCode.toDataURL(link,{errorCorrectionLevel:'Q',margin:2,width:448,color:{dark:'#182118',light:'#ffffff'}});
       const qr=$('#shopShareQr');
@@ -2507,13 +2511,17 @@ import QRCode from 'qrcode';
     const posts=(result.posts||[]).map((post)=>creatorPostMarkup(post,user.display_name)).join('');
     showModal(`<button class="text-link profile-back-button" type="button" data-action="profile-history-back">← ${text('back')}</button><div class="modal-kicker">${escapeHtml(districtLabel(user.district||'TAMIL NADU'))} · ${role}</div><h2 id="modalTitle">${escapeHtml(user.display_name)}</h2><p>@${escapeHtml(user.username)} · ${Number(user.follower_count)} ${text(Number(user.follower_count)===1?'follower':'followers')}${scoreSummary}</p><p>${escapeHtml(user.bio||'')}</p><div class="profile-actions">${user.seller_slug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.seller_slug)}">${text('shopProfile')} ↗</button>`:''}${followButton}</div><h3>${text('innovate')}</h3>${scoreLabel?`<p class="faint">${text(user.role==='seller'?'sellerScoreRules':'scoreRules')}</p>`:''}<div class="creator-post-grid">${posts||`<p class="faint">${currentLanguage==='ta'?'பகிரப்பட்ட பதிவுகள் இன்னும் இல்லை.':'No public posts yet.'}</p>`}</div>`);
   }
-  async function openSellerFollowers(slug) {
+  async function openSellerFollowers(slug,offset=0) {
     if(!slug)return;
     showModal(`<div class="modal-kicker">${text('followers')}</div><h2 id="modalTitle">${text('shopFollowersTitle')}</h2><p class="faint">${text('exploreSellersLoading')}</p>`);
-    const result=await apiRequest(`/sellers/${encodeURIComponent(slug)}/followers`,{}, {silent:true});
+    const result=await apiRequest(`/sellers/${encodeURIComponent(slug)}/followers?limit=20&offset=${offset}`,{}, {silent:true});
     if(!result){$('#modalBody').insertAdjacentHTML('beforeend',`<p class="faint">${text('exploreSellersUnavailable')}</p>`);return;}
     const items=result.items||[];
-    showModal(`<div class="modal-kicker">${text('followers')}</div><h2 id="modalTitle">${text('shopFollowersTitle')}</h2>${items.length?`<div class="seller-followers-list">${items.map((user)=>`<button type="button" class="seller-follower-row" data-action="follower-profile" data-id="${escapeHtml(user.id)}" data-shop-slug="${escapeHtml(user.seller_slug||'')}"><span class="seller-follower-avatar">${escapeHtml((user.display_name||'M').slice(0,1).toUpperCase())}</span><span><b>${escapeHtml(user.display_name)}</b><small>@${escapeHtml(user.username)} · ${escapeHtml(districtLabel(user.district||'Tamil Nadu'))}</small></span><span aria-hidden="true">↗</span></button>`).join('')}</div>`:`<p class="faint">${text('shopFollowersEmpty')}</p>`}`);
+    const total=Number(result.total||0);
+    const start=total?offset+1:0;
+    const end=offset+items.length;
+    const pageText=currentLanguage==='ta'?`${total} பேரில் ${start}–${end} காட்டப்படுகிறது`:`Showing ${start}–${end} of ${total}`;
+    showModal(`<div class="modal-kicker">${text('followers')}</div><h2 id="modalTitle">${text('shopFollowersTitle')}</h2>${items.length?`<div class="seller-followers-list">${items.map((user)=>`<button type="button" class="seller-follower-row" data-action="follower-profile" data-id="${escapeHtml(user.id)}" data-shop-slug="${escapeHtml(user.seller_slug||'')}"><span class="seller-follower-avatar">${escapeHtml((user.display_name||'M').slice(0,1).toUpperCase())}</span><span><b>${escapeHtml(user.display_name)}</b><small>@${escapeHtml(user.username)} · ${escapeHtml(districtLabel(user.district||'Tamil Nadu'))}</small></span><span aria-hidden="true">↗</span></button>`).join('')}</div><div class="seller-followers-pagination"><small>${pageText}</small><div><button type="button" class="text-link" data-action="seller-followers-page" data-id="${escapeHtml(slug)}" data-offset="${Math.max(0,offset-20)}" ${offset===0?'disabled':''}>${currentLanguage==='ta'?'முந்தையது':'Previous'}</button><button type="button" class="text-link" data-action="seller-followers-page" data-id="${escapeHtml(slug)}" data-offset="${Number(result.next_offset??offset)}" ${result.next_offset===null?'disabled':''}>${currentLanguage==='ta'?'அடுத்து':'Next'}</button></div></div>`:`<p class="faint">${text('shopFollowersEmpty')}</p>`}`);
   }
   async function openSellerFollowerProfile(userId,shopSlug) {
     if(shopSlug){await openSellerProfile(shopSlug);return;}
@@ -2677,11 +2685,16 @@ import QRCode from 'qrcode';
     const user=state.user;$('#topAvatar').textContent=user?(user.name||user.storeName||'Y').slice(0,1).toUpperCase():'G';
     const operationsRole=['admin','superadmin'].includes(user?.role);
     const shopperRole=['buyer','shopper'].includes(user?.role);
-    $$('.nav-link[data-page],.mobile-nav [data-page]').forEach((item)=>{
+    $$('.nav-link[data-page],.mobile-nav [data-page],.mobile-more-menu [data-page]').forEach((item)=>{
       const visible=!operationsRole||item.dataset.page==='profile';
       item.classList.toggle('hidden',!visible);
       item.setAttribute('aria-hidden',String(!visible));
     });
+    $('#mobileMoreButton')?.classList.toggle('hidden',operationsRole);
+    if(operationsRole){
+      $('#mobileMoreMenu')?.classList.add('hidden');
+      $('#mobileMoreButton')?.setAttribute('aria-expanded','false');
+    }
     $$('.seller-workspace-nav').forEach((item)=>item.classList.toggle('hidden',user?.role!=='seller'));
     $('#accountButton').title=user?`${user.name} · ${user.role}`:`${text('signIn')} / ${text('createAccount')}`;
     $('#accountButton').setAttribute('aria-label',user?text('accountProfile'):text('signIn'));
@@ -2941,7 +2954,14 @@ import QRCode from 'qrcode';
       else{renderPage(page);window.scrollTo({top:0,behavior:'smooth'});}
       return;
     }
-    if(button.dataset.page&&button.dataset.action!=='close-modal'){event.preventDefault();const page=button.dataset.page;renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
+    if(action==='mobile-more'){
+      const menu=$('#mobileMoreMenu');
+      const expanded=button.getAttribute('aria-expanded')==='true';
+      menu?.classList.toggle('hidden',expanded);
+      button.setAttribute('aria-expanded',String(!expanded));
+      return;
+    }
+    if(button.dataset.page&&button.dataset.action!=='close-modal'){event.preventDefault();const page=button.dataset.page;$('#mobileMoreMenu')?.classList.add('hidden');$('#mobileMoreButton')?.setAttribute('aria-expanded','false');renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const id=button.dataset.id;
     if(action==='retry-explore-sellers'){scheduleExploreSellers();return;}
     if(action==='welcome-account-settings'){closeModal();openAccountSettings();return;}
@@ -2950,6 +2970,7 @@ import QRCode from 'qrcode';
     if(action==='seller-application'){showModal(sellerApplicationFormMarkup(state.user),'seller-application-modal');return;}
     if(action==='explore-mode'){state.exploreMode=button.dataset.mode==='shops'?'shops':'products';renderExploreResults();return;}
     if(action==='seller-followers'){void openSellerFollowers(id);return;}
+    if(action==='seller-followers-page'){void openSellerFollowers(id,Number(button.dataset.offset||0));return;}
     if(action==='follower-profile'){void openSellerFollowerProfile(id,button.dataset.shopSlug);return;}
     if(action==='profile-history-back'){if(window.location.hash.startsWith('#member/'))window.history.back();else closeModal();return;}
     if(action==='shop-history-back'){if(window.history.length>1)window.history.back();else{state.publicShop=null;renderPage('explore');}return;}
@@ -3107,6 +3128,13 @@ import QRCode from 'qrcode';
     else if(action==='close-modal'){const page=button.dataset.page;closeModal();if(page){renderPage(page);window.scrollTo({top:0,behavior:'smooth'});}}
   }
   document.addEventListener('click',handleClick);
+  document.addEventListener('click',(event)=>{
+    const menu=$('#mobileMoreMenu');
+    if(!menu?.classList.contains('hidden')&&!event.target.closest('#mobileMoreMenu,#mobileMoreButton')){
+      menu.classList.add('hidden');
+      $('#mobileMoreButton')?.setAttribute('aria-expanded','false');
+    }
+  });
   document.addEventListener('change',(event)=>{
     if(event.target.id==='communityDistrict'){state.communityDistrict=event.target.value;renderCommunity();}
     if(event.target.id==='exploreDistrict'){state.exploreDistrict=event.target.value;renderExploreResults();}
@@ -3455,6 +3483,14 @@ import QRCode from 'qrcode';
   document.addEventListener('keydown',(event)=>{
     if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#searchInput').focus();}
     const menu=$('#accountMenu');
+    const mobileMenu=$('#mobileMoreMenu');
+    if(event.key==='Escape'&&!mobileMenu.classList.contains('hidden')){
+      mobileMenu.classList.add('hidden');
+      $('#mobileMoreButton')?.setAttribute('aria-expanded','false');
+      $('#mobileMoreButton')?.focus();
+      event.preventDefault();
+      return;
+    }
     if(event.key==='Escape'&&!menu.classList.contains('hidden')){closeAccountMenu();$('#accountButton').focus();event.preventDefault();return;}
     if(!menu.classList.contains('hidden')&&['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
       const items=$$('[role="menuitem"]',menu);

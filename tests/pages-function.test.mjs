@@ -50,6 +50,8 @@ function mockEnv({
   passwordLoginUser = null,
   adminSellerRows = [],
   publicSellerRow = null,
+  sellerFollowerRows = [],
+  sellerFollowerCount = 0,
   publicSellerProducts = [productRow],
   discoverySellerRows = [],
   communityFeedRows = [],
@@ -74,6 +76,7 @@ function mockEnv({
             return passwordLoginUser;
           }
           if (sql.includes('FROM sellers s') && sql.includes('JOIN seller_members sm')) return publicSellerRow;
+          if (sql.includes('SELECT COUNT(*) AS total_count FROM followed_sellers')) return { total_count: sellerFollowerCount };
           if (sql.includes('SELECT COUNT(*) AS account_count FROM users WHERE account_type = ?')) {
             return { account_count: accountCountsByType[values[0]] || 0 };
           }
@@ -94,6 +97,7 @@ function mockEnv({
           return sql.includes('SELECT 1') ? { value: 1 } : null;
         },
         async all() {
+          if (sql.includes('FROM followed_sellers fs JOIN users u')) return { results: sellerFollowerRows };
           if (sql.includes('FROM community_posts p')) return { results: communityFeedRows };
           if (sql.includes('FROM sellers s') && sql.includes('s.bio, s.avatar_media_id')) {
             return { results: discoverySellerRows };
@@ -290,6 +294,40 @@ function authenticatedEnv({
     sellerId,
   };
 }
+
+test('seller follower list uses bounded pagination and reports the total', async () => {
+  const env = mockEnv({
+    publicSellerRow: { id: 'seller-id' },
+    sellerFollowerRows: [{ id: 'member-id', username: 'local.member', display_name: 'Local Member' }],
+    sellerFollowerCount: 25,
+  });
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/sellers/local-shop/followers?limit=10&offset=10'),
+    env,
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    items: [{ id: 'member-id', username: 'local.member', display_name: 'Local Member' }],
+    total: 25,
+    limit: 10,
+    offset: 10,
+    next_offset: 11,
+  });
+});
+
+test('seller follower list rejects invalid pagination and unknown shops', async () => {
+  const env = mockEnv({ publicSellerRow: { id: 'seller-id' } });
+  const invalid = await onRequest({
+    request: new Request('https://store.example/api/v1/sellers/local-shop/followers?limit=51'),
+    env,
+  });
+  assert.equal(invalid.status, 422);
+  const missing = await onRequest({
+    request: new Request('https://store.example/api/v1/sellers/missing-shop/followers'),
+    env: mockEnv(),
+  });
+  assert.equal(missing.status, 404);
+});
 
 test('readiness route checks D1 and returns ready', async () => {
   const response = await onRequest({

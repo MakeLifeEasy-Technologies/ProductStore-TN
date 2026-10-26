@@ -119,7 +119,21 @@
       </footer>
     </main>
   </div>
-  <nav class="mobile-nav hidden"><button class="selected" data-page="home"><span>⌂</span>Discover</button><button data-page="explore"><span>⌕</span>Explore</button><button data-page="ideas"><span>✳</span>Innovate</button><button data-page="following"><span>◎</span>People</button><button data-page="my-shop" class="seller-workspace-nav hidden"><span>⌂</span>My Shop</button><button data-page="messages"><span>✉</span>Messages</button><button data-page="profile"><span>◉</span>You</button></nav>
+  <nav class="mobile-nav hidden" aria-label="Main navigation">
+    <button class="selected" data-page="home"><span>⌂</span>Discover</button>
+    <button data-page="explore"><span>⌕</span>Explore</button>
+    <button data-page="ideas"><span>✳</span>Innovate</button>
+    <button data-page="following"><span>◎</span>People</button>
+    <button data-page="my-shop" class="seller-workspace-nav hidden"><span>⌂</span>My Shop</button>
+    <button data-page="messages"><span>✉</span>Messages</button>
+    <button data-page="profile"><span>◉</span>You</button>
+    <button type="button" id="mobileMoreButton" data-action="mobile-more" aria-expanded="false" aria-controls="mobileMoreMenu"><span>⋯</span>More</button>
+  </nav>
+  <div class="mobile-more-menu hidden" id="mobileMoreMenu" role="menu" aria-label="More pages">
+    <button type="button" role="menuitem" data-page="ideas"><span>✳</span>Innovate</button>
+    <button type="button" role="menuitem" data-page="following"><span>◎</span>People</button>
+    <button type="button" role="menuitem" data-page="my-shop" class="seller-workspace-nav hidden"><span>⌂</span>My Shop</button>
+  </div>
   <div class="modal-backdrop hidden" id="modalBackdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div id="modalBody"></div></section></div>
   <script src="/runtime-config.js"></script><script src="/app.js" type="module"></script>
 </body>

@@ -3139,11 +3139,21 @@ async function discoverSellers(db, url, auth) {
   });
 }
 
-async function listSellerFollowers(db, slug) {
+async function listSellerFollowers(db, slug, url) {
   const seller = await db.prepare(`SELECT s.id FROM sellers s
     JOIN seller_members sm ON sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active'
     WHERE s.slug = ? AND s.status = 'active'`).bind(slug).first();
   if (!seller) throw new HttpError(404, 'Shop was not found.');
+  const limitValue = Number(url.searchParams.get('limit') || 20);
+  const offsetValue = Number(url.searchParams.get('offset') || 0);
+  if (!Number.isSafeInteger(limitValue) || limitValue < 1 || limitValue > 50) {
+    throw new HttpError(422, 'Choose a follower page size from 1 to 50.');
+  }
+  if (!Number.isSafeInteger(offsetValue) || offsetValue < 0 || offsetValue > 1000000) {
+    throw new HttpError(422, 'The follower page is invalid.');
+  }
+  const count = await db.prepare('SELECT COUNT(*) AS total_count FROM followed_sellers WHERE seller_id = ?')
+    .bind(seller.id).first();
   const result = await db.prepare(`SELECT u.id, u.username, u.display_name,
       d.name_en AS district, u.account_type,
       (SELECT s.slug FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
@@ -3152,8 +3162,15 @@ async function listSellerFollowers(db, slug) {
     FROM followed_sellers fs JOIN users u ON u.id = fs.user_id AND u.status = 'active'
     LEFT JOIN districts d ON d.id = u.shopping_district_id
     WHERE fs.seller_id = ?
-    ORDER BY fs.created_at DESC, u.id LIMIT 100`).bind(seller.id).all();
-  return json({ items: result.results });
+    ORDER BY fs.created_at DESC, u.id LIMIT ? OFFSET ?`).bind(seller.id, limitValue, offsetValue).all();
+  const total = Number(count?.total_count || 0);
+  return json({
+    items: result.results,
+    total,
+    limit: limitValue,
+    offset: offsetValue,
+    next_offset: offsetValue + result.results.length < total ? offsetValue + result.results.length : null,
+  });
 }
 
 async function setCommunityUserFollow(db, auth, followedUserId, active) {
@@ -3349,7 +3366,7 @@ async function handleRequest(request, env) {
   if (method === 'GET' && path === '/api/v1/discovery/featured-sellers') return featuredSellers(env.DB, url, auth);
   if (method === 'GET' && path === '/api/v1/discovery/sellers') return discoverSellers(env.DB, url, auth);
   const sellerFollowers = path.match(/^\/api\/v1\/sellers\/([a-z0-9-]{1,100})\/followers$/i);
-  if (method === 'GET' && sellerFollowers) return listSellerFollowers(env.DB, sellerFollowers[1]);
+  if (method === 'GET' && sellerFollowers) return listSellerFollowers(env.DB, sellerFollowers[1], url);
   const productLikeRoute = /^\/api\/v1\/products\/[0-9a-f-]{36}\/like$/i.test(path);
   const communityBlockRoute = /^\/api\/v1\/users\/[0-9a-f-]{36}\/block$/i.test(path);
   if ((path.startsWith('/api/v1/community/') || path.startsWith('/api/v1/admin/community/') ||
