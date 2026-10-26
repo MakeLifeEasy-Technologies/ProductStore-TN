@@ -26,6 +26,7 @@ import QRCode from 'qrcode';
       discoverShopsTitle:'Shops to follow',
       discoverDistrictScope:'In your district',
       discoverStateScope:'Across Tamil Nadu',
+      discoverScopeChoose:'Choose shop area',
       discoverScopeDistrictNote:'Suggested shops in {district}',
       discoverScopeStateNote:'Suggested shops from across Tamil Nadu',
       discoverFollowedProducts:'New products from followed shops',
@@ -371,6 +372,7 @@ import QRCode from 'qrcode';
       discoverShopsTitle:'பின்தொடர கடைகள்',
       discoverDistrictScope:'உங்கள் மாவட்டத்தில்',
       discoverStateScope:'தமிழ்நாடு முழுவதும்',
+      discoverScopeChoose:'கடைகளைத் தேடும் பகுதியைத் தேர்ந்தெடுக்கவும்',
       discoverScopeDistrictNote:'{district} மாவட்டத்தில் பரிந்துரைக்கப்படும் கடைகள்',
       discoverScopeStateNote:'தமிழ்நாடு முழுவதிலுமுள்ள பரிந்துரைக்கப்படும் கடைகள்',
       discoverFollowedProducts:'பின்தொடரும் கடைகளின் புதிய பொருட்கள்',
@@ -2705,7 +2707,7 @@ import QRCode from 'qrcode';
   function syncLocation() {
     const label=`${districtLabel(state.district)}, ${currentLanguage==='ta'?'தமிழ்நாடு':'Tamil Nadu'}`;
     $('#locationName').textContent=label;$('#topLocationName').textContent=label;
-    $('#locationSwitch').setAttribute('aria-label',`Shopping in ${label}. Choose another district.`);
+    $('#locationSwitch').setAttribute('aria-label',currentLanguage==='ta'?`${label} பகுதியில் வாங்குகிறீர்கள். வேறு மாவட்டத்தைத் தேர்ந்தெடுக்கவும்.`:`Shopping in ${label}. Choose another district.`);
   }
   async function toggleFollow(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Following is not available yet.');return;}if(!state.user){authModal('login');return;}const adding=!state.following.includes(id);if(API_BASE_URL){const result=await apiRequest(`/users/me/following/${encodeURIComponent(id)}`,{method:adding?'PUT':'DELETE',body:'{}'});if(!result)return;}state.following=adding?[...state.following,id]:state.following.filter((item)=>item!==id);persist();renderHomeGrid();renderPage(document.querySelector('.page-view:not(.hidden)')?.id.replace('view-','')||'home');toast(adding?'You’re following this maker.':'Removed from your following list.'); }
   async function toggleCommunityUserFollow(id,following) {
@@ -3422,6 +3424,7 @@ import QRCode from 'qrcode';
       :!shell.classList.contains('sidebar-collapsed');
     localStorage.setItem(SIDEBAR_KEY,String(expandedNow));
     syncSidebarToggle();
+    $('.discover-scope-switch')?.setAttribute('aria-label',text('discoverScopeChoose'));
   });
   window.addEventListener('resize',()=>{
     applySidebarPreference();
