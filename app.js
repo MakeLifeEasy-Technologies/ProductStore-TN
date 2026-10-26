@@ -41,6 +41,7 @@ import QRCode from 'qrcode';
       welcomeSeller:'I have a shop',
       welcomeExistingAccount:'Already have an account?',
       welcomeHowItWorks:'How it works',
+      welcomeGuideShortLabel:'Guide',
       welcomeGuideNote:'Simple steps for shoppers and sellers',
       journeyKicker:'MADE FOR TAMIL NADU',
       journeyTitle:'A local marketplace for everyone.',
@@ -426,6 +427,7 @@ import QRCode from 'qrcode';
       welcomeSeller:'எனக்கு ஒரு கடை உள்ளது',
       welcomeExistingAccount:'ஏற்கெனவே கணக்கு உள்ளதா?',
       welcomeHowItWorks:'எப்படிச் செயல்படுகிறது',
+      welcomeGuideShortLabel:'வழிகாட்டி',
       welcomeGuideNote:'வாடிக்கையாளர், விற்பனையாளர் வழிகாட்டி',
       journeyKicker:'தமிழ்நாட்டிற்காக உருவான சந்தை',
       journeyTitle:'அனைவருக்கும் உள்ளூர் சந்தை.',
@@ -1209,6 +1211,8 @@ import QRCode from 'qrcode';
     welcomeSet('#welcomeSigninButton',text('signIn'));
     welcomeSet('#welcomeReopenTitle',text('welcomeHowItWorks'));
     welcomeSet('#welcomeReopenNote',text('welcomeGuideNote'));
+    welcomeSet('#welcomeReopenMobileLabel',text('welcomeGuideShortLabel'));
+    $('#welcomeReopenButton')?.setAttribute('aria-label',text('welcomeHowItWorks'));
     applyTheme(currentTheme);
     const home=$('#view-home');
     if(home){
@@ -3715,7 +3719,7 @@ import QRCode from 'qrcode';
   welcomeReopenButton.className='welcome-reopen-button';
   welcomeReopenButton.id='welcomeReopenButton';
   welcomeReopenButton.dataset.action='welcome-open';
-  welcomeReopenButton.innerHTML='<span class="welcome-reopen-icon" aria-hidden="true">✳</span><span class="welcome-reopen-copy"><strong id="welcomeReopenTitle"></strong><small id="welcomeReopenNote"></small></span>';
+  welcomeReopenButton.innerHTML='<span class="welcome-reopen-icon" aria-hidden="true">✳</span><span class="welcome-reopen-copy"><strong id="welcomeReopenTitle"></strong><small id="welcomeReopenNote"></small></span><span class="welcome-reopen-mobile-label" id="welcomeReopenMobileLabel" aria-hidden="true"></span>';
   $('#themeToggle').before(welcomeReopenButton);
   $('#welcomeLanguageToggle').addEventListener('click',()=>applyLanguage(currentLanguage==='en'?'ta':'en'));
   $('#sidebarToggle')?.addEventListener('click',()=>{

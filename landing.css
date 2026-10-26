@@ -272,6 +272,10 @@
   line-height: 1.2;
 }
 
+.welcome-reopen-mobile-label {
+  display: none;
+}
+
 .welcome-language-toggle:hover,
 .welcome-reopen-button:hover {
   transform: translateY(-1px);
@@ -665,17 +669,25 @@
 
 @media (max-width: 600px) {
   .welcome-reopen-button {
-    max-width: min(205px, calc(100vw - 170px));
+    width: auto;
+    max-width: min(145px, calc(100vw - 170px));
+    min-height: 38px;
     min-width: 0;
+    flex: 0 0 auto;
+    gap: 6px;
+    padding: 4px 9px 4px 5px;
+    white-space: nowrap;
   }
 
   .welcome-reopen-copy {
-    min-width: 0;
-    white-space: normal;
+    display: none;
   }
 
-  .welcome-reopen-copy small {
-    white-space: normal;
+  .welcome-reopen-mobile-label {
+    display: inline;
+    font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   .welcome-shell {
