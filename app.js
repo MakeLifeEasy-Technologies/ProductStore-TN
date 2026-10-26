@@ -1045,8 +1045,18 @@ import QRCode from 'qrcode';
   }
   function setButtonText(button, label) {
     if(!button)return;
-    const icon=button.querySelector('.nav-icon');
-    button.replaceChildren(...(icon?[icon]:[]),document.createTextNode(label));
+    const icon=button.querySelector(':scope > .nav-icon');
+    let labelNode=button.querySelector(':scope > .nav-label');
+    if(!labelNode){
+      labelNode=document.createElement('span');
+      labelNode.className='nav-label';
+      if(icon)icon.after(labelNode);
+      else button.append(labelNode);
+    }
+    Array.from(button.childNodes)
+      .filter((node)=>node.nodeType===Node.TEXT_NODE)
+      .forEach((node)=>node.remove());
+    labelNode.textContent=label;
     button.setAttribute('aria-label',label);
     button.title=label;
   }
@@ -1198,6 +1208,9 @@ import QRCode from 'qrcode';
       messages:currentLanguage==='ta'?'செய்திகள்':'Messages',
       'my-shop':currentLanguage==='ta'?'என் கடை':'My Shop',
       profile:currentLanguage==='ta'?'என் சுயவிவரம்':'My profile',
+      saved:currentLanguage==='ta'?'சேமித்தவை':'Saved picks',
+      plans:currentLanguage==='ta'?'விற்பனையாளர் திட்டம்':'Seller plans',
+      careers:currentLanguage==='ta'?'விநியோகப் பணிகள்':'Deliver with us',
     };
     Object.entries(navigation).forEach(([page,label])=>{
       $$('.main-nav .nav-link').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
@@ -1205,6 +1218,8 @@ import QRCode from 'qrcode';
       $$('.mobile-more-menu button').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
     });
     setButtonText($('#mobileMoreButton'),currentLanguage==='ta'?'மேலும்':'More');
+    setButtonText($('#mobileNotificationsLink'),text('notifications'));
+    $('#mobileMoreMenu')?.setAttribute('aria-label',currentLanguage==='ta'?'மேலும் பக்கங்கள்':'More pages');
     const page=$$('.page-view').find((section)=>!section.classList.contains('hidden'))?.id.replace('view-','')||'home';
     if(search)search.placeholder=text(page==='explore'?'exploreSearchPlaceholder':'searchPlaceholder');
     const pageTitles={
@@ -2002,10 +2017,26 @@ import QRCode from 'qrcode';
     $$('.page-view').forEach((section)=>section.classList.add('hidden'));
     const section=$(`#view-${page}`); if(section)section.classList.remove('hidden');
     $('#crumbLabel').textContent=(currentLanguage==='ta'?tamilTitles[page]:titles[page])||(currentLanguage==='ta'?'கண்டறியுங்கள்':'Discover');
-    $$('.nav-link').forEach((link)=>link.classList.toggle('active',link.dataset.page===page));
-    $$('.mobile-nav button').forEach((link)=>link.classList.toggle('selected',link.dataset.page===page));
-    $('#mobileMoreButton')?.classList.toggle('selected',['ideas','following','my-shop'].includes(page));
-    $$('.mobile-more-menu [data-page]').forEach((link)=>link.classList.toggle('selected',link.dataset.page===page));
+    $$('.nav-link').forEach((link)=>{
+      const active=link.dataset.page===page;
+      link.classList.toggle('active',active);
+      if(active)link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    });
+    $$('.mobile-nav button[data-page]').forEach((link)=>{
+      const active=link.dataset.page===page;
+      link.classList.toggle('selected',active);
+      if(active)link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    });
+    const moreActive=['following','my-shop','profile','saved','plans','careers'].includes(page);
+    $('#mobileMoreButton')?.classList.toggle('selected',moreActive);
+    $$('.mobile-more-menu [data-page]').forEach((link)=>{
+      const active=link.dataset.page===page;
+      link.classList.toggle('selected',active);
+      if(active)link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    });
     if(page==='explore')renderExplore();
     if(page==='following')renderFollowing();
     if(page==='ideas')renderCommunity();
@@ -2681,10 +2712,39 @@ import QRCode from 'qrcode';
     $('#accountButton').setAttribute('aria-expanded','true');
     menu.querySelector('[data-action="account-profile"]')?.focus();
   }
+  function ensureMobileMoreLinks() {
+    const menu=$('#mobileMoreMenu');
+    if(!menu)return;
+    const pages=[
+      {page:'saved',icon:'♡',en:'Saved picks',ta:'சேமித்தவை'},
+      {page:'plans',icon:'✳',en:'Seller plans',ta:'விற்பனையாளர் திட்டம்'},
+      {page:'careers',icon:'↗',en:'Deliver with us',ta:'விநியோகப் பணிகள்'},
+    ];
+    pages.forEach(({page,icon,en,ta})=>{
+      let button=menu.querySelector(`[data-page="${page}"]`);
+      if(!button){
+        button=document.createElement('button');
+        button.type='button';
+        button.setAttribute('role','menuitem');
+        button.dataset.page=page;
+        const iconNode=document.createElement('span');
+        iconNode.className='nav-icon';
+        iconNode.setAttribute('aria-hidden','true');
+        iconNode.textContent=icon;
+        const labelNode=document.createElement('span');
+        labelNode.className='nav-label';
+        button.append(iconNode,labelNode);
+        menu.append(button);
+      }
+      setButtonText(button,currentLanguage==='ta'?ta:en);
+    });
+  }
   function syncUser() {
     const user=state.user;$('#topAvatar').textContent=user?(user.name||user.storeName||'Y').slice(0,1).toUpperCase():'G';
     const operationsRole=['admin','superadmin'].includes(user?.role);
     const shopperRole=['buyer','shopper'].includes(user?.role);
+    ensureMobileMoreLinks();
+    $('.mobile-nav')?.classList.toggle('operations-mode',operationsRole);
     $$('.nav-link[data-page],.mobile-nav [data-page],.mobile-more-menu [data-page]').forEach((item)=>{
       const visible=!operationsRole||item.dataset.page==='profile';
       item.classList.toggle('hidden',!visible);

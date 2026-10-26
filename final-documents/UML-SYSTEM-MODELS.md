@@ -1,0 +1,475 @@
+# Product Store UML and system models
+
+**Scope:** Conceptual models of the currently implemented ProductStore TN web product.  
+**Status:** Living engineering documentation; diagrams are not generated from code and must be reviewed when behavior or schema changes.
+
+For user goals and acceptance criteria, see [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md). For runtime boundaries, see [End-to-end architecture](./END-TO-END-ARCHITECTURE.md).
+
+## 1. System context and use cases
+
+```mermaid
+flowchart LR
+    Visitor([Visitor])
+    Shopper([Shopper])
+    Applicant([Seller applicant])
+    Seller([Approved seller])
+    Admin([Administrator])
+    Superadmin([Superadministrator])
+    Providers([Email / OTP providers])
+    Cloudflare([Cloudflare platform APIs])
+
+    subgraph PS["MakeLifeEasy Product Store"]
+      Browse((Browse and search))
+      Account((Create account and manage profile))
+      Follow((Save products and follow shops))
+      Apply((Submit / track seller application))
+      Publish((Manage shop and publish products))
+      Share((Share public shop and QR flyer))
+      Buy((Place COD order))
+      Fulfil((Accept and fulfill order))
+      Communicate((Message seller / shopper))
+      Community((Post, like, repost, report, block))
+      Notices((Read notifications))
+      Review((Review seller applications))
+      Moderate((Review community reports))
+      Categories((Manage bilingual categories))
+      AdminOps((Manage admin access and operations))
+    end
+
+    Visitor --> Browse
+    Visitor --> Account
+    Shopper --> Browse
+    Shopper --> Follow
+    Shopper --> Apply
+    Shopper --> Buy
+    Shopper --> Communicate
+    Shopper --> Community
+    Shopper --> Notices
+    Applicant --> Apply
+    Applicant --> Notices
+    Seller --> Publish
+    Seller --> Share
+    Seller --> Fulfil
+    Seller --> Communicate
+    Seller --> Community
+    Seller --> Notices
+    Admin --> Review
+    Admin --> Moderate
+    Admin --> Categories
+    Admin --> Notices
+    Superadmin --> AdminOps
+    Superadmin --> Review
+    Providers --> Account
+    Providers --> Notices
+    Cloudflare --> AdminOps
+```
+
+**Role constraint:** admin/superadmin permissions are separate RBAC grants. They do not imply seller membership or shopper destinations. A pending seller cannot publish products or use seller fulfillment tools.
+
+## 2. Component and deployment model
+
+```mermaid
+flowchart TB
+    subgraph Client["Member or visitor device"]
+      Browser["Responsive browser UI<br/>index.html · app.js · CSS"]
+      LocalState["Browser preferences<br/>theme · language · location"]
+      Browser --> LocalState
+    end
+
+    subgraph Edge["Cloudflare Pages production"]
+      Static["Static asset delivery"]
+      Runtime["Build-generated runtime config"]
+      Functions["Pages Functions<br/>same-origin /api/v1"]
+      Static --> Browser
+      Runtime --> Browser
+      Browser -->|"HTTPS API + session cookie + CSRF on mutations"| Functions
+    end
+
+    subgraph Persistence["Cloudflare data bindings"]
+      D1[("D1 relational records<br/>accounts · roles · catalog · orders<br/>applications · notifications · community")]
+      R2[("R2 managed media")]
+      Functions --> D1
+      Functions --> R2
+    end
+
+    Email["Resend email service"]
+    Phone["Twilio Verify<br/>available only when configured"]
+    CloudAPI["Cloudflare read API<br/>superadmin usage only"]
+    Functions -->|"verification / email codes"| Email
+    Functions -.->|"phone verification when enabled"| Phone
+    Functions -->|"read-only usage query"| CloudAPI
+
+    D1 -.->|"stores media keys and metadata"| R2
+```
+
+The browser receives public feature configuration only. Server secrets remain in Cloudflare's encrypted environment. Current checkout is cash on delivery; there is no online payment processor.
+
+## 3. Domain model (conceptual ER/class view)
+
+```mermaid
+classDiagram
+    class User {
+      id
+      username
+      display_name
+      account_type
+      status
+      email_encrypted
+      district_id
+    }
+    class UserRole {
+      user_id
+      role_code
+      granted_by
+      revoked_at
+    }
+    class AuthSession {
+      id
+      user_id
+      csrf_token
+      revoked_at
+    }
+    class Seller {
+      id
+      slug
+      display_name
+      status
+      home_district_id
+    }
+    class SellerMember {
+      seller_id
+      user_id
+      role
+      status
+    }
+    class SellerApplication {
+      seller_id
+      status
+      business_address_encrypted
+      product_categories
+      review_note
+    }
+    class Category {
+      id
+      code
+      name_en
+      name_ta
+      is_active
+    }
+    class Product {
+      id
+      seller_id
+      category_id
+      status
+    }
+    class ProductVariant {
+      product_id
+      price_paise
+      available_quantity
+      is_active
+    }
+    class FollowedSeller {
+      user_id
+      seller_id
+      created_at
+    }
+    class SavedProduct {
+      user_id
+      product_id
+      created_at
+    }
+    class Order {
+      id
+      buyer_id
+      seller_id
+      status
+      payment_method
+      delivery_fields_encrypted
+    }
+    class OrderItem {
+      order_id
+      product_id
+      quantity
+    }
+    class OrderStatusEvent {
+      order_id
+      actor_user_id
+      status
+      created_at
+    }
+    class Notification {
+      user_id
+      notification_type
+      related_order_id
+      read_at
+    }
+    class CommunityPost {
+      id
+      author_user_id
+      status
+      product_id
+    }
+    class PostReport {
+      post_id
+      reporter_user_id
+      status
+      reviewed_by_user_id
+    }
+    class Conversation {
+      buyer_id
+      seller_id
+    }
+    class ChatMessage {
+      conversation_id
+      sender_user_id
+      body
+      created_at
+    }
+    class MediaAsset {
+      owner_user_id
+      storage_key
+      media_type
+      byte_size
+    }
+
+    User "1" --> "0..*" AuthSession
+    User "1" --> "0..*" UserRole
+    User "1" --> "0..*" SellerMember
+    Seller "1" --> "1..*" SellerMember
+    Seller "1" --> "0..1" SellerApplication
+    Seller "1" --> "0..*" Product
+    Category "1" --> "0..*" Product
+    Product "1" --> "1..*" ProductVariant
+    User "1" --> "0..*" FollowedSeller
+    Seller "1" --> "0..*" FollowedSeller
+    User "1" --> "0..*" SavedProduct
+    Product "1" --> "0..*" SavedProduct
+    User "1" --> "0..*" Order : shopper
+    Seller "1" --> "0..*" Order
+    Order "1" --> "1..*" OrderItem
+    Order "1" --> "0..*" OrderStatusEvent
+    User "1" --> "0..*" Notification
+    User "1" --> "0..*" CommunityPost
+    CommunityPost "1" --> "0..*" PostReport
+    User "1" --> "0..*" PostReport : reporter
+    User "1" --> "0..*" Conversation : participant
+    Seller "1" --> "0..*" Conversation
+    Conversation "1" --> "0..*" ChatMessage
+    User "1" --> "0..*" MediaAsset : owns
+```
+
+This is a conceptual relationship map, not a complete D1 schema listing. The migration files and SQL constraints are authoritative for exact columns, nullable fields, indexes, and cascade behavior. Encrypted PII is labeled as such; public profile/shop DTOs intentionally omit private contact and order details.
+
+## 4. Account and role-aware access sequence
+
+```mermaid
+sequenceDiagram
+    actor Member
+    participant UI as Browser UI
+    participant API as Pages API
+    participant DB as D1
+    participant Mail as Email provider
+
+    Member->>UI: Choose account action
+    UI->>API: Signup / password login / email code
+    API->>DB: Validate identity, username, quotas and status
+    opt Email verification or code
+      API->>Mail: Send verification / one-time code
+      Mail-->>Member: Email delivery (provider dependent)
+      Member->>UI: Enter code or follow verification link
+      UI->>API: Verify token
+      API->>DB: Record verified state
+    end
+    API->>DB: Create or validate server session
+    API-->>UI: Secure session cookie + CSRF token + role-safe user
+    UI->>UI: Apply only role-appropriate navigation and landing route
+    Member->>UI: Request protected action
+    UI->>API: Same-origin request; CSRF on mutation
+    API->>DB: Recheck session, role, ownership and allowed transition
+    API-->>UI: Result or explicit authorization/validation error
+```
+
+Google sign-in is disabled in the current production setup. Email-provider acceptance does not prove successful inbox delivery.
+
+## 5. Seller application and decision sequence
+
+```mermaid
+sequenceDiagram
+    actor Shopper
+    actor Admin
+    participant UI as Browser UI
+    participant API as Pages API
+    participant DB as D1
+    participant N as Notification service
+
+    Shopper->>UI: Choose seller application
+    UI->>API: Submit shop, district, category, delivery and policy details
+    API->>API: Validate current role and application fields
+    API->>DB: Save encrypted contact/address; status = submitted
+    API-->>UI: Pending review state
+    UI-->>Shopper: Show waiting-for-approval status
+    Admin->>UI: Open submitted applications
+    UI->>API: Load admin review queue
+    API->>DB: Verify administrator grant; load submitted applications
+    Admin->>UI: Approve or reject with note when rejecting
+    UI->>API: Submit decision
+    API->>DB: Update application/seller/account state and audit outcome
+    API->>N: Notify applicant of decision
+    N-->>DB: Store recipient-scoped in-app notification
+    API-->>UI: Return decision result
+    UI-->>Shopper: Show seller status and any review note
+```
+
+Approval enables seller membership/workspace. Rejection retains an application correction/resubmission path. Admins/superadmins are not granted seller membership as part of this flow.
+
+## 6. COD order and status notification sequence
+
+```mermaid
+sequenceDiagram
+    actor Shopper
+    actor Seller
+    participant UI as Browser UI
+    participant API as Pages API
+    participant DB as D1
+    participant N as Notifications
+
+    Shopper->>UI: Submit cart and delivery details
+    UI->>API: Place order (cash_on_delivery)
+    API->>API: Check session, checkout flag, stock and delivery eligibility
+    API->>DB: Create order, encrypted delivery fields, items, initial event
+    API->>N: Notify seller members of pending order
+    N->>DB: Persist recipient notifications
+    API-->>UI: Order number and placed state
+    UI-->>Shopper: Show awaiting seller response
+    Seller->>UI: Accept, reject, or advance fulfillment
+    UI->>API: Seller order mutation
+    API->>DB: Verify seller ownership and valid state transition
+    API->>DB: Update order and append event
+    API->>N: Notify shopper of accepted/rejected/packed/in-transit/delivered result
+    N->>DB: Persist shopper notification
+    Shopper->>UI: Open order / notification center
+    UI->>API: Read own orders and notifications
+    API->>DB: Scope records to authenticated shopper
+    API-->>UI: Return current state and event history
+```
+
+The marketplace records COD orders; the buyer pays the seller at delivery. No online payment is processed. PII must not be copied into notification content.
+
+## 7. Community report and moderation sequence
+
+```mermaid
+sequenceDiagram
+    actor Reporter
+    actor Admin
+    actor Author
+    participant UI as Browser UI
+    participant API as Pages API
+    participant DB as D1
+
+    Reporter->>UI: Report a public post
+    UI->>API: Create report
+    API->>DB: Store open report
+    API-->>UI: Confirm report received
+    Admin->>UI: Review report queue
+    UI->>API: Load open reports
+    API->>DB: Verify admin role and read queue
+    Admin->>UI: Hide post or dismiss report
+    UI->>API: Submit moderation decision
+    API->>DB: Record reviewer and decision
+    alt Hide
+      API->>DB: Hide post and resolve open reports
+      API->>DB: Notify author and reporters
+    else Dismiss
+      API->>DB: Dismiss selected report
+      API->>DB: Notify the reporter
+    end
+    API-->>UI: Updated moderation result
+    UI-->>Reporter: Show decision notification
+    UI-->>Author: Show removal notice when hidden
+```
+
+Reports enter a human review queue; the system does not promise automatic deletion based only on a report count.
+
+## 8. Follower discovery and shop visit sequence
+
+```mermaid
+sequenceDiagram
+    actor Viewer
+    participant UI as Browser UI
+    participant API as Pages API
+    participant DB as D1
+
+    Viewer->>UI: Open follower count on active shop
+    UI->>API: GET shop followers?limit=20&offset=0
+    API->>DB: Confirm active shop and count followers
+    API->>DB: Select bounded page of active public identities
+    API-->>UI: Items, total, limit, offset and next offset
+    UI-->>Viewer: Render page and previous/next controls
+    Viewer->>UI: Select a follower
+    alt Follower has active public shop
+      UI->>API: Load public shop by slug
+    else Member profile only
+      UI->>API: Load public community profile
+    end
+    API-->>UI: Return public fields and public content
+```
+
+The endpoint caps page size and does not expose private profile, contact, or order fields.
+
+## 9. State machines
+
+### Seller application lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Submitted: submit valid application
+    Submitted --> Approved: admin approves
+    Submitted --> Rejected: admin rejects with review note
+    Rejected --> Submitted: applicant corrects and resubmits
+    Approved --> [*]: seller tools unlocked
+```
+
+Application status and seller account status are related but separate records. Approval activates seller privileges; rejection requires a correction/resubmission flow.
+
+### Order lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Placed: shopper checkout
+    Placed --> Accepted: seller accepts
+    Placed --> Cancelled: seller rejects
+    Placed --> Cancelled: shopper cancels while eligible
+    Accepted --> Packed: seller packs
+    Packed --> Shipped: seller marks in transit
+    Shipped --> Delivered: seller marks delivered
+    Delivered --> [*]
+    Cancelled --> [*]
+```
+
+Each successful transition is conditional on the stored current status, seller ownership or shopper ownership, and payment/order rules. Cancellation after the eligible placed state is not performed by the online cancellation route.
+
+### Community report lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open: member reports published post
+    Open --> Resolved: admin hides post
+    Open --> Dismissed: admin dismisses report
+    Resolved --> [*]
+    Dismissed --> [*]
+```
+
+## 10. Mobile navigation interaction
+
+```mermaid
+stateDiagram-v2
+    [*] --> PrimaryNavigation
+    PrimaryNavigation --> MoreOpen: activate More
+    MoreOpen --> SecondaryPage: choose permitted destination
+    SecondaryPage --> PrimaryNavigation: route renders; menu closes
+    MoreOpen --> PrimaryNavigation: outside click or Escape
+    MoreOpen --> MoreOpen: scroll menu for additional links
+```
+
+At narrow widths, the primary bar is Discover, Explore, Innovate, Messages, and More. My profile, Following, My Shop (seller only), Notifications, Saved picks, Seller plans, and Deliver with us are reachable from More; the account avatar also opens profile/sign-out actions. Operations roles do not receive shopper/seller routes from this menu.
