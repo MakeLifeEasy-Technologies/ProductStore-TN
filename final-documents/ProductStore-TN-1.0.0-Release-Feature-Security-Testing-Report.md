@@ -7,17 +7,17 @@
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d` (historical)
-**Latest application-code commit:** `1fef5ff`
-**Latest Cloudflare Pages deployment:** https://cc012d3a.productstoretn-mvp.pages.dev
+**Latest application-code commit:** `c268490`
+**Latest Cloudflare Pages deployment:** https://71dd4328.productstoretn-mvp.pages.dev
 **Production configuration:** email authentication (Google sign-in disabled); checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
 
 ### Current production pilot update — 26 October 2026
 
-ProductStore TN remains a production pilot; version 1.0.0 has not been formally signed off. Commit `1fef5ff` adds bounded pagination to public shop-follower lists, makes the seller's own follower count an action, adds a compact mobile More menu, and refreshes the shop flyer with a smaller long-name-safe title and restrained MakeLifeEasy mark. No migration was required; production migrations through `0029_category_tamil_labels.sql` were already applied.
+ProductStore TN remains a production pilot; version 1.0.0 has not been formally signed off. Commit `c268490` retains bounded follower pagination and the refreshed shop flyer, and completes the phone navigation/More menu, repairs Tamil heading wrapping and footer-link labels, and adds the product feature/user-story and UML documentation. No migration was required; production migrations through `0029_category_tamil_labels.sql` were already applied.
 
-Validation for this update: **95 Pages tests passed, 0 failed**; the production-configured Pages build, JavaScript syntax checks, and `git diff --check` passed. Live storefront and deployment readiness both returned `{"status":"ready","database":"ok"}`; the category endpoint returned bilingual entries. Browser checks at 320px and 390px found no horizontal document overflow; the More menu was checked in English/Tamil and light/dark appearances. Production has no active product or seller listings, and no authenticated test accounts were available. Actual seller pagination data, authenticated role workspaces, flyer printing, checkout/order notifications, and moderation flows therefore were not validated end to end against production.
+Validation for this update: **95 Pages tests passed, 0 failed**; the production-configured Pages build, JavaScript syntax checks, and `git diff --check` passed. The custom storefront and Pages deployment returned HTTP 200; live readiness returned `{"status":"ready","database":"ok"}`; and the category endpoint returned eight active English/Tamil categories. Live anonymous browser checks covered nine guest-accessible route views at 320, 360, 390, and 430px in light theme, and at 320px in dark and Tamil/dark themes (54 checks; no horizontal overflow). Production has no active product or seller listings, and no authorized test accounts were available. Actual seller pagination data, authenticated role workspaces, flyer printing, checkout/order notifications, and moderation flows therefore were not validated end to end against production. The documented product roles, stories, and UML models are in [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md) and [UML system models](./UML-SYSTEM-MODELS.md).
 
 ## Release summary
 

@@ -5,12 +5,12 @@ This folder contains the operating and engineering references for the ProductSto
 ## Latest production deployment
 
 - Storefront: <https://store.makelifeeasy.co.in>
-- Pages deployment: <https://cc012d3a.productstoretn-mvp.pages.dev>
-- Source commit: `1fef5ff` on `production`
+- Pages deployment: <https://71dd4328.productstoretn-mvp.pages.dev>
+- Source commit: `c268490` on `production`
 - Production D1 schema: migrations through `0029_category_tamil_labels.sql` are applied. This deployment required no database migration.
-- Automated Pages tests: **95 passed, 0 failed**. Production-configured build, JavaScript syntax checks, and `git diff --check` passed.
-- Live readiness returned `{"status":"ready","database":"ok"}`; the category endpoint returned active bilingual categories.
-- The live storefront was checked at a 320px-wide viewport. The compact navigation and its More menu were visible and usable without horizontal document overflow.
+- Automated Pages tests: **95 passed, 0 failed**. The production-configured build, JavaScript syntax checks, and `git diff --check` passed.
+- Live readiness returned `{"status":"ready","database":"ok"}`; the category endpoint returned eight active English/Tamil categories.
+- Live browser checks covered nine guest-accessible route views at 320, 360, 390, and 430px in light theme, plus 320px in dark theme and Tamil/dark theme; all 54 route/viewport checks had no horizontal document overflow.
 - The production catalog had no active products or seller listings at this check. Authenticated seller, admin, and order workflows, a live follower list, and a physical QR scan could not be verified without appropriate accounts and live listings.
 - Checkout is cash-on-delivery only. Service-stored messages are readable by the marketplace service and are not end-to-end encrypted.
 
