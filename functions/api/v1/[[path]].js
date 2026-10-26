@@ -831,13 +831,17 @@ async function verifyGoogleCredential(credential, clientId) {
 }
 
 async function userOutput(db, env, userId) {
+  // Repair administrator accounts whose account type was changed by an older seller flow.
+  await db.prepare(`UPDATE users SET account_type = 'admin', innovate_score = 0
+    WHERE id = ? AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = users.id
+      AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL)`)
+    .bind(userId).run();
   const user = await db
     .prepare(
       `SELECT u.id, u.username, u.display_name,
               CASE WHEN u.phone_number IS NOT NULL THEN NULL ELSE COALESCE(u.email_encrypted, u.email) END AS email,
               u.bio, u.account_type, u.status, u.email_verified_at, u.phone_verified_at,
               CASE WHEN u.account_type = 'buyer'
-                AND NOT EXISTS (SELECT 1 FROM seller_members sm WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active')
                 AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL)
               THEN u.innovate_score ELSE NULL END AS innovate_score,
               (SELECT COUNT(*) FROM community_user_follows f WHERE f.followed_user_id = u.id) AS follower_count,
@@ -864,7 +868,10 @@ async function userOutput(db, env, userId) {
                 THEN '/api/v1/store-media/' || s.avatar_media_id ELSE NULL END AS seller_avatar_url
        FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
        LEFT JOIN districts d ON d.id = s.home_district_id
-       WHERE sm.user_id = ? AND sm.status = 'active' ORDER BY s.created_at`,
+       WHERE sm.user_id = ? AND sm.status = 'active'
+         AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = sm.user_id
+           AND ur.role_code IN ('admin','superadmin') AND ur.revoked_at IS NULL)
+       ORDER BY s.created_at`,
     )
     .bind(userId)
     .all();
@@ -940,6 +947,8 @@ async function sellerForUser(db, userId) {
        FROM seller_members sm JOIN sellers s ON s.id = sm.seller_id
        LEFT JOIN districts d ON d.id = s.home_district_id
        WHERE sm.user_id = ? AND sm.status = 'active' AND sm.role = 'owner'
+         AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = sm.user_id
+           AND ur.role_code IN ('admin','superadmin') AND ur.revoked_at IS NULL)
        ORDER BY s.created_at LIMIT 1`,
     )
     .bind(userId)
@@ -957,6 +966,10 @@ function slugify(value) {
 }
 
 async function createSeller(db, env, user, storeName, location) {
+  if (user.account_type === 'admin' || user.is_admin || user.is_superadmin ||
+      await db.prepare(`SELECT 1 FROM user_roles WHERE user_id = ? AND role_code IN ('admin','superadmin') AND revoked_at IS NULL LIMIT 1`).bind(user.id).first()) {
+    throw new HttpError(403, 'Administrator accounts cannot apply for seller access.');
+  }
   const sellerLimit = configuredLimit(env, 'SIGNUP_SELLER_LIMIT', PILOT_LIMIT_DEFAULTS.sellers);
   const name = String(storeName || user.display_name).trim().slice(0, 160);
   if (name.length < 2) throw new HttpError(422, 'Store name must have at least 2 characters.');
@@ -985,7 +998,7 @@ async function createSeller(db, env, user, storeName, location) {
          WHERE EXISTS (SELECT 1 FROM sellers WHERE id = ?)`,
       )
       .bind(memberId, user.id, sellerId, sellerId),
-    db.prepare(`UPDATE users SET account_type = 'seller', innovate_score = 0 WHERE id = ?
+    db.prepare(`UPDATE users SET account_type = 'seller', innovate_score = 0 WHERE id = ? AND account_type = 'seller'
       AND EXISTS (SELECT 1 FROM seller_members WHERE seller_id = ? AND user_id = ?)`)
       .bind(user.id, sellerId, user.id),
   ]);
@@ -1035,9 +1048,8 @@ async function completeAccountProfile(request, env, active) {
 }
 
 async function upgradeShopperToSeller(request, env, active) {
-  if (active.user.account_type !== 'buyer') {
-    throw new HttpError(409, 'This account already has seller access.');
-  }
+  if (active.user.is_admin || active.user.is_superadmin || active.user.account_type !== 'buyer')
+    throw new HttpError(403, 'Only shopper accounts can apply to become sellers.');
   if (await sellerForUser(env.DB, active.user.id)) {
     throw new HttpError(409, 'This account already has a seller profile.');
   }
@@ -1053,6 +1065,9 @@ async function upgradeShopperToSeller(request, env, active) {
 }
 
 async function sellerApplication(db, env, userId) {
+  const account = await db.prepare(`SELECT account_type FROM users WHERE id = ?`).bind(userId).first();
+  const adminRole = await db.prepare(`SELECT 1 FROM user_roles WHERE user_id = ? AND role_code IN ('admin','superadmin') AND revoked_at IS NULL LIMIT 1`).bind(userId).first();
+  if (!account || account.account_type === 'admin' || adminRole) throw new HttpError(403, 'Administrator accounts cannot access seller applications.');
   const seller = await sellerForUser(db, userId);
   if (!seller) throw new HttpError(403, 'Seller profile access is required.');
   const application = await db.prepare(
@@ -1060,7 +1075,7 @@ async function sellerApplication(db, env, userId) {
             COALESCE(sa.business_address_encrypted, sa.business_address) AS business_address,
             sa.district_id,
             d.name_en AS district, sa.product_categories, sa.business_description,
-            sa.policy_accepted_at, sa.status, sa.created_at,
+            sa.policy_accepted_at, sa.status, sa.created_at, sa.review_note,
             s.delivery_radius_km, s.delivery_over_30
      FROM seller_applications sa JOIN districts d ON d.id = sa.district_id
      JOIN sellers s ON s.id = sa.seller_id
@@ -1096,8 +1111,22 @@ async function publicSellerProfile(db, slug) {
     WHERE s.slug = ? AND s.status = 'active'`)
     .bind(slug).first();
   if (!seller) throw new HttpError(404, 'Shop was not found.');
-  const products = await db.prepare(`${PRODUCT_SELECT} AND s.id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 100`)
+  const products = await db.prepare(`${PRODUCT_SELECT} AND s.id = ? AND v.available_quantity > 0 ORDER BY p.created_at DESC, p.id DESC LIMIT 100`)
     .bind(seller.id).all();
+  const posts = await db.prepare(`SELECT p.id, p.author_user_id AS author_id, owner.display_name AS author_name,
+      owner.username AS author_username, 'seller' AS author_role, d.name_en AS district,
+      p.post_type, p.body, p.created_at,
+      p.attachment_media_id, p.attachment_video_id, product.id AS product_id, product.name AS product_name,
+      (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
+      (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count
+    FROM community_posts p JOIN users owner ON owner.id = p.author_user_id AND owner.status = 'active'
+    LEFT JOIN districts d ON d.id = p.district_id
+    JOIN seller_members sm ON sm.user_id = p.author_user_id
+      AND sm.seller_id = ? AND sm.role = 'owner' AND sm.status = 'active'
+    LEFT JOIN products product ON product.id = p.product_id AND product.status = 'active'
+      AND EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = product.id AND pv.is_active = 1 AND pv.available_quantity > 0)
+    WHERE p.status = 'published' AND product.id IS NOT NULL
+    ORDER BY p.created_at DESC, p.id DESC LIMIT 30`).bind(seller.id).all();
   return json({
     seller: {
       ...seller,
@@ -1109,6 +1138,11 @@ async function publicSellerProfile(db, slug) {
       seller_score: Number(seller.seller_score || 0),
     },
     products: products.results.map(mapProduct),
+    posts: posts.results.map((post) => ({
+      ...post,
+      attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
+      attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
+    })),
     map_url: seller.district
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${seller.district}, Tamil Nadu`)}`
       : null,
@@ -1154,8 +1188,10 @@ async function publicCommunityProfile(db, viewer, userId) {
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count
     FROM community_posts p
-    LEFT JOIN products product ON product.id = p.product_id
+    LEFT JOIN products product ON product.id = p.product_id AND product.status = 'active'
+      AND EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = product.id AND pv.is_active = 1 AND pv.available_quantity > 0)
     WHERE p.author_user_id = ? AND p.status = 'published'
+      AND (NOT EXISTS (SELECT 1 FROM seller_members sm2 WHERE sm2.user_id = p.author_user_id AND sm2.role = 'owner' AND sm2.status = 'active') OR product.id IS NOT NULL)
     ORDER BY p.created_at DESC, p.id DESC LIMIT 50`)
     .bind(userId).all();
   return json({
@@ -1165,7 +1201,7 @@ async function publicCommunityProfile(db, viewer, userId) {
       seller_score: Number(user.seller_score || 0),
       follower_count: Number(user.follower_count || 0),
       viewer_follows: Boolean(user.viewer_follows),
-      role: user.seller_slug ? 'seller' : user.is_superadmin ? 'superadmin' : user.is_admin ? 'admin' : user.account_type === 'buyer' ? 'shopper' : user.account_type,
+      role: user.is_superadmin ? 'superadmin' : user.is_admin ? 'admin' : user.account_type === 'buyer' ? 'shopper' : user.account_type,
     },
     posts: posts.results.map((post) => ({
       ...post,
@@ -1278,6 +1314,8 @@ async function migratePersonalData(env) {
 
 async function submitSellerApplication(request, env, auth) {
   const db = env.DB;
+  if (auth.user.account_type === 'admin' || auth.user.is_admin || auth.user.is_superadmin)
+    throw new HttpError(403, 'Administrator accounts cannot apply for seller access.');
   const seller = await sellerForUser(db, auth.user.id);
   if (!seller) throw new HttpError(403, 'Seller profile access is required.');
   const previousApplication = await db.prepare('SELECT status FROM seller_applications WHERE seller_id = ?').bind(seller.id).first();
@@ -1326,7 +1364,7 @@ async function submitSellerApplication(request, env, auth) {
          contact_phone = excluded.contact_phone, business_address = '', business_address_encrypted = excluded.business_address_encrypted,
          district_id = excluded.district_id, product_categories = excluded.product_categories,
          business_description = excluded.business_description, policy_accepted_at = excluded.policy_accepted_at,
-         status = 'submitted', reviewed_by_user_id = NULL, reviewed_at = NULL`,
+         status = 'submitted', reviewed_by_user_id = NULL, reviewed_at = NULL, review_note = NULL`,
     ).bind(applicationId, seller.id, sellerType, encryptedPhone, encryptedAddress, district.id, JSON.stringify(categoryCodes), description),
   ]);
   return json({ id: applicationId, status: 'submitted' }, 201);
@@ -1429,6 +1467,9 @@ async function grantAdminRole(db, env, actor, userId) {
     db.prepare(`UPDATE users SET innovate_score = 0 WHERE id = ?
       AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND role_code = 'admin' AND revoked_at IS NULL)`)
       .bind(userId, userId),
+    db.prepare(`UPDATE users SET account_type = 'admin' WHERE id = ?
+      AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND role_code = 'admin' AND revoked_at IS NULL)`)
+      .bind(userId, userId),
     db.prepare(
       `INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action)
        SELECT ?, ?, ?, 'admin_granted'
@@ -1524,12 +1565,8 @@ async function revokeAdminRole(db, actor, userId) {
     db.prepare("UPDATE user_roles SET revoked_at = ? WHERE user_id = ? AND role_code = 'admin' AND revoked_at IS NULL")
       .bind(revokedAt, userId),
     db.prepare(
-      `UPDATE users SET account_type = CASE
-         WHEN account_type = 'admin' THEN CASE WHEN EXISTS (
-           SELECT 1 FROM seller_members WHERE user_id = users.id AND status = 'active'
-         ) THEN 'seller' ELSE 'buyer' END
-         ELSE account_type END
-       WHERE id = ?`,
+      `UPDATE users SET account_type = 'buyer'
+       WHERE id = ? AND account_type = 'admin'`,
     ).bind(userId),
     db.prepare(
       "INSERT INTO admin_role_audit (id, actor_user_id, target_user_id, action) VALUES (?, ?, ?, 'admin_revoked')",
@@ -1669,6 +1706,12 @@ const PRODUCT_SELECT = `
 async function listProducts(db, url, includeLikeCount = false) {
   const params = [];
   let where = '';
+  const productId = url.searchParams.get('product_id');
+  if (productId) {
+    if (!/^[0-9a-f-]{36}$/i.test(productId)) throw new HttpError(422, 'Choose a valid product.');
+    where += ' AND p.id = ?';
+    params.push(productId);
+  }
   const extendedDelivery = url.searchParams.get('delivery_over_30') === 'true';
   if (extendedDelivery) where += ' AND s.delivery_over_30 = 1';
   const query = (url.searchParams.get('q') || '').trim().slice(0, 100);
@@ -1682,6 +1725,7 @@ async function listProducts(db, url, includeLikeCount = false) {
     where += ' AND c.code = ?';
     params.push(category.toLocaleLowerCase('en'));
   }
+  where += ' AND v.available_quantity > 0';
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit')) || 24));
   const productSelect = includeLikeCount
     ? PRODUCT_SELECT.replace('SELECT p.id,', 'SELECT (SELECT COUNT(*) FROM product_likes pl WHERE pl.product_id = p.id) AS like_count, p.id,')
@@ -1783,18 +1827,52 @@ async function createProduct(request, env, auth) {
 async function updateSellerProduct(request, db, auth, productId) {
   const seller = await sellerForUser(db, auth.user.id);
   if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
-  const current = await db.prepare(`SELECT p.id, v.id AS variant_id FROM products p JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1 WHERE p.id = ? AND p.seller_id = ? AND p.status = 'active'`)
+  const current = await db.prepare(`SELECT p.id, p.name, p.description, p.category_id, v.id AS variant_id FROM products p JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1 WHERE p.id = ? AND p.seller_id = ? AND p.status = 'active'`)
     .bind(productId, seller.id).first();
   if (!current) throw new HttpError(404, 'Your active product was not found.');
   const body = await readJson(request);
   const price = Number(body.price_paise);
   const quantity = Number(body.available_quantity);
+  const name = body.name == null ? current.name : String(body.name).trim();
+  const description = body.description == null ? current.description : String(body.description).trim();
+  if (name.length < 2 || name.length > 160 || description.length > 5000) throw new HttpError(422, 'Product name or description is invalid.');
   if (!Number.isInteger(price) || price < 1 || price > 100_000_000) throw new HttpError(422, 'Enter a valid product price.');
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > 10_000_000) throw new HttpError(422, 'Enter a valid product quantity.');
-  await db.prepare('UPDATE product_variants SET price_paise = ?, available_quantity = ? WHERE id = ?')
-    .bind(price, quantity, current.variant_id).run();
+  await db.batch([
+    db.prepare('UPDATE product_variants SET price_paise = ?, available_quantity = ? WHERE id = ?').bind(price, quantity, current.variant_id),
+    db.prepare('UPDATE products SET name = ?, description = ? WHERE id = ? AND seller_id = ?').bind(name, description, productId, seller.id),
+  ]);
   const row = await db.prepare(`${PRODUCT_SELECT} AND p.id = ?`).bind(productId).first();
   return json(await mapProduct(row));
+}
+
+async function listSellerProducts(db, auth) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const rows = await db.prepare(`${PRODUCT_SELECT} AND s.id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 100`)
+    .bind(seller.id).all();
+  const posts = await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at, p.product_id,
+      product.name AS product_name, p.attachment_media_id, p.attachment_video_id,
+      (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
+      (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count
+    FROM community_posts p JOIN seller_members sm ON sm.user_id = p.author_user_id
+      AND sm.seller_id = ? AND sm.role = 'owner' AND sm.status = 'active'
+    LEFT JOIN products product ON product.id = p.product_id
+    WHERE p.author_user_id = ? AND p.status = 'published'
+    ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).bind(seller.id, auth.user.id).all();
+  return json({ items: rows.results.map(mapProduct), posts: posts.results.map((post) => ({
+    ...post,
+    attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
+    attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
+  })) });
+}
+
+async function listFollowedProducts(db, auth) {
+  const rows = await db.prepare(`${PRODUCT_SELECT} AND EXISTS (
+      SELECT 1 FROM followed_sellers fs WHERE fs.seller_id = s.id AND fs.user_id = ?
+    ) AND v.available_quantity > 0 ORDER BY p.created_at DESC, p.id DESC LIMIT 100`)
+    .bind(auth.user.id).all();
+  return json({ items: rows.results.map(mapProduct) });
 }
 
 function mediaFileType(bytes, declaredType) {
@@ -2221,6 +2299,18 @@ function notificationStatement(db, userId, type, title, body, orderId = null, or
     VALUES (?, ?, ?, ?, ?, ?)`).bind(uuid(), userId, type, title, body, orderId);
 }
 
+function sellerApplicationDecisionNotification(db, userId, sellerId, status, reviewNote = '') {
+  const approved = status === 'approved';
+  const title = approved ? 'Seller application approved' : 'Seller application needs changes';
+  const body = approved
+    ? 'Your shop is approved. Seller tools are now available in your profile.'
+    : `Your seller application was not approved. ${reviewNote} Open your profile to update and resubmit it.`;
+  return db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+    SELECT ?, ?, ?, ?, ? WHERE EXISTS (
+      SELECT 1 FROM seller_applications WHERE seller_id = ? AND status = ?
+    )`).bind(uuid(), userId, `seller_application_${status}`, title, body, sellerId, status);
+}
+
 async function listOrders(db, env, auth, sellerMode = false) {
   let ownerSellerId;
   if (sellerMode) {
@@ -2592,6 +2682,7 @@ async function sendConversationMessage(request, db, auth, conversationId) {
 async function communityFeed(db, auth, url) {
   const viewerId = auth?.user?.id || '';
   const followedSellersOnly = url.searchParams.get('following') === 'true';
+  const shoppableOnly = url.searchParams.get('product_only') === 'true';
   if (followedSellersOnly && !viewerId) throw new HttpError(401, 'Sign in to see updates from sellers you follow.');
   const sort = url.searchParams.get('sort') === 'featured' ? 'featured' : 'latest';
   const district = url.searchParams.get('district');
@@ -2604,7 +2695,7 @@ async function communityFeed(db, auth, url) {
   const limitValue = Number(url.searchParams.get('limit') || 30);
   const limit = Number.isSafeInteger(limitValue) ? Math.max(1, Math.min(limitValue, 50)) : 30;
   const queryLimit = sort === 'featured' ? Math.min(50, limit * 5) : limit;
-  const results = await db.prepare(`SELECT p.id, p.post_type, p.body, p.product_id, p.created_at,
+  const results = await db.prepare(`SELECT p.id, p.post_type, p.body, product.id AS product_id, p.created_at,
       u.id AS author_id, u.username AS author_username, u.display_name AS author_name,
       CASE WHEN u.account_type = 'buyer'
                 AND NOT EXISTS (SELECT 1 FROM seller_members sm WHERE sm.user_id = u.id AND sm.role = 'owner' AND sm.status = 'active')
@@ -2647,7 +2738,8 @@ async function communityFeed(db, auth, url) {
     ) r ON r.post_id = p.id AND r.repost_rank = 1
     LEFT JOIN users reposter ON reposter.id = r.user_id AND reposter.status = 'active'
     LEFT JOIN districts d ON d.id = p.district_id
-    LEFT JOIN products product ON product.id = p.product_id
+    LEFT JOIN products product ON product.id = p.product_id AND product.status = 'active'
+      AND EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = product.id AND pv.is_active = 1 AND pv.available_quantity > 0)
     WHERE p.status = 'published'
       AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
       AND (? = 0 OR EXISTS (
@@ -2656,6 +2748,8 @@ async function communityFeed(db, auth, url) {
           AND sm.user_id = p.author_user_id AND sm.role = 'owner' AND sm.status = 'active'
         WHERE fs.user_id = ? AND p.author_user_id <> ?
       ))
+      AND (? = 0 OR product.id IS NOT NULL)
+      AND (NOT EXISTS (SELECT 1 FROM seller_members sm2 WHERE sm2.user_id = p.author_user_id AND sm2.role = 'owner' AND sm2.status = 'active') OR product.id IS NOT NULL)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = p.author_user_id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = p.author_user_id AND b.blocked_user_id = ?)
       AND (r.user_id IS NULL OR (
@@ -2665,7 +2759,7 @@ async function communityFeed(db, auth, url) {
     ORDER BY CASE WHEN ? = 'featured' THEN featured_score END DESC,
       feed_created_at DESC, p.id DESC LIMIT ?`)
     .bind(viewerId, viewerId, districtName, districtName, followedSellersOnly ? 1 : 0, viewerId, viewerId,
-      viewerId, viewerId, viewerId, viewerId, sort, queryLimit).all();
+      shoppableOnly ? 1 : 0, viewerId, viewerId, viewerId, viewerId, sort, queryLimit).all();
   let items = results.results;
   if (sort === 'featured') {
     const authorCounts = new Map();
@@ -2692,12 +2786,25 @@ async function createCommunityPost(request, db, auth) {
   if (!postType || text.length > 1200) {
     throw new HttpError(422, 'Choose a post type and enter up to 1,200 characters.');
   }
+  const seller = await sellerForUser(db, auth.user.id);
+  if (seller && seller.status !== 'active') {
+    throw new HttpError(403, 'Seller posts can be published after your shop is approved.');
+  }
   let productId = null;
+  let taggedProduct = null;
   if (body.product_id != null && body.product_id !== '') {
     if (typeof body.product_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.product_id)) throw new HttpError(422, 'Choose a valid product.');
-    const product = await db.prepare("SELECT id FROM products WHERE id = ? AND status = 'active'").bind(body.product_id).first();
-    if (!product) throw new HttpError(422, 'That product is not available to feature.');
-    productId = product.id;
+    taggedProduct = await db.prepare(`SELECT p.id, p.seller_id FROM products p WHERE p.id = ? AND p.status = 'active'
+      AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1 AND v.available_quantity > 0)`)
+      .bind(body.product_id).first();
+    if (!taggedProduct) throw new HttpError(422, 'That product is not available to feature.');
+    productId = taggedProduct.id;
+  }
+  if (seller && !productId) {
+    throw new HttpError(422, 'Choose one of your active products to tag this seller post.');
+  }
+  if (seller && taggedProduct.seller_id !== seller.id) {
+    throw new HttpError(422, 'Seller posts can only tag products from your own shop.');
   }
   let attachmentMediaId = null;
   let attachmentVideoId = null;
@@ -2744,8 +2851,8 @@ async function setCommunityInteraction(db, auth, postId, table, active) {
       .bind(postId, auth.user.id).run();
     return json({ active: true, changed: Boolean(result.meta.changes) });
   }
-  await db.prepare(`DELETE FROM ${table} WHERE post_id = ? AND user_id = ?`).bind(postId, auth.user.id).run();
-  return json({ active: false, interaction });
+  const result = await db.prepare(`DELETE FROM ${table} WHERE post_id = ? AND user_id = ?`).bind(postId, auth.user.id).run();
+  return json({ active: false, interaction, changed: Boolean(result.meta?.changes) });
 }
 
 async function setProductLike(db, auth, productId, active) {
@@ -2917,7 +3024,8 @@ async function featuredSellers(db, url, auth) {
       d.name_en AS district,
       (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
       EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
-      (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') AS product_count,
+      (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+        AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1 AND v.available_quantity > 0)) AS product_count,
       3 * (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
         AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')) +
       (SELECT COUNT(*) FROM product_likes l JOIN products p ON p.id = l.product_id
@@ -2929,7 +3037,8 @@ async function featuredSellers(db, url, auth) {
     JOIN users owner ON owner.id = sm.user_id AND owner.status = 'active'
     LEFT JOIN districts d ON d.id = s.home_district_id
     WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
-      AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active')
+      AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+        AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1 AND v.available_quantity > 0))
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = owner.id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = owner.id AND b.blocked_user_id = ?)
     ORDER BY ${orderBy}
@@ -2967,7 +3076,8 @@ async function discoverSellers(db, url, auth) {
       d.name_en AS district, owner.display_name AS owner_name, owner.username AS owner_username,
       sa.business_description,
       (SELECT COUNT(*) FROM followed_sellers fs WHERE fs.seller_id = s.id) AS follower_count,
-      (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active') AS product_count,
+      (SELECT COUNT(*) FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+        AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1 AND v.available_quantity > 0)) AS product_count,
       EXISTS (SELECT 1 FROM followed_sellers fs WHERE fs.user_id = ? AND fs.seller_id = s.id) AS viewer_follows,
       s.created_at
     FROM sellers s
@@ -2976,8 +3086,9 @@ async function discoverSellers(db, url, auth) {
     LEFT JOIN districts d ON d.id = s.home_district_id
     LEFT JOIN seller_applications sa ON sa.seller_id = s.id
     WHERE s.status = 'active' AND (? IS NULL OR d.name_en = ? COLLATE NOCASE)
-      AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
-        AND (? = '' OR EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.code = ?)))
+      AND (? = '' OR EXISTS (SELECT 1 FROM products p WHERE p.seller_id = s.id AND p.status = 'active'
+        AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1 AND v.available_quantity > 0)
+        AND EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.code = ?)))
       AND (? = '' OR s.display_name LIKE ? COLLATE NOCASE
         OR owner.display_name LIKE ? COLLATE NOCASE
         OR owner.username LIKE ? COLLATE NOCASE
@@ -3365,6 +3476,14 @@ async function handleRequest(request, env) {
     const active = await requireMutation(request, env);
     return createProduct(request, env, active);
   }
+  if (method === 'GET' && path === '/api/v1/seller/products') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listSellerProducts(env.DB, auth);
+  }
+  if (method === 'GET' && path === '/api/v1/users/me/following/products') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listFollowedProducts(env.DB, auth);
+  }
   if (method === 'POST' && path === '/api/v1/seller/media') {
     const active = await requireMutation(request, env);
     return uploadSellerMedia(request, env, active);
@@ -3373,6 +3492,37 @@ async function handleRequest(request, env) {
   if (method === 'PATCH' && sellerProduct) {
     const active = await requireMutation(request, env);
     return updateSellerProduct(request, env.DB, active, sellerProduct[1]);
+  }
+  if (method === 'DELETE' && sellerProduct) {
+    const active = await requireMutation(request, env);
+    const seller = await sellerForUser(env.DB, active.user.id);
+    if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+    const result = await env.DB.batch([
+      env.DB.prepare(`UPDATE products SET status = 'archived' WHERE id = ? AND seller_id = ? AND status = 'active'`).bind(sellerProduct[1], seller.id),
+      env.DB.prepare(`UPDATE community_posts SET product_id = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        WHERE product_id = ? AND EXISTS (SELECT 1 FROM products WHERE id = ? AND seller_id = ? AND status = 'archived')`)
+        .bind(sellerProduct[1], sellerProduct[1], seller.id),
+    ]);
+    if (!result[0]?.meta?.changes) throw new HttpError(404, 'Your active product was not found.');
+    return json({ id: sellerProduct[1], status: 'archived' });
+  }
+  const sellerPostTag = path.match(/^\/api\/v1\/community\/posts\/([0-9a-f-]{36})\/product-tag$/i);
+  if (method === 'PATCH' && sellerPostTag) {
+    const active = await requireMutation(request, env);
+    const seller = await sellerForUser(env.DB, active.user.id);
+    if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+    const body = await readJson(request);
+    const productId = body.product_id == null || body.product_id === '' ? null : String(body.product_id);
+    if (productId) {
+      const product = await env.DB.prepare(`SELECT p.id FROM products p WHERE p.id = ? AND p.seller_id = ? AND p.status = 'active'
+        AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1 AND v.available_quantity > 0)`)
+        .bind(productId, seller.id).first();
+      if (!product) throw new HttpError(422, 'Choose an active product from your own shop.');
+    }
+    const result = await env.DB.prepare(`UPDATE community_posts SET product_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      WHERE id = ? AND author_user_id = ? AND status = 'published'`).bind(productId, sellerPostTag[1], active.user.id).run();
+    if (!result.meta?.changes) throw new HttpError(404, 'Your published post was not found.');
+    return json({ id: sellerPostTag[1], product_id: productId });
   }
   if (method === 'POST' && path === '/api/v1/orders') {
     if (env.DISABLE_CHECKOUT?.toLowerCase() !== 'false') {
@@ -3540,21 +3690,43 @@ async function handleRequest(request, env) {
   if (method === 'POST' && adminDecision) {
     const active = await requireMutation(request, env);
     if (!(await isAdministrator(env.DB, active.user))) throw new HttpError(403, 'Administrator access is required.');
-    const status = adminDecision[2] === 'approve' ? 'active' : 'suspended';
+    const approved = adminDecision[2] === 'approve';
+    const status = approved ? 'active' : 'suspended';
+    const applicationStatus = approved ? 'approved' : 'rejected';
+    const decision = await readJson(request);
+    const reviewNote = String(decision.reason || '').trim();
+    if (!approved && (reviewNote.length < 8 || reviewNote.length > 500)) {
+      throw new HttpError(422, 'Add a clear review reason between 8 and 500 characters before rejecting this application.');
+    }
     const application = await env.DB.prepare(
-      "SELECT id FROM seller_applications WHERE seller_id = ? AND status = 'submitted'",
+      `SELECT sa.id, sm.user_id, u.account_type,
+              EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id
+                AND ur.role_code IN ('admin','superadmin') AND ur.revoked_at IS NULL) AS has_admin_role
+       FROM seller_applications sa JOIN seller_members sm ON sm.seller_id = sa.seller_id
+         AND sm.role = 'owner' AND sm.status = 'active'
+       JOIN users u ON u.id = sm.user_id
+       WHERE sa.seller_id = ? AND sa.status = 'submitted' LIMIT 1`,
     ).bind(adminDecision[1]).first();
     if (!application) throw new HttpError(404, 'A completed seller application awaiting review was not found.');
+    if (approved && (application.account_type === 'admin' || application.has_admin_role)) {
+      throw new HttpError(409, 'Administrator accounts cannot also receive seller access.');
+    }
     const update = await env.DB.batch([
       env.DB.prepare("UPDATE sellers SET status = ? WHERE id = ? AND status = 'pending'")
         .bind(status, adminDecision[1]),
       env.DB.prepare(
-        `UPDATE seller_applications SET status = ?, reviewed_by_user_id = ?, reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        `UPDATE seller_applications SET status = ?, review_note = ?, reviewed_by_user_id = ?, reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
          WHERE seller_id = ? AND status = 'submitted'`,
-      ).bind(adminDecision[2] === 'approve' ? 'approved' : 'rejected', active.user.id, adminDecision[1]),
+      ).bind(applicationStatus, approved ? null : reviewNote, active.user.id, adminDecision[1]),
+      ...(approved ? [env.DB.prepare(`UPDATE users SET account_type = 'seller', innovate_score = 0
+        WHERE id = (SELECT user_id FROM seller_members WHERE seller_id = ? AND role = 'owner' AND status = 'active' LIMIT 1)
+          AND account_type = 'buyer'
+          AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id = users.id AND role_code IN ('admin','superadmin') AND revoked_at IS NULL)`)
+        .bind(adminDecision[1])] : []),
+      sellerApplicationDecisionNotification(env.DB, application.user_id, adminDecision[1], applicationStatus, reviewNote),
     ]);
     if (!update[0].meta.changes || !update[1].meta.changes) throw new HttpError(404, 'Pending seller application was not found.');
-    return json({ id: adminDecision[1], status });
+    return json({ id: adminDecision[1], status: applicationStatus });
   }
   if (method === 'OPTIONS') return new Response(null, { status: 204 });
   return fail(404, 'Route not found.');

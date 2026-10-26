@@ -52,6 +52,7 @@ function mockEnv({
   publicSellerRow = null,
   publicSellerProducts = [productRow],
   discoverySellerRows = [],
+  communityFeedRows = [],
 } = {}) {
   const db = {
     prepare(sql) {
@@ -93,6 +94,7 @@ function mockEnv({
           return sql.includes('SELECT 1') ? { value: 1 } : null;
         },
         async all() {
+          if (sql.includes('FROM community_posts p')) return { results: communityFeedRows };
           if (sql.includes('FROM sellers s') && sql.includes('s.bio, s.avatar_media_id')) {
             return { results: discoverySellerRows };
           }
@@ -663,7 +665,7 @@ test('community video uploads validate WebM signatures and persist video metadat
 });
 
 test('verified users can publish a community post with an owned video attachment', async () => {
-  const auth = authenticatedEnv();
+  const auth = authenticatedEnv({ accountType: 'buyer' });
   auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
   const session = await sessionCookie('community-video-post-session');
   const videoId = '00000000-0000-4000-8000-000000000008';
@@ -1040,7 +1042,7 @@ test('seller discovery searches active local shops even when they have no produc
     description: 'Handwoven home goods',
   }]);
   assert.equal(env.calls.some((sql) => sql.includes('s.status = \'active\'') &&
-    sql.includes('owner.username LIKE ?') && sql.includes('LIMIT 24')), true);
+    sql.includes('owner.username LIKE ?') && sql.includes('LIMIT ?')), true);
 });
 
 test('shopper follow toggles require a signed-in account and persist a community follow', async () => {

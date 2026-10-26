@@ -4,10 +4,10 @@
 
 | Role | How it is assigned | Page access currently implemented |
 | --- | --- | --- |
-| Shopper | Public signup or Google sign-in | Account profile, saved items/followed shops, and buyer orders when those services are enabled |
-| Seller | Account signup, completed seller application, then admin approval | Seller profile and application while pending; own product/media tools and order queue when approved |
-| Admin | Granted by a superadmin to an active, email-verified account | Review completed seller applications; approve or reject them |
-| Superadmin | One-time bootstrap by a trusted operator; never selectable at signup | Seller review plus verified-user search and admin role grant/revoke |
+| Shopper | Public signup or Google sign-in | Shopper profile, saved items, followed shops, community participation, and buyer orders when those services are enabled. Seller conversion is available from shopper account settings. |
+| Seller | Shopper submits a seller application; admin approval activates seller access | Application status and review feedback while pending; own product/media tools, seller inbox, and order queue when approved |
+| Admin | Granted by a superadmin to an active, email-verified account | Operations workspace for reviewing completed seller applications and community reports; no shopper or seller workspace |
+| Superadmin | One-time bootstrap by a trusted operator; never selectable at signup | Admin operations plus verified-user search, administrator invitations, and admin role grant/revoke |
 
 Riders and delivery partners do not have production role access yet. No role selector in the public signup form can grant admin or superadmin. The API checks authorization on each protected request; hiding a page in the browser is not the security boundary.
 
@@ -19,9 +19,13 @@ The superadmin panel is the recommended path for granting regular admin access b
 
 Admin and superadmin are role assignments on the existing user account, not separate user tables. This keeps one identity/session and lets the service audit who granted or revoked access.
 
+The `users.account_type` column permits `buyer`, `seller`, and `admin`. A superadmin is stored as `account_type = 'admin'` plus an active `user_roles.role_code = 'superadmin'` assignment; the client and API resolve that assignment as the higher-priority superadmin role. Administrator accounts are normalized away from seller account type, and seller memberships are not exposed to their sessions.
+
 ## Seller application review
 
-Sellers submit a business name/type, contact phone, business address and district, product categories, business description, and policy acknowledgement. Do not request PAN, GSTIN, bank information, or identity document uploads in this pilot. Admins review the submitted information; pending sellers cannot publish products or upload media. Approval unlocks their seller product workspace.
+Shoppers start seller conversion from account settings and keep their shopper account type while the application is pending. They submit a business name/type, contact phone, business address and district, product categories, business description, and policy acknowledgement. Do not request PAN, GSTIN, bank information, or identity document uploads in this pilot. The profile shows submitted/rejected status and reviewer feedback; approval or rejection creates an in-app notification. Admins review the submitted information; pending sellers cannot publish products or upload media. Approval changes the account type to seller and unlocks the seller product workspace.
+
+Shopper and seller message screens identify the signed-in role and explain the appropriate conversation purpose and safety guidance. The People & boards page shows leaderboards in pages of ten, with results ranked by recent activity score.
 
 ## Bootstrap the first superadmin
 
