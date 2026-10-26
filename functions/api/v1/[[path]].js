@@ -1735,6 +1735,18 @@ async function listProducts(db, url, includeLikeCount = false) {
   return json({ items: rows.results.map(mapProduct), next_cursor: null });
 }
 
+async function listSavedProducts(db, user) {
+  if (user.account_type !== 'buyer' || await isAdministrator(db, user)) {
+    throw new HttpError(403, 'Saved picks are available to shopper accounts.');
+  }
+  const query = PRODUCT_SELECT.replace(
+    'FROM products p',
+    'FROM products p JOIN saved_products sp ON sp.product_id = p.id AND sp.user_id = ?',
+  );
+  const result = await db.prepare(`${query} ORDER BY sp.created_at DESC LIMIT 200`).bind(user.id).all();
+  return json({ items: result.results.map(mapProduct) });
+}
+
 async function createProduct(request, env, auth) {
   const { DB: db } = env;
   if (!auth.user.email_verified) throw new HttpError(403, 'Sign in with a verified Google account to publish products.');
@@ -2434,8 +2446,19 @@ async function declineSellerOrder(db, auth, orderId) {
 
 async function listNotifications(db, userId) {
   const result = await db.prepare(`SELECT id, notification_type, title, body, related_order_id, created_at, read_at
-    FROM user_notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`).bind(userId).all();
-  const unread = await db.prepare('SELECT COUNT(*) AS unread_count FROM user_notifications WHERE user_id = ? AND read_at IS NULL')
+    FROM user_notifications WHERE user_id = ?
+      AND (campaign_id IS NULL OR EXISTS (
+        SELECT 1 FROM admin_notification_campaigns c
+        WHERE c.id = user_notifications.campaign_id AND c.disabled_at IS NULL
+          AND (c.expires_at IS NULL OR c.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      ))
+    ORDER BY created_at DESC LIMIT 100`).bind(userId).all();
+  const unread = await db.prepare(`SELECT COUNT(*) AS unread_count FROM user_notifications WHERE user_id = ?
+    AND read_at IS NULL AND (campaign_id IS NULL OR EXISTS (
+      SELECT 1 FROM admin_notification_campaigns c
+      WHERE c.id = user_notifications.campaign_id AND c.disabled_at IS NULL
+        AND (c.expires_at IS NULL OR c.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    ))`)
     .bind(userId).first();
   return json({ items: result.results, unread_count: Number(unread?.unread_count || 0) });
 }
@@ -2467,6 +2490,10 @@ async function sendAdminAnnouncement(request, db, auth) {
   if (title.length < 3 || title.length > 120 || message.length < 3 || message.length > 500) {
     throw new HttpError(422, 'Use a title from 3 to 120 characters and a message from 3 to 500 characters.');
   }
+  const expiresIn = body.expires_in || '7d';
+  if (!['1d', '7d', '30d', 'forever'].includes(expiresIn)) {
+    throw new HttpError(422, 'Choose a valid announcement expiry.');
+  }
   const audienceSql = audience === 'shoppers'
     ? "account_type = 'buyer'"
     : audience === 'sellers'
@@ -2474,16 +2501,159 @@ async function sendAdminAnnouncement(request, db, auth) {
       : '1 = 1';
   const count = await db.prepare(`SELECT COUNT(*) AS recipient_count FROM users WHERE status = 'active' AND ${audienceSql}`).first();
   const now = new Date().toISOString();
+  const expiresAt = expiresIn === 'forever'
+    ? null
+    : new Date(Date.now() + Number(expiresIn.slice(0, -1)) * (expiresIn.endsWith('d') ? 86_400_000 : 3_600_000)).toISOString();
+  const campaignId = uuid();
   const results = await db.batch([
-    db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
-      SELECT lower(hex(randomblob(16))), id, 'admin_announcement', ?, ?
+    db.prepare(`INSERT INTO admin_notification_campaigns
+      (id, actor_user_id, audience, title, body, recipient_count, created_at, expires_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(campaignId, auth.user.id, audience, title, message, Number(count?.recipient_count || 0), now, expiresAt),
+    db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body, campaign_id)
+      SELECT lower(hex(randomblob(16))), id, 'admin_announcement', ?, ?, ?
       FROM users WHERE status = 'active' AND ${audienceSql}`)
-      .bind(title, message),
+      .bind(title, message, campaignId),
     db.prepare(`INSERT INTO admin_notification_audit
       (id, actor_user_id, audience, recipient_count, title, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
       .bind(uuid(), auth.user.id, audience, Number(count?.recipient_count || 0), title, now),
   ]);
-  return json({ sent: true, recipient_count: Number(results[0].meta.changes || 0) }, 201);
+  return json({
+    sent: true,
+    id: campaignId,
+    recipient_count: Number(results[1].meta.changes || 0),
+    expires_at: expiresAt,
+  }, 201);
+}
+
+async function listAdminAnnouncements(db, user) {
+  if (!(await isAdministrator(db, user))) throw new HttpError(403, 'Administrator access is required.');
+  const result = await db.prepare(`SELECT c.id, c.audience, c.title, c.body, c.recipient_count,
+      c.created_at, c.expires_at, c.disabled_at,
+      COUNT(n.id) AS delivered_count,
+      SUM(CASE WHEN n.read_at IS NOT NULL THEN 1 ELSE 0 END) AS read_count,
+      CASE WHEN c.disabled_at IS NOT NULL THEN 'disabled'
+        WHEN c.expires_at IS NOT NULL AND c.expires_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now') THEN 'expired'
+        ELSE 'active' END AS status
+    FROM admin_notification_campaigns c
+    LEFT JOIN user_notifications n ON n.campaign_id = c.id
+    GROUP BY c.id
+    ORDER BY c.created_at DESC LIMIT 50`).all();
+  return json({ items: result.results });
+}
+
+async function disableAdminAnnouncement(db, user, campaignId) {
+  if (!(await isAdministrator(db, user))) throw new HttpError(403, 'Administrator access is required.');
+  const now = new Date().toISOString();
+  const result = await db.prepare(`UPDATE admin_notification_campaigns
+    SET disabled_at = ?, disabled_by_user_id = ?
+    WHERE id = ? AND disabled_at IS NULL`).bind(now, user.id, campaignId).run();
+  if (!result.meta.changes) {
+    const existing = await db.prepare('SELECT id FROM admin_notification_campaigns WHERE id = ?').bind(campaignId).first();
+    if (!existing) throw new HttpError(404, 'Announcement was not found.');
+  }
+  return json({ disabled: true });
+}
+
+async function deliveryApplicationForUser(db, userId) {
+  const application = await db.prepare(`SELECT id, application_type, district_code, transport_mode,
+      availability, experience, applicant_note, status, review_note, reviewed_at, created_at
+    FROM delivery_applications WHERE user_id = ? ORDER BY created_at DESC LIMIT 1`).bind(userId).first();
+  return json({ application: application || null });
+}
+
+async function submitDeliveryApplication(request, env, auth) {
+  if (await isAdministrator(env.DB, auth.user)) throw new HttpError(403, 'Administrator accounts cannot apply for delivery work.');
+  await rateLimit(env.DB, request, 'delivery-application', 5, 86400, auth.user.id);
+  const body = await readJson(request);
+  const applicationType = String(body.application_type || '');
+  const districtCode = String(body.district_code || '').trim().toUpperCase();
+  const transportMode = String(body.transport_mode || '');
+  const availability = String(body.availability || '').trim();
+  const experience = String(body.experience || '').trim();
+  const applicantNote = String(body.applicant_note || '').trim();
+  if (!['rider', 'packaging'].includes(applicationType)) throw new HttpError(422, 'Choose a valid delivery role.');
+  if (!['walking', 'bicycle', 'motorcycle', 'other'].includes(transportMode)) throw new HttpError(422, 'Choose a valid transport option.');
+  if (availability.length < 3 || availability.length > 160) throw new HttpError(422, 'Describe your availability in 3 to 160 characters.');
+  if (experience.length > 1000 || applicantNote.length > 1000) throw new HttpError(422, 'Application details are too long.');
+  const district = await env.DB.prepare('SELECT code FROM districts WHERE code = ? AND is_active = 1').bind(districtCode).first();
+  if (!district) throw new HttpError(422, 'Choose an active Tamil Nadu district.');
+  const contactPhone = await encryptPhoneNumber(env, normalizeIndianPhone(body.contact_phone));
+  const applicationId = uuid();
+  const results = await env.DB.batch([
+    env.DB.prepare(`INSERT INTO delivery_applications
+      (id, user_id, application_type, contact_phone_encrypted, district_code, transport_mode, availability, experience, applicant_note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id) WHERE status = 'submitted' DO NOTHING`)
+      .bind(applicationId, auth.user.id, applicationType, contactPhone, districtCode, transportMode, availability, experience, applicantNote),
+    env.DB.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+      SELECT lower(hex(randomblob(16))), u.id, 'delivery_application_received',
+        'Delivery application received', 'Your application is awaiting review. We will notify you when it has been reviewed.'
+      FROM users u WHERE (u.account_type = 'admin' OR EXISTS (
+        SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id
+          AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL
+      )) AND EXISTS (SELECT 1 FROM delivery_applications WHERE id = ?)`)
+      .bind(applicationId),
+  ]);
+  if (!results[0].meta.changes) throw new HttpError(409, 'You already have a delivery application awaiting review.');
+  return json({ submitted: true, application_id: applicationId }, 201);
+}
+
+async function listAdminDeliveryApplications(db, env, user) {
+  if (!(await isAdministrator(db, user))) throw new HttpError(403, 'Administrator access is required.');
+  const result = await db.prepare(`SELECT da.id, da.user_id, da.application_type, da.contact_phone_encrypted,
+      da.district_code, d.name_en AS district_name, da.transport_mode, da.availability, da.experience,
+      da.applicant_note, da.status, da.review_note, da.reviewed_at, da.created_at,
+      u.display_name, u.email, u.email_encrypted
+    FROM delivery_applications da
+    JOIN users u ON u.id = da.user_id
+    JOIN districts d ON d.code = da.district_code
+    ORDER BY CASE da.status WHEN 'submitted' THEN 0 ELSE 1 END, da.created_at DESC
+    LIMIT 100`).all();
+  const applications = await Promise.all(result.results.map(async (application) => {
+    const applicant = await decryptUserEmail(env, { email: application.email, email_encrypted: application.email_encrypted });
+    return {
+      ...application,
+      applicant_email: applicant.email,
+      contact_phone: await decryptPhoneNumber(env, application.contact_phone_encrypted),
+      contact_phone_encrypted: undefined,
+      email: undefined,
+      email_encrypted: undefined,
+    };
+  }));
+  return json({ items: applications });
+}
+
+async function reviewDeliveryApplication(request, db, user, applicationId, decision) {
+  if (!(await isAdministrator(db, user))) throw new HttpError(403, 'Administrator access is required.');
+  const body = await readJson(request);
+  const approved = decision === 'approve';
+  const reviewNote = String(body.reason || '').trim();
+  if (!approved && (reviewNote.length < 8 || reviewNote.length > 450)) {
+    throw new HttpError(422, 'Add a clear dismissal reason between 8 and 450 characters.');
+  }
+  if (approved && reviewNote.length > 500) throw new HttpError(422, 'Review feedback cannot exceed 500 characters.');
+  const status = approved ? 'approved' : 'dismissed';
+  const title = approved ? 'Delivery application approved' : 'Delivery application update';
+  const message = approved
+    ? reviewNote || 'Your delivery application has been approved. Our team will contact you with next steps.'
+    : `Your delivery application was not approved: ${reviewNote}`;
+  const results = await db.batch([
+    db.prepare(`UPDATE delivery_applications SET status = ?, review_note = ?, reviewed_by_user_id = ?,
+        reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      WHERE id = ? AND status = 'submitted'`)
+      .bind(status, reviewNote || null, user.id, applicationId),
+    db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+      SELECT lower(hex(randomblob(16))), user_id, ?, ?, ?
+      FROM delivery_applications WHERE id = ? AND status = ? AND reviewed_by_user_id = ?`)
+      .bind(`delivery_application_${status}`, title, message, applicationId, status, user.id),
+  ]);
+  if (!results[0].meta.changes) {
+    const exists = await db.prepare('SELECT id FROM delivery_applications WHERE id = ?').bind(applicationId).first();
+    if (!exists) throw new HttpError(404, 'Delivery application was not found.');
+    throw new HttpError(409, 'This delivery application has already been reviewed.');
+  }
+  return json({ id: applicationId, status });
 }
 
 async function orderPersonalDataBackfill(env, auth) {
@@ -2900,7 +3070,10 @@ async function reportCommunityPost(request, db, auth, postId) {
           THEN 'A post received more than 10 reports and was hidden. Review its reports in the admin workspace.'
           ELSE 'A community post has been reported. Review open reports in the admin workspace.' END
       FROM users u JOIN community_posts p ON p.id = ?
-      WHERE u.account_type = 'admin' AND u.status = 'active'
+      WHERE u.status = 'active' AND (u.account_type = 'admin' OR EXISTS (
+        SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id
+          AND ur.role_code IN ('admin', 'superadmin') AND ur.revoked_at IS NULL
+      ))
         AND EXISTS (SELECT 1 FROM community_post_reports WHERE id = ? AND post_id = ? AND reporter_user_id = ?)`)
       .bind(uuid(), postId, reportId, postId, auth.user.id),
     db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
@@ -3448,6 +3621,32 @@ async function handleRequest(request, env) {
     const active = await requireMutation(request, env);
     return sendAdminAnnouncement(request, env.DB, active);
   }
+  if (method === 'GET' && path === '/api/v1/admin/notifications') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listAdminAnnouncements(env.DB, auth.user);
+  }
+  const announcementDisable = path.match(/^\/api\/v1\/admin\/notifications\/([0-9a-f-]{36})\/disable$/i);
+  if (method === 'PATCH' && announcementDisable) {
+    const active = await requireMutation(request, env);
+    return disableAdminAnnouncement(env.DB, active.user, announcementDisable[1]);
+  }
+  if (method === 'GET' && path === '/api/v1/delivery/application') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return deliveryApplicationForUser(env.DB, auth.user.id);
+  }
+  if (method === 'POST' && path === '/api/v1/delivery/application') {
+    const active = await requireMutation(request, env);
+    return submitDeliveryApplication(request, env, active);
+  }
+  if (method === 'GET' && path === '/api/v1/admin/delivery-applications') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listAdminDeliveryApplications(env.DB, env, auth.user);
+  }
+  const deliveryApplicationReview = path.match(/^\/api\/v1\/admin\/delivery-applications\/([0-9a-f-]{36})\/(approve|dismiss)$/i);
+  if (method === 'POST' && deliveryApplicationReview) {
+    const active = await requireMutation(request, env);
+    return reviewDeliveryApplication(request, env.DB, active.user, deliveryApplicationReview[1], deliveryApplicationReview[2]);
+  }
   if (method === 'POST' && path === '/api/v1/superadmin/security/encrypt-personal-data') {
     const active = await requireMutation(request, env);
     return orderPersonalDataBackfill(env, active);
@@ -3552,7 +3751,9 @@ async function handleRequest(request, env) {
   if (method === 'GET' && path === '/api/v1/users/me/preferences') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
     const [saved, followed, liked] = await Promise.all([
-      env.DB.prepare('SELECT product_id FROM saved_products WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all(),
+      auth.user.account_type === 'buyer' && !(await isAdministrator(env.DB, auth.user))
+        ? env.DB.prepare('SELECT product_id FROM saved_products WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all()
+        : Promise.resolve({ results: [] }),
       env.DB.prepare('SELECT seller_id FROM followed_sellers WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all(),
       env.COMMUNITY_FEATURES_ENABLED === 'true'
         ? env.DB.prepare('SELECT product_id FROM product_likes WHERE user_id = ? ORDER BY created_at DESC').bind(auth.user.id).all()
@@ -3560,10 +3761,17 @@ async function handleRequest(request, env) {
     ]);
     return json({ saved_product_ids: saved.results.map((row) => row.product_id), followed_seller_ids: followed.results.map((row) => row.seller_id), liked_product_ids: liked.results.map((row) => row.product_id) });
   }
+  if (method === 'GET' && path === '/api/v1/users/me/saved') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return listSavedProducts(env.DB, auth.user);
+  }
   const preference = path.match(/^\/api\/v1\/users\/me\/(saved|following)\/([0-9a-f-]{36})$/i);
   if (preference && ['PUT', 'DELETE'].includes(method)) {
     const active = await requireMutation(request, env);
     const [kind, id] = [preference[1].toLowerCase(), preference[2]];
+    if (kind === 'saved' && (active.user.account_type !== 'buyer' || await isAdministrator(env.DB, active.user))) {
+      throw new HttpError(403, 'Saved picks are available to shopper accounts.');
+    }
     const table = kind === 'saved' ? 'saved_products' : 'followed_sellers';
     const column = kind === 'saved' ? 'product_id' : 'seller_id';
     const exists = await env.DB.prepare(`SELECT 1 FROM ${kind === 'saved' ? 'products' : 'sellers'} WHERE id = ?`).bind(id).first();

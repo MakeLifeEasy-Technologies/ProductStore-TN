@@ -1,6 +1,6 @@
 # ProductStore TN 1.0.0 — secure deployment guide
 
-**Status:** The production pilot is deployed at https://store.makelifeeasy.co.in. Latest Pages deployment: https://cc012d3a.productstoretn-mvp.pages.dev, source commit `1fef5ff` on `production`. ProductStore TN 1.0.0 has not been formally signed off. Production D1 migrations through `0029_category_tamil_labels.sql` are applied; the latest deployment required no migration.
+**Status:** The production pilot is deployed at https://store.makelifeeasy.co.in. Latest Pages deployment: https://cc012d3a.productstoretn-mvp.pages.dev, source commit `1fef5ff` on `production`. ProductStore TN 1.0.0 has not been formally signed off. Migration `0030_announcements_and_delivery_applications.sql` is pending in production and must be applied before deploying the current worktree.
 
 Do not send secret values through chat, email, source control, screenshots, or this document. Enter secrets only in Cloudflare's encrypted Pages secret settings. Keep a secure offline/password-manager backup of encryption keys before encrypting production data.
 
@@ -44,7 +44,7 @@ The preview Pages environment had no secrets at the last check. Configure a sepa
 
 ## 4. Apply D1 migrations
 
-Take/verify a database backup and review the migration plan before applying anything. Production migrations through `0029_category_tamil_labels.sql` have been applied successfully. Earlier migration `0026` adds encrypted account-email fields and a unique keyed-lookup index. Preview migration state must be checked independently before any changes; do not assume it matches production.
+Take/verify a database backup and review the migration plan before applying anything. Production migrations through `0029_category_tamil_labels.sql` were applied previously. Migration `0030_announcements_and_delivery_applications.sql` adds announcement campaign lifecycle fields and delivery-work application storage. Earlier migration `0026` adds encrypted account-email fields and a unique keyed-lookup index. Preview migration state must be checked independently before any changes; do not assume it matches production.
 
 From the repository root, inspect the production plan:
 
@@ -58,7 +58,7 @@ Apply the production migrations:
 npx wrangler d1 migrations apply productstoretn-production --remote --env production
 ```
 
-Confirm Wrangler reports no migrations to apply and that production migrations through `0029_category_tamil_labels.sql` are applied. Do not manually edit the migration history table or rerun schema statements outside Wrangler.
+Confirm Wrangler reports no migrations to apply and that production migrations through `0030_announcements_and_delivery_applications.sql` are applied. Do not manually edit the migration history table or rerun schema statements outside Wrangler.
 
 ## 5. Build and deploy the production Pages project
 
@@ -98,6 +98,8 @@ Use operator-controlled test accounts and a clearly identified test product. Do 
 - Create a COD test order; verify the buyer and authorized seller can read the needed delivery details, but notifications do not contain contact/address data.
 - Verify seller accept → packed → in transit → delivered and shopper cancellation. Verify rejection is separately recorded and visible to the shopper.
 - Verify each account can list/read only its own notifications. Send shopper-targeted, seller-targeted, and all-account admin announcements; verify the audit record and audience.
+- Verify administrators can set each announcement expiry, inspect delivery/read counts, and disable an active campaign; confirm disabled/expired notices disappear from recipients' list and unread count.
+- Submit a delivery-partner and a packaging application with a test member; verify admin receipt notifications, review permissions, approval/dismissal feedback, applicant decision notifications, and encrypted contact storage. Confirm application approval does not create a marketplace account role.
 - Confirm only a superadmin can read Cloudflare D1/R2 usage; check D1 size, R2 object count/bytes, and that an admin/shopper receives an authorization failure.
 - Check that account email is not exposed in public seller/profile APIs. Confirm new and backfilled account emails are encrypted in D1, and keyed lookup continues to support signup, password login/recovery, email OTP, and admin account search.
 - Confirm seller contact data protections, password recovery, logout/session revocation, and role-based access.

@@ -31,6 +31,8 @@ flowchart LR
       Community((Post, like, repost, report, block))
       Notices((Read notifications))
       Review((Review seller applications))
+      DeliveryWork((Apply for and review delivery work))
+      Announce((Send and manage announcements))
       Moderate((Review community reports))
       Categories((Manage bilingual categories))
       AdminOps((Manage admin access and operations))
@@ -54,6 +56,8 @@ flowchart LR
     Seller --> Community
     Seller --> Notices
     Admin --> Review
+    Admin --> DeliveryWork
+    Admin --> Announce
     Admin --> Moderate
     Admin --> Categories
     Admin --> Notices
@@ -149,6 +153,24 @@ classDiagram
       product_categories
       review_note
     }
+    class DeliveryApplication {
+      id
+      user_id
+      application_type
+      contact_phone_encrypted
+      district_code
+      status
+      review_note
+      reviewed_at
+    }
+    class AnnouncementCampaign {
+      id
+      actor_user_id
+      audience
+      recipient_count
+      expires_at
+      disabled_at
+    }
     class Category {
       id
       code
@@ -237,6 +259,9 @@ classDiagram
     User "1" --> "0..*" SellerMember
     Seller "1" --> "1..*" SellerMember
     Seller "1" --> "0..1" SellerApplication
+    User "1" --> "0..*" DeliveryApplication
+    User "1" --> "0..*" AnnouncementCampaign : administrator
+    AnnouncementCampaign "1" --> "0..*" Notification
     Seller "1" --> "0..*" Product
     Category "1" --> "0..*" Product
     Product "1" --> "1..*" ProductVariant
@@ -369,6 +394,13 @@ sequenceDiagram
     Reporter->>UI: Report a public post
     UI->>API: Create report
     API->>DB: Store open report
+    alt More than ten open reports
+      API->>DB: Hide the post pending review
+      API->>DB: Notify active admins and superadmins
+      API->>DB: Notify the post author
+    else Ten or fewer open reports
+      API->>DB: Notify active admins and superadmins
+    end
     API-->>UI: Confirm report received
     Admin->>UI: Review report queue
     UI->>API: Load open reports
@@ -388,9 +420,40 @@ sequenceDiagram
     UI-->>Author: Show removal notice when hidden
 ```
 
-Reports enter a human review queue; the system does not promise automatic deletion based only on a report count.
+Reports enter a human review queue. More than ten open reports automatically hide a post and notify active administrators, superadministrators, and the author; an administrator still reviews the reports and records the moderation outcome.
 
-## 8. Follower discovery and shop visit sequence
+## 8. Delivery-work application and review sequence
+
+```mermaid
+sequenceDiagram
+    actor Member
+    actor Admin
+    participant UI as Browser UI
+    participant API as Pages API
+    participant DB as D1
+    participant N as Notifications
+
+    Member->>UI: Choose delivery partner or packaging application
+    UI->>API: Submit contact, district, transport, availability and experience
+    API->>API: Validate member, rate limit and application fields
+    API->>API: Encrypt contact phone
+    API->>DB: Create submitted application; reject a duplicate pending application
+    API->>N: Notify administrators
+    API-->>UI: Return submitted status
+    UI-->>Member: Show waiting-for-review status
+    Admin->>UI: Open the delivery application queue
+    UI->>API: Load applications and authorized contact details
+    API->>DB: Verify admin grant and decrypt only for authorized review
+    Admin->>UI: Approve or dismiss with a reason
+    UI->>API: Submit one review decision
+    API->>DB: Record reviewer, status and review note
+    API->>N: Notify applicant of decision
+    UI-->>Member: Show updated status and feedback
+```
+
+Delivery-work applications do not create a new account role or grant seller permissions. A delivery-partner workflow is not represented as an implemented fulfillment workspace.
+
+## 9. Follower discovery and shop visit sequence
 
 ```mermaid
 sequenceDiagram
@@ -416,7 +479,7 @@ sequenceDiagram
 
 The endpoint caps page size and does not expose private profile, contact, or order fields.
 
-## 9. State machines
+## 10. State machines
 
 ### Seller application lifecycle
 
@@ -454,13 +517,42 @@ Each successful transition is conditional on the stored current status, seller o
 ```mermaid
 stateDiagram-v2
     [*] --> Open: member reports published post
+    Open --> AutoHidden: more than ten open reports
     Open --> Resolved: admin hides post
     Open --> Dismissed: admin dismisses report
+    AutoHidden --> Resolved: admin confirms removal
+    AutoHidden --> Dismissed: admin dismisses report
     Resolved --> [*]
     Dismissed --> [*]
 ```
 
-## 10. Mobile navigation interaction
+### Delivery-work application lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Submitted: member sends a valid application
+    Submitted --> Approved: administrator approves
+    Submitted --> Dismissed: administrator dismisses with a reason
+    Approved --> [*]
+    Dismissed --> [*]
+```
+
+Administrators receive notice of submitted applications; applicants receive notice of a decision. Review changes only the application status, not the member's account role.
+
+### Announcement campaign lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active: administrator sends to a selected audience
+    Active --> Expired: configured expiry elapses
+    Active --> Disabled: administrator disables campaign
+    Expired --> [*]
+    Disabled --> [*]
+```
+
+An active campaign may be configured to expire after 1, 7, or 30 days, or never. Expired and disabled campaign notifications are excluded from recipients' notification list and unread count. Campaign history reports delivery and read counts.
+
+## 11. Mobile navigation interaction
 
 ```mermaid
 stateDiagram-v2

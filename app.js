@@ -196,6 +196,45 @@ import QRCode from 'qrcode';
       announcementTitle:'Title',
       announcementMessage:'Message',
       sendAnnouncement:'Send announcement',
+      announcementExpiry:'Show until',
+      announcementOneDay:'1 day',
+      announcementOneWeek:'7 days',
+      announcementOneMonth:'30 days',
+      announcementForever:'Forever',
+      announcementHistory:'Announcement history',
+      announcementActive:'Active',
+      announcementDisabled:'Disabled',
+      announcementExpired:'Expired',
+      announcementReadStats:'{read} of {delivered} read',
+      announcementDisable:'Disable for everyone',
+      announcementNoHistory:'No announcements have been sent yet.',
+      deliveryApplicationTitle:'Delivery work application',
+      deliveryApplicationIntro:'Tell us how to reach you and when you are available. Your contact number is kept private and is only shared with the review team.',
+      deliveryContactPhone:'Mobile number',
+      deliveryDistrict:'District',
+      deliveryAvailability:'When are you usually available?',
+      deliveryTransport:'How will you travel?',
+      deliveryWalking:'Walking',
+      deliveryBicycle:'Bicycle',
+      deliveryMotorcycle:'Motorcycle',
+      deliveryOther:'Other',
+      deliveryExperience:'Relevant experience (optional)',
+      deliveryApplicantNote:'Anything else we should know? (optional)',
+      deliverySubmit:'Send application',
+      deliveryPending:'Waiting for review',
+      deliveryApproved:'Application approved',
+      deliveryDismissed:'Application not approved',
+      deliveryReviewNote:'Review note',
+      deliveryApplicationReceived:'Your application has been received. It is waiting for review.',
+      deliveryApplicationThanks:'Thank you. Your details have been recorded and your application is waiting for review.',
+      deliveryReviewQueue:'Delivery applications',
+      pendingDeliveryApplications:'Delivery applications awaiting review',
+      deliveryQueueEmpty:'No delivery applications are waiting for review.',
+      deliveryApprove:'Approve application',
+      deliveryDismiss:'Dismiss application',
+      deliveryDismissReason:'Explain why this application cannot be approved right now.',
+      deliveryDismissReasonRequired:'Please provide a clear reason, at least 8 characters.',
+      deliveryStatusLink:'View application status',
       statusAwaitingSeller:'Awaiting shop approval',
       statusAccepted:'Accepted',
       statusPacked:'Packed',
@@ -541,6 +580,45 @@ import QRCode from 'qrcode';
       announcementTitle:'தலைப்பு',
       announcementMessage:'செய்தி',
       sendAnnouncement:'அறிவிப்பை அனுப்புங்கள்',
+      announcementExpiry:'எவ்வளவு காலம் காட்ட வேண்டும்',
+      announcementOneDay:'1 நாள்',
+      announcementOneWeek:'7 நாட்கள்',
+      announcementOneMonth:'30 நாட்கள்',
+      announcementForever:'எப்போதும்',
+      announcementHistory:'அறிவிப்பு வரலாறு',
+      announcementActive:'செயலில்',
+      announcementDisabled:'முடக்கப்பட்டது',
+      announcementExpired:'காலாவதியானது',
+      announcementReadStats:'{delivered}-இல் {read} பேர் படித்தனர்',
+      announcementDisable:'அனைவருக்கும் முடக்கு',
+      announcementNoHistory:'இதுவரை அறிவிப்புகள் எதுவும் அனுப்பப்படவில்லை.',
+      deliveryApplicationTitle:'விநியோகப் பணிக்கான விண்ணப்பம்',
+      deliveryApplicationIntro:'உங்களைத் தொடர்புகொள்ளவும், உங்கள் நேரத்தையும் பகிருங்கள். உங்கள் தொலைபேசி எண் தனிப்பட்டதாகப் பாதுகாக்கப்பட்டு, மதிப்பாய்வுக் குழுவிற்கு மட்டுமே காட்டப்படும்.',
+      deliveryContactPhone:'கைபேசி எண்',
+      deliveryDistrict:'மாவட்டம்',
+      deliveryAvailability:'நீங்கள் பொதுவாக எப்போது பணியாற்ற முடியும்?',
+      deliveryTransport:'எப்படிப் பயணம் செய்வீர்கள்?',
+      deliveryWalking:'நடந்து',
+      deliveryBicycle:'மிதிவண்டி',
+      deliveryMotorcycle:'இருசக்கர வாகனம்',
+      deliveryOther:'மற்றவை',
+      deliveryExperience:'தொடர்புடைய அனுபவம் (விருப்பம்)',
+      deliveryApplicantNote:'வேறு ஏதாவது தெரிவிக்க வேண்டுமா? (விருப்பம்)',
+      deliverySubmit:'விண்ணப்பத்தை அனுப்பு',
+      deliveryPending:'மதிப்பாய்வுக்காகக் காத்திருக்கிறது',
+      deliveryApproved:'விண்ணப்பம் ஏற்கப்பட்டது',
+      deliveryDismissed:'விண்ணப்பம் ஏற்கப்படவில்லை',
+      deliveryReviewNote:'மதிப்பாய்வுக் குறிப்பு',
+      deliveryApplicationReceived:'உங்கள் விண்ணப்பம் பெறப்பட்டது. அது மதிப்பாய்வுக்காகக் காத்திருக்கிறது.',
+      deliveryApplicationThanks:'நன்றி. உங்கள் விவரங்கள் பதிவு செய்யப்பட்டன; விண்ணப்பம் மதிப்பாய்வுக்காகக் காத்திருக்கிறது.',
+      deliveryReviewQueue:'விநியோக விண்ணப்பங்கள்',
+      pendingDeliveryApplications:'மதிப்பாய்வுக்காகக் காத்திருக்கும் விநியோக விண்ணப்பங்கள்',
+      deliveryQueueEmpty:'மதிப்பாய்வுக்காக விநியோக விண்ணப்பங்கள் எதுவும் இல்லை.',
+      deliveryApprove:'விண்ணப்பத்தை ஏற்கவும்',
+      deliveryDismiss:'விண்ணப்பத்தை நிராகரிக்கவும்',
+      deliveryDismissReason:'தற்போது இந்த விண்ணப்பத்தை ஏற்க முடியாத காரணத்தை விளக்குங்கள்.',
+      deliveryDismissReasonRequired:'குறைந்தது 8 எழுத்துகளில் தெளிவான காரணத்தை வழங்கவும்.',
+      deliveryStatusLink:'விண்ணப்ப நிலையைப் பார்க்கவும்',
       statusAwaitingSeller:'கடை ஒப்புதலுக்காகக் காத்திருக்கிறது',
       statusAccepted:'ஏற்கப்பட்டது',
       statusPacked:'பொதியிடப்பட்டது',
@@ -930,6 +1008,7 @@ import QRCode from 'qrcode';
   ];
   const previewDistricts = ['Ariyalur','Chengalpattu','Chennai','Coimbatore','Cuddalore','Dharmapuri','Dindigul','Erode','Kallakurichi','Kancheepuram','Kanniyakumari','Karur','Krishnagiri','Madurai','Mayiladuthurai','Nagapattinam','Namakkal','Nilgiris','Perambalur','Pudukkottai','Ramanathapuram','Ranipet','Salem','Sivaganga','Tenkasi','Thanjavur','Theni','Thoothukudi','Tiruchirappalli','Tirunelveli','Tirupathur','Tiruppur','Tiruvallur','Tiruvannamalai','Tiruvarur','Vellore','Viluppuram','Virudhunagar'];
   let districts = PREVIEW_MODE ? previewDistricts : [];
+  let districtRecords = [];
   const previewTamilDistrictNames = new Map([
     ['Ariyalur','அரியலூர்'],['Chengalpattu','செங்கல்பட்டு'],['Chennai','சென்னை'],
     ['Coimbatore','கோயம்புத்தூர்'],['Cuddalore','கடலூர்'],['Dharmapuri','தருமபுரி'],
@@ -981,10 +1060,12 @@ import QRCode from 'qrcode';
     { id:'maker-wallflower', name:'Wallflower Studio', type:'Wall art & stickers', place:'Chennai', initials:'WS', color:'terracotta', note:'Make blank walls feel like yours' },
     { id:'maker-frame', name:'Frame by Frame', type:'Tamil cinema fan art', place:'Chennai', initials:'FF', color:'sage', note:'Original fan-made graphic stickers' },
   ];
-  const seed = { user:null, products:[], following:[], saved:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null };
+  const seed = { user:null, products:[], following:[], saved:[], savedProducts:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null, deliveryApplication:null };
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
   let state = { ...seed, cart:savedCart, publicShop:null };
+  let activeFieldHelpButton=null;
+  let activeFieldHelpTooltip=null;
   state.homeSellerScope='district';
   state.exploreMode='products';
   let exploreReelsCache={key:'',items:[]};
@@ -1218,6 +1299,10 @@ import QRCode from 'qrcode';
       $$('.mobile-more-menu button').filter((button)=>button.dataset.page===page).forEach((button)=>setButtonText(button,label));
     });
     setButtonText($('#mobileMoreButton'),currentLanguage==='ta'?'மேலும்':'More');
+    setButtonText($('#desktopMoreButton'),currentLanguage==='ta'?'மேலும்':'More');
+    setButtonText($('#mobileAdminNotifications'),text('notifications'));
+    $('#desktopMoreButton')?.setAttribute('aria-label',currentLanguage==='ta'?'மேலும் பக்கங்களைத் திறக்கவும்':'Open more pages');
+    $('#mobileAdminNotifications')?.setAttribute('aria-label',text('notifications'));
     setButtonText($('#mobileNotificationsLink'),text('notifications'));
     $('#mobileMoreMenu')?.setAttribute('aria-label',currentLanguage==='ta'?'மேலும் பக்கங்கள்':'More pages');
     const page=$$('.page-view').find((section)=>!section.classList.contains('hidden'))?.id.replace('view-','')||'home';
@@ -1239,10 +1324,11 @@ import QRCode from 'qrcode';
     $$('.field-help[data-help-key]').forEach((button)=>{
       const helpText=text(button.dataset.helpKey);
       const labelText=text(button.dataset.helpLabelKey);
-      const tooltip=button.querySelector('.field-help-tooltip');
+      const tooltip=button.querySelector('.field-help-tooltip')||(activeFieldHelpButton===button?activeFieldHelpTooltip:null);
       if(tooltip)tooltip.textContent=helpText;
       button.setAttribute('aria-label',`${text('fieldHelpLabel')} ${labelText}`);
     });
+    positionFieldHelp();
     updateUsernameStatus($('[data-username-status]'));
     translateInterface();
     refreshDistrictLabels();
@@ -1517,8 +1603,9 @@ import QRCode from 'qrcode';
     const maker = getMaker(product.sellerId);
     const localizedCategory=productCategoryLabel(product);
     const delivery=product.deliveryOver30?text('delivery30Plus'):product.deliveryRadiusKm?text('deliveryKm').replace('{km}',product.deliveryRadiusKm):text('deliveryZero');
+    const canSave=!state.user||['buyer','shopper'].includes(state.user.role);
     const media = product.mediaType === 'video' ? `<video src="${escapeHtml(product.image)}" muted playsinline loop autoplay preload="metadata" aria-label="Video of ${escapeHtml(product.name)}"></video><span class="video-indicator">▶</span>` : `<img src="${escapeHtml(product.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80')}" alt="${escapeHtml(product.name)}" loading="lazy">`;
-    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || localizedCategory || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug||'')}" ${product.sellerSlug?'':'disabled'}>${escapeHtml(maker.name)}</button></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(localizedCategory||'Made in Tamil Nadu')}${product.sellerDistrict?` · ${escapeHtml(districtLabel(product.sellerDistrict))}`:''}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div><small class="product-delivery ${product.deliveryOver30?'extended-delivery-badge':''}">${escapeHtml(delivery)}</small>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
+    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || localizedCategory || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${(PREVIEW_MODE||API_BASE_URL)&&canSave?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug||'')}" ${product.sellerSlug?'':'disabled'}>${escapeHtml(maker.name)}</button></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(localizedCategory||'Made in Tamil Nadu')}${product.sellerDistrict?` · ${escapeHtml(districtLabel(product.sellerDistrict))}`:''}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div><small class="product-delivery ${product.deliveryOver30?'extended-delivery-badge':''}">${escapeHtml(delivery)}</small>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
   }
   function renderHomeGrid() {
     const products = filteredProducts().sort((a,b)=>{
@@ -1639,7 +1726,7 @@ import QRCode from 'qrcode';
     const activeAdminListMarkup=user.role==='superadmin'?'<section class="dashboard-section"><div class="dashboard-section-head"><h3>Active administrators</h3><button class="text-link" type="button" data-action="refresh-admins">Refresh ↻</button></div><div id="activeAdminList"><p class="faint">Loading active administrators…</p></div></section>':'';
     const categoryManagementMarkup=`<section class="dashboard-section admin-category-section"><div class="dashboard-section-head"><h3>${text('categoryAdminTitle')}</h3></div><p class="faint">${text('categoryAdminIntro')}</p><form id="adminCategoryForm" class="admin-category-form"><div class="field"><div class="field-label-line"><label for="categoryNameEnglish">${text('categoryNameEnglish')}</label><button type="button" class="field-help" data-help-key="categoryNameHelp" data-help-label-key="categoryNameEnglish" aria-label="${text('fieldHelpLabel')} ${text('categoryNameEnglish')}" aria-expanded="false"><span class="field-help-tooltip" role="tooltip">${text('categoryNameHelp')}</span>?</button></div><input id="categoryNameEnglish" name="name" maxlength="60" required></div><div class="field"><div class="field-label-line"><label for="categoryNameTamil">${text('categoryNameTamil')}</label><button type="button" class="field-help" data-help-key="categoryNameTamilHelp" data-help-label-key="categoryNameTamil" aria-label="${text('fieldHelpLabel')} ${text('categoryNameTamil')}" aria-expanded="false"><span class="field-help-tooltip" role="tooltip">${text('categoryNameTamilHelp')}</span>?</button></div><input id="categoryNameTamil" name="name_ta" maxlength="80" lang="ta" required></div><small class="faint">${text('categoryCodeAuto')}</small><button class="button-dark form-button" type="submit">${text('categoryCreateButton')} <span>↗</span></button><p class="form-feedback hidden" id="categoryFeedback" role="alert"></p></form><div class="field category-search-field"><div class="field-label-line"><label for="adminCategorySearch">${text('categorySearch')}</label><button type="button" class="field-help" data-help-key="categorySearchHelp" data-help-label-key="categorySearch" aria-label="${text('fieldHelpLabel')} ${text('categorySearch')}" aria-expanded="false"><span class="field-help-tooltip" role="tooltip">${text('categorySearchHelp')}</span>?</button></div><input id="adminCategorySearch" type="search" autocomplete="off"></div><div id="adminCategoryList"><p class="faint">Loading categories…</p></div></section>`;
     if(!PREVIEW_MODE&&user.role==='rider')return `<div class="profile-header">${profileAvatar(user,'R')}<div><h1>${escapeHtml(user.name)}</h1>${roleBadge()}<p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="empty-state"><span>↗</span><h2>Delivery partner tools are not available yet.</h2><p>Routes, applications, and delivery tracking are not connected to this site.</p></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
-    if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1>${roleBadge()}<p>Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review completed seller applications before their products go live.'}</p></div>${adminInvitationMarkup}${activeAdminListMarkup}${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}${categoryManagementMarkup}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section>${COMMUNITY_FEATURES_ENABLED?'<section class="dashboard-section" id="adminCommunityReports"><p class="faint">Loading community reports…</p></section>':''}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
+    if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1>${roleBadge()}<p>Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review seller and delivery applications before confirming access.'}</p></div>${adminInvitationMarkup}${activeAdminListMarkup}${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}${categoryManagementMarkup}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section" id="adminDeliveryApplications"><p class="faint">${text('deliveryReviewQueue')}…</p></section>${COMMUNITY_FEATURES_ENABLED?'<section class="dashboard-section" id="adminCommunityReports"><p class="faint">Loading community reports…</p></section>':''}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(!PREVIEW_MODE)return `<div class="profile-header">${profileAvatar(user,'Y',isSeller?(user.storeAvatarUrl||user.avatarUrl):user.avatarUrl)}<div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1>${roleBadge()}<p>${escapeHtml(isSeller?text('profileRoleSeller'):text('profileRoleShopper'))} · ${escapeHtml(user.location||'Tamil Nadu')} · ${Number(user.followerCount||0)} ${text(Number(user.followerCount||0)===1?'follower':'followers')} · ${isSeller?text('sellerScore'):text('innovatorScore')} ${isSeller?Number(user.sellerScore||0):Number(user.innovateScore||0)} ${user.email?`· ${escapeHtml(user.email)}`:''}</p><small class="score-context">${text(isSeller?'sellerScoreContext':'innovateScoreContext')}</small></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(state.sellerApplication?.status==='rejected'?'Application needs changes':user.sellerStatus||'Status unavailable')}</span></div><p class="faint">${user.sellerStatus==='active'?'Your free seller package is active. Product publishing and media uploads are available.':state.sellerApplication?.status==='rejected'?'Your application needs changes before approval. Update and resubmit it for review.':'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.'}</p>${sellerPublishingSteps(user)}${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section>${user.sellerStatus==='pending'||(user.sellerStatus==='suspended'&&state.sellerApplication?.status==='rejected')?sellerApplicationMarkup(user):''}${user.sellerStatus==='active'?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>${text('deliveryLimit')}</h3><span>${user.followerCount||0} ${text((user.followerCount||0)===1?'follower':'followers')}</span></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup(state.sellerApplication||{delivery_radius_km:user.deliveryRadiusKm,delivery_over_30:user.deliveryOver30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><button type="button" class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.sellerSlug||'')}">${text('shopProfile')} ↗</button></section>`:''}${user.sellerStatus==='active'?sellerContactSettingsMarkup(user):''}<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product">${product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" muted playsinline controls preload="metadata" style="width:54px;height:54px;object-fit:cover"></video>`:`<img src="${escapeHtml(product.image)}" alt="">`}<div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller packages</h3><button class="text-link" data-page="plans">View packages ↗</button></div><p class="faint">Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.</p></section>`:`<section class="dashboard-section"><h3>Account</h3><p class="faint">${user.sellerId?'Your seller application is in progress. Complete the application below and wait for admin approval.':text('shopperAccountIntro')}</p>${user.sellerId?sellerApplicationMarkup(user):`${shopperSellerConversionSteps()}<button class="button-dark" data-action="upgrade-seller">${text('becomeSeller')} <span>↗</span></button>`}</section>`}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='rider')return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'R').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">DELIVERY PARTNER</div><h1>Your routes are just<br>around the corner.</h1><p>Your delivery area and completed routes at a glance.</p></div><div class="dash-stats"><div class="stat-card"><small>APPLICATION</small><b style="font-size:17px">In progress</b></div><div class="stat-card"><small>AREA</small><b style="font-size:17px">${escapeHtml(user.location||'Tamil Nadu')}</b></div><div class="stat-card"><small>DELIVERIES</small><b>—</b></div></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='admin'||user.role==='superadmin')return PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">PRODUCT STORE · OPERATIONS</div><h1>Good morning, ${escapeHtml(user.name)}.</h1><p>Manage seller applications. Admin roles are granted by a trusted operator, not selected at signup.</p></div><section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`:'';
@@ -1858,6 +1945,62 @@ import QRCode from 'qrcode';
     if(state.user?.role==='superadmin'&&!$('#phoneDataMigrationPanel'))target.insertAdjacentHTML('beforebegin','<section class="dashboard-section" id="phoneDataMigrationPanel"><h3>Protect stored phone data</h3><p class="faint">Encrypt existing account and seller-contact phone numbers in the database. This is safe to repeat.</p><button class="text-button" data-action="migrate-phone-data">Encrypt existing phone data</button></section>');
     target.innerHTML=sellers.length?sellers.map((seller)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(seller.display_name)}</h3><span>${escapeHtml(seller.seller_type)} · ${escapeHtml(seller.location||'Tamil Nadu')}</span></div><p>${escapeHtml(seller.owner_name)} · ${escapeHtml(seller.email)} · ${escapeHtml(seller.contact_phone)}</p><p><b>Business address:</b> ${escapeHtml(seller.business_address)}</p><p><b>Product categories:</b> ${escapeHtml((seller.product_categories||[]).map((code)=>{const category=categories.find((item)=>item.code===code);return category?categoryLabel(category):code;}).join(', '))}</p><p class="faint">${escapeHtml(seller.business_description||'No business description provided.')}</p><p class="faint">Seller policy acknowledged ${escapeHtml(seller.policy_accepted_at)}</p><button class="button-dark" data-action="approve-seller" data-id="${escapeHtml(seller.id)}">Approve seller <span>↗</span></button> <button class="text-button" data-action="reject-seller" data-id="${escapeHtml(seller.id)}" data-name="${escapeHtml(seller.display_name)}">Request changes</button></article>`).join(''):'<div class="empty-state"><span>✓</span><h2>No completed applications awaiting review.</h2><p>Submitted seller applications will appear here.</p></div>';
   }
+  async function renderAdminDeliveryApplications() {
+    const target=$('#adminDeliveryApplications');
+    if(!target)return;
+    const result=await apiRequest('/admin/delivery-applications');
+    if(!result)return;
+    const applications=result.items||[];
+    const pending=applications.filter((application)=>application.status==='submitted').length;
+    const pendingCount=$('#pendingDeliveryCount');
+    if(pendingCount)pendingCount.textContent=String(pending);
+    const roleName=(type)=>type==='rider'?(currentLanguage==='ta'?'இருசக்கர வாகன விநியோகக் கூட்டாளர்':'Bike delivery partner'):(currentLanguage==='ta'?'பொதி செய்யும் உதவியாளர்':'Packaging associate');
+    const transportName=(mode)=>({walking:text('deliveryWalking'),bicycle:text('deliveryBicycle'),motorcycle:text('deliveryMotorcycle'),other:text('deliveryOther')})[mode]||mode;
+    target.innerHTML=`<div class="dashboard-section-head"><h3>${text('deliveryReviewQueue')}</h3><span>${pending} ${currentLanguage==='ta'?'நிலுவை':'pending'}</span></div>${applications.length?applications.map((application)=>`<article class="dashboard-section delivery-application-card"><div class="dashboard-section-head"><h3>${escapeHtml(application.display_name)}</h3><span>${escapeHtml(application.status==='submitted'?text('deliveryPending'):application.status==='approved'?text('deliveryApproved'):text('deliveryDismissed'))}</span></div><p><b>${roleName(application.application_type)}</b> · ${escapeHtml(districtLabel(application.district_name))} · ${escapeHtml(application.applicant_email)}</p><p><b>${escapeHtml(application.contact_phone||'')}</b> · ${escapeHtml(transportName(application.transport_mode))} · ${escapeHtml(application.availability)}</p>${application.experience?`<p>${escapeHtml(application.experience)}</p>`:''}${application.applicant_note?`<p class="faint">${escapeHtml(application.applicant_note)}</p>`:''}${application.review_note?`<p class="faint"><b>${text('deliveryReviewNote')}:</b> ${escapeHtml(application.review_note)}</p>`:''}<small class="faint">${currentLanguage==='ta'?'விண்ணப்பித்தது':'Submitted'} ${new Date(application.created_at).toLocaleString()}</small>${application.status==='submitted'?`<div class="profile-actions"><button class="button-dark" data-action="approve-delivery-application" data-id="${escapeHtml(application.id)}">${text('deliveryApprove')} <span>↗</span></button><button class="text-button" data-action="dismiss-delivery-application" data-id="${escapeHtml(application.id)}" data-name="${escapeHtml(application.display_name)}">${text('deliveryDismiss')}</button></div>`:''}</article>`).join(''):`<div class="empty-state"><p>${text('deliveryQueueEmpty')}</p></div>`}`;
+  }
+  async function renderCareers(section) {
+    const isTamil=currentLanguage==='ta';
+    const copyText=(en,ta)=>isTamil?ta:en;
+    const header=`<div class="dash-hero"><div class="eyebrow">DELIVER WITH US · TAMIL NADU</div><h1>${copyText('Bring local orders<br>closer to home.','உள்ளூர் ஆர்டர்களை<br>வீட்டுக்கு அருகில் கொண்டு சேருங்கள்.')}</h1><p>${copyText('Join the team helping neighbourhood shops reach their customers. Applications are reviewed by our team.','அருகிலுள்ள கடைகள் வாடிக்கையாளர்களைச் சென்றடைய உதவும் குழுவில் இணையுங்கள். விண்ணப்பங்கள் எங்கள் குழுவால் மதிப்பாய்வு செய்யப்படும்.')}</p></div>`;
+    let application=null;
+    if(state.user&&API_BASE_URL){
+      const result=await apiRequest('/delivery/application');
+      if(!result){
+        section.innerHTML=`${header}<div class="empty-state"><p>${copyText('Your application status could not be loaded. Please try again.','விண்ணப்ப நிலையை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.')}</p><button class="button-dark" data-action="refresh-delivery-status">${copyText('Try again','மீண்டும் முயற்சி')}</button></div>`;
+        return;
+      }
+      application=result.application||null;
+      state.deliveryApplication=application;
+    }
+    const statusText=application?application.status==='submitted'?text('deliveryPending'):application.status==='approved'?text('deliveryApproved'):text('deliveryDismissed'):'';
+    const applicationStatus=application?`<section class="dashboard-section delivery-status-card"><div class="dashboard-section-head"><h3>${text('deliveryStatusLink')}</h3><span>${statusText}</span></div><p>${application.status==='submitted'?text('deliveryApplicationReceived'):application.review_note?`${text('deliveryReviewNote')}: ${escapeHtml(application.review_note)}`:''}</p><small class="faint">Submitted ${new Date(application.created_at).toLocaleDateString()}</small></section>`:'';
+    const canApply=Boolean(state.user&&state.user.role!=='admin'&&state.user.role!=='superadmin'&&application?.status!=='submitted'&&application?.status!=='approved');
+    const applicationLocked=application?.status==='submitted'||application?.status==='approved';
+    const applicationButtonText=applicationLocked?statusText:null;
+    const signInPrompt=!state.user?`<p class="faint">${copyText('Sign in or create an account before applying.','விண்ணப்பிக்க முதலில் உள்நுழையவும் அல்லது கணக்கை உருவாக்கவும்.')}</p>`:'';
+    section.innerHTML=`${header}${applicationStatus}${signInPrompt}<div class="career-cards"><article class="career-card"><span>↗</span><h3>${copyText('Bike delivery partner','இருசக்கர வாகன விநியோகக் கூட்டாளர்')}</h3><p>${copyText('Deliver local orders on flexible routes across your district.','உங்கள் மாவட்டத்தில் நெகிழ்வான நேரத்தில் உள்ளூர் ஆர்டர்களை வழங்குங்கள்.')}</p><button data-action="career-rider" ${applicationLocked?'disabled':''}>${applicationButtonText||`${copyText('Apply as a delivery partner','விநியோகப் பணிக்கு விண்ணப்பிக்கவும்')} ↗`}</button></article><article class="career-card"><span>✳</span><h3>${copyText('Packaging associate','பொதி செய்யும் உதவியாளர்')}</h3><p>${copyText('Help prepare local orders for careful pickup and delivery.','உள்ளூர் ஆர்டர்களை கவனமாக எடுத்துச் செல்லத் தயாரிக்க உதவுங்கள்.')}</p><button data-action="career-packing" ${applicationLocked?'disabled':''}>${applicationButtonText||`${copyText('Apply for packaging','பொதி செய்யும் பணிக்கு விண்ணப்பிக்கவும்')} ↗`}</button></article></div>${application?.status==='dismissed'?`<p class="faint">${escapeHtml(application.review_note||'')}</p>`:''}${canApply&&(!districtRecords.length?`<p class="faint">${copyText('District choices are loading. Please try again shortly.','மாவட்டங்கள் ஏற்றப்படுகின்றன. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.')}</p>`:'')}`;
+  }
+  async function renderSavedPicks(section) {
+    if(!state.user)return;
+    let products=state.products.filter((product)=>state.saved.includes(product.id));
+    if(API_BASE_URL){
+      section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">A LITTLE COLLECTION OF YOUR OWN</div><h1>Good things, <em>kept close.</em></h1><p>All the local finds you’ve saved for later.</p></div><span style="font:48px var(--serif);color:#9aa78e">♡</span></div><p class="faint">${currentLanguage==='ta'?'உங்கள் சேமித்த பொருட்கள் ஏற்றப்படுகின்றன…':'Loading your saved products…'}</p>`;
+      const response=await apiRequest('/users/me/saved');
+      if(!response){section.insertAdjacentHTML('beforeend',`<p class="form-feedback-error">${currentLanguage==='ta'?'சேமித்த பொருட்களை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.':'Saved picks could not be loaded. Please try again.'}</p>`);return;}
+      products=(response.items||[]).map(adaptApiProduct);
+      state.savedProducts=products;
+    }
+    section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">A LITTLE COLLECTION OF YOUR OWN</div><h1>${currentLanguage==='ta'?'நல்ல பொருட்கள், <em>உங்களுக்காக.</em>':'Good things, <em>kept close.</em>'}</h1><p>${currentLanguage==='ta'?'பின்னர் பார்க்க நீங்கள் சேமித்த உள்ளூர் பொருட்கள்.':'All the local finds you’ve saved for later.'}</p></div><span style="font:48px var(--serif);color:#9aa78e">♡</span></div><div class="product-grid">${products.length?products.map(productCard).join(''):`<div class="empty-state product-empty"><span>♡</span><h2>${currentLanguage==='ta'?'உங்களுக்குப் பிடித்ததைச் சேமிக்கவும்.':'Save a thing you love.'}</h2><p>${currentLanguage==='ta'?'பொருளின் இதயக் குறியைத் தட்டுங்கள். பின்னர் மீண்டும் இங்கே பார்க்கலாம்.':'Tap the heart on anything that catches your eye. We’ll keep it here for you.'}</p><button class="button-dark" data-page="home">${currentLanguage==='ta'?'கடையைப் பாருங்கள்':'Browse the store'} <span>↗</span></button></div>`}</div>`;
+  }
+  function deliveryApplicationModal(applicationType) {
+    if(!state.user){authModal('login');return;}
+    if(['admin','superadmin'].includes(state.user.role)){toast('Administrator accounts cannot apply for delivery work.');return;}
+    if(!state.user.emailVerified){toast(currentLanguage==='ta'?'விண்ணப்பிக்கும் முன் உங்கள் மின்னஞ்சலைச் சரிபார்க்கவும்.':'Verify your email address before applying.');verificationPendingModal(state.user.email||'');return;}
+    if(state.deliveryApplication?.status==='submitted'){renderPage('careers');return;}
+    if(state.deliveryApplication?.status==='approved'){toast('Your delivery application has already been approved.');return;}
+    const options=districtRecords.map((district)=>`<option value="${escapeHtml(district.code)}">${escapeHtml(districtLabel(district.name_en))}</option>`).join('');
+    showModal(`<div class="modal-kicker">${text('deliveryApplicationTitle')}</div><h2 id="modalTitle">${applicationType==='rider'?(currentLanguage==='ta'?'விநியோகக் கூட்டாளராக இணையுங்கள்':'Apply as a delivery partner'):(currentLanguage==='ta'?'பொதி உதவியாளராக இணையுங்கள்':'Apply as a packaging associate')}</h2><p>${text('deliveryApplicationIntro')}</p><form class="modal-form" id="deliveryApplicationForm"><input type="hidden" name="application_type" value="${escapeHtml(applicationType)}"><div class="field"><label for="deliveryPhone">${text('deliveryContactPhone')}</label><input id="deliveryPhone" name="contact_phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="+91 98765 43210" required></div><div class="field"><label for="deliveryDistrict">${text('deliveryDistrict')}</label><select id="deliveryDistrict" name="district_code" required><option value="">${currentLanguage==='ta'?'மாவட்டத்தைத் தேர்ந்தெடுக்கவும்':'Choose a district'}</option>${options}</select></div><div class="field"><label for="deliveryTransport">${text('deliveryTransport')}</label><select id="deliveryTransport" name="transport_mode" required><option value="motorcycle">${text('deliveryMotorcycle')}</option><option value="bicycle">${text('deliveryBicycle')}</option><option value="walking">${text('deliveryWalking')}</option><option value="other">${text('deliveryOther')}</option></select></div><div class="field"><label for="deliveryAvailability">${text('deliveryAvailability')}</label><input id="deliveryAvailability" name="availability" maxlength="160" required placeholder="${currentLanguage==='ta'?'எ.கா. வார நாட்கள், காலை நேரம்':'e.g. Weekdays, mornings'}"></div><div class="field"><label for="deliveryExperience">${text('deliveryExperience')}</label><textarea id="deliveryExperience" name="experience" maxlength="1000"></textarea></div><div class="field"><label for="deliveryApplicantNote">${text('deliveryApplicantNote')}</label><textarea id="deliveryApplicantNote" name="applicant_note" maxlength="1000"></textarea></div><button class="button-dark form-button" type="submit">${text('deliverySubmit')} <span>↗</span></button></form>`);
+  }
   async function renderAdminCommunityReports() {
     const target=$('#adminCommunityReports');
     if(!target||!COMMUNITY_FEATURES_ENABLED)return;
@@ -1884,7 +2027,7 @@ import QRCode from 'qrcode';
     renderAdminCategoryList();
   }
   function adminDashboardOverviewMarkup() {
-    return `<section class="dashboard-section dashboard-overview" id="adminDashboardOverview" aria-live="polite"><div class="dashboard-section-head"><h3>${text('operationsOverview')}</h3><span>${state.user?.role==='superadmin'?'Superadmin':'Admin'}</span></div><div class="dashboard-metrics"><div class="dashboard-metric"><b id="pendingSellerCount">—</b><span>${text('pendingSellerApplications')}</span></div>${COMMUNITY_FEATURES_ENABLED?`<div class="dashboard-metric"><b id="openCommunityReportCount">—</b><span>${text('openCommunityReports')}</span></div>`:''}</div></section>`;
+    return `<section class="dashboard-section dashboard-overview" id="adminDashboardOverview" aria-live="polite"><div class="dashboard-section-head"><h3>${text('operationsOverview')}</h3><span>${state.user?.role==='superadmin'?'Superadmin':'Admin'}</span></div><div class="dashboard-metrics"><div class="dashboard-metric"><b id="pendingSellerCount">—</b><span>${text('pendingSellerApplications')}</span></div><div class="dashboard-metric"><b id="pendingDeliveryCount">—</b><span>${text('pendingDeliveryApplications')}</span></div>${COMMUNITY_FEATURES_ENABLED?`<div class="dashboard-metric"><b id="openCommunityReportCount">—</b><span>${text('openCommunityReports')}</span></div>`:''}</div></section>`;
   }
   function sellerDashboardOverviewMarkup(user) {
     const sellerId=user.sellerId||user.id;
@@ -1969,7 +2112,7 @@ import QRCode from 'qrcode';
       {title:tr('Share ideas on Innovate.','Innovate-இல் கருத்துகளைப் பகிருங்கள்.'),body:tr('Innovate is the community feed for ideas, questions, and local maker updates. Posting is optional; the feed stays open to browse.','கருத்துகள், கேள்விகள் மற்றும் உள்ளூர் தயாரிப்பாளர் புதுப்பிப்புகளுக்கான சமூக ஊட்டம் Innovate. பதிவு செய்வது விருப்பமானது; ஊட்டத்தைப் பார்க்கலாம்.'),steps:[tr('Choose Innovate in the main navigation.','முதன்மை வழிசெலுத்தலில் Innovate-ஐத் தேர்ந்தெடுக்கவும்.'),tr('Browse by district or across Tamil Nadu.','மாவட்டம் அல்லது தமிழ்நாடு முழுவதும் பார்க்கவும்.'),tr('When ready, choose Share a contribution; the form opens separately.','தயாரானதும் Share a contribution-ஐத் தேர்ந்தெடுக்கவும்; படிவம் தனியாகத் திறக்கும்.')],preview:'community',page:'ideas',nav:tr('Innovate · browse first, post when ready','Innovate · முதலில் பாருங்கள், தயாரானதும் பதிவிடுங்கள்'),action:tr('Visit Innovate','Innovate-ஐப் பாருங்கள்')},
       {title:tr('Your account, your controls.','உங்கள் கணக்கு, உங்கள் கட்டுப்பாடு.'),body:tr('Use your profile for saved picks, followed shops, orders, messages, and notifications. You decide when to join in.','சேமித்த பொருட்கள், பின்தொடரும் கடைகள், ஆர்டர்கள், செய்திகள் மற்றும் அறிவிப்புகளுக்கு உங்கள் சுயவிவரத்தைப் பயன்படுத்துங்கள். எப்போது பங்கேற்பது என்பதை நீங்களே தீர்மானிக்கலாம்.'),steps:[tr('Open your profile from the account button.','கணக்கு பொத்தானிலிருந்து உங்கள் சுயவிவரத்தைத் திறக்கவும்.'),tr('Review order and application notifications there.','ஆர்டர் மற்றும் விண்ணப்ப அறிவிப்புகளை அங்கே பாருங்கள்.'),tr('Never share passwords or sign-in codes in a message.','செய்தியில் கடவுச்சொற்களையோ உள்நுழைவு குறியீடுகளையோ பகிர வேண்டாம்.')],preview:'profile',page:'profile',nav:tr('Profile · saved items and updates','சுயவிவரம் · சேமித்தவை மற்றும் புதுப்பிப்புகள்'),action:tr('Open your profile','சுயவிவரத்தைத் திறக்கவும்')},
     ]:[
-      {title:tr('Start with your shopper account.','உங்கள் வாடிக்கையாளர் கணக்கில் தொடங்குங்கள்.'),body:tr('No second account is needed. From account settings, choose to apply as a seller and add your shop details.','இரண்டாவது கணக்கு தேவையில்லை. கணக்கு அமைப்புகளில் விற்பனையாளராக விண்ணப்பித்து கடை விவரங்களைச் சேர்க்கவும்.'),steps:[tr('Sign in or create a shopper account.','உள்நுழையுங்கள் அல்லது வாடிக்கையாளர் கணக்கை உருவாக்குங்கள்.'),tr('Open your profile and account settings.','உங்கள் சுயவிவரம் மற்றும் கணக்கு அமைப்புகளைத் திறக்கவும்.'),tr('Choose Apply to become a seller.','Apply to become a seller-ஐத் தேர்ந்தெடுக்கவும்.')],preview:'application',page:'profile',nav:tr('Profile → Settings · seller application','சுயவிவரம் → Settings · விற்பனையாளர் விண்ணப்பம்'),action:tr('Open account settings','கணக்கு அமைப்புகளைத் திறக்கவும்')},
+      {title:tr('Start with your shopper account.','உங்கள் வாடிக்கையாளர் கணக்கில் தொடங்குங்கள்.'),body:tr('No second account is needed. From account settings, choose to apply as a seller and add your shop details.','இரண்டாவது கணக்கு தேவையில்லை. கணக்கு அமைப்புகளில் விற்பனையாளராக விண்ணப்பித்து கடை விவரங்களைச் சேர்க்கவும்.'),steps:[tr('Sign in or create a shopper account.','உள்நுழையுங்கள் அல்லது வாடிக்கையாளர் கணக்கை உருவாக்குங்கள்.'),tr('Open your profile and account settings.','உங்கள் சுயவிவரம் மற்றும் கணக்கு அமைப்புகளைத் திறக்கவும்.'),tr('Choose Apply to become a seller.','விற்பனையாளராக விண்ணப்பிக்கவும் என்பதைத் தேர்ந்தெடுக்கவும்.')],preview:'application',page:'profile',nav:tr('Profile → Settings · seller application','சுயவிவரம் → கணக்கு அமைப்புகள் · விற்பனையாளர் விண்ணப்பம்'),action:tr('Open account settings','கணக்கு அமைப்புகளைத் திறக்கவும்')},
       {title:tr('Know what happens during review.','மதிப்பாய்வில் என்ன நடக்கிறது என்பதை அறியுங்கள்.'),body:tr('Your profile shows when the application is waiting, approved, or needs changes. Admin decisions also arrive as notifications.','விண்ணப்பம் காத்திருக்கிறதா, அங்கீகரிக்கப்பட்டதா அல்லது திருத்தம் வேண்டுமா என்பதை சுயவிவரம் காட்டும். நிர்வாக முடிவுகளும் அறிவிப்பாக வரும்.'),steps:[tr('Complete and submit your shop application.','கடை விண்ணப்பத்தை நிரப்பி சமர்ப்பிக்கவும்.'),tr('While it is under review, seller publishing stays locked.','மதிப்பாய்வில் இருக்கும் வரை விற்பனையாளர் வெளியீடு பூட்டப்பட்டிருக்கும்.'),tr('If changes are requested, read the feedback and resubmit.','திருத்தம் கேட்டால் கருத்தைப் படித்து மீண்டும் சமர்ப்பிக்கவும்.')],preview:'review',page:'profile',nav:tr('Profile · application status and feedback','சுயவிவரம் · விண்ணப்ப நிலை மற்றும் கருத்து'),action:tr('View application steps','விண்ணப்பப் படிகளைப் பாருங்கள்')},
       {title:tr('Build your shop after approval.','அங்கீகாரத்திற்குப் பிறகு உங்கள் கடையை உருவாக்குங்கள்.'),body:tr('My Shop is your workspace for product listings, stock, shoppable photos and reels, and orders.','பொருள் பட்டியல்கள், இருப்பு, வாங்கக்கூடிய புகைப்படங்கள் மற்றும் reels, ஆர்டர்கள் ஆகியவற்றுக்கான பணியிடம் My Shop.'),steps:[tr('Add a clear product name, price, stock, and photo.','தெளிவான பொருள் பெயர், விலை, இருப்பு மற்றும் புகைப்படத்தைச் சேர்க்கவும்.'),tr('Keep availability and listing details current.','கிடைப்பையும் பட்டியல் விவரங்களையும் புதுப்பித்துக் கொள்ளுங்கள்.'),tr('Manage shopper conversations and order responses.','வாடிக்கையாளர் உரையாடல்கள் மற்றும் ஆர்டர் பதில்களை நிர்வகிக்கவும்.')],preview:'workspace',page:'my-shop',nav:tr('My Shop · products and orders','My Shop · பொருட்கள் மற்றும் ஆர்டர்கள்'),action:tr('Open My Shop','My Shop-ஐத் திறக்கவும்')},
       {title:tr('Share your shop with your community.','உங்கள் சமூகத்துடன் கடையைப் பகிருங்கள்.'),body:tr('Share your public shop link so customers can view your approved shop and active listings. Add product updates from the product you want to feature.','உங்கள் பொது கடை இணைப்பைப் பகிர்ந்து வாடிக்கையாளர்கள் அங்கீகரிக்கப்பட்ட கடையையும் செயலில் உள்ள பொருட்களையும் பார்க்கச் செய்யுங்கள். காட்ட விரும்பும் பொருளிலிருந்து புதுப்பிப்பைச் சேர்க்கவும்.'),steps:[tr('Choose Share shop in My Shop.','My Shop-இல் Share shop-ஐத் தேர்ந்தெடுக்கவும்.'),tr('Send the public link through a channel you trust.','நம்பகமான வழியில் பொது இணைப்பைப் பகிருங்கள்.'),tr('Create a photo or reel from an active product listing.','செயலில் உள்ள பொருள் பட்டியலிலிருந்து புகைப்படம் அல்லது reel உருவாக்குங்கள்.')],preview:'share',page:'my-shop',nav:tr('My Shop · share your public storefront','My Shop · பொது கடையைப் பகிருங்கள்'),action:tr('Preview My Shop','My Shop முன்னோட்டம்')},
@@ -2011,6 +2154,8 @@ import QRCode from 'qrcode';
   function renderPage(page) {
     if(['admin','superadmin'].includes(state.user?.role)&&page!=='profile')page='profile';
     if(page==='my-shop'&&state.user?.role!=='seller')page='profile';
+    if(page==='saved'&&state.user&&!['buyer','shopper'].includes(state.user.role))page='profile';
+    closeFieldHelp();
     closeAccountMenu();
     const titles={home:'Discover',shop:'Shop profile','my-shop':'My Shop',explore:'Explore',ideas:'Ideas',following:'Following',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
     const tamilTitles={home:'கண்டறியுங்கள்',shop:'கடை விவரம்','my-shop':'என் கடை',explore:'தேடுங்கள்',ideas:'யோசனைகள்',following:'நீங்கள் பின்தொடர்பவை',messages:'செய்திகள்',profile:'என் சுயவிவரம்',saved:'சேமித்தவை',plans:'விற்பனையாளர் திட்டம்',careers:'வேலைவாய்ப்புகள்'};
@@ -2031,6 +2176,7 @@ import QRCode from 'qrcode';
     });
     const moreActive=['following','my-shop','profile','saved','plans','careers'].includes(page);
     $('#mobileMoreButton')?.classList.toggle('selected',moreActive);
+    $('#desktopMoreButton')?.classList.toggle('active',moreActive);
     $$('.mobile-more-menu [data-page]').forEach((link)=>{
       const active=link.dataset.page===page;
       link.classList.toggle('selected',active);
@@ -2043,7 +2189,7 @@ import QRCode from 'qrcode';
     if(page==='messages')renderMessages();
     if(page==='shop')renderPublicShop();
     if(page==='my-shop')renderMyShop();
-    if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!['admin','superadmin'].includes(state.user.role)&&!profileBasicsComplete(state.user))section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder">${profileChecklistMarkup(state.user)}<button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();renderAdminCategories();}if(state.user?.role==='superadmin'&&API_BASE_URL){renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);renderActiveAdmins();}if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!['admin','superadmin'].includes(state.user.role)&&!profileBasicsComplete(state.user))section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder">${profileChecklistMarkup(state.user)}<button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminDeliveryApplications();renderAdminCommunityReports();renderAdminCategories();}if(state.user?.role==='superadmin'&&API_BASE_URL){renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);renderActiveAdmins();}if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
     if(page==='profile'&&['buyer','shopper'].includes(state.user?.role)&&!state.user?.sellerId){
       section.querySelector('.shopper-conversion-guide')?.remove();
       section.querySelector('[data-action="upgrade-seller"]')?.remove();
@@ -2092,12 +2238,12 @@ import QRCode from 'qrcode';
       }
     }
     if(page==='saved'){
+      if(!state.user){section.innerHTML=`<div class="empty-state"><span>♡</span><h2>${currentLanguage==='ta'?'உங்கள் சேமித்த தேர்வுகளைப் பாருங்கள்':'Keep your favourite local finds close.'}</h2><p>${currentLanguage==='ta'?'உள்நுழைந்து உங்கள் சேமித்த பொருட்களைப் பார்க்கவும்.':'Sign in to keep and revisit your saved products across devices.'}</p><button class="button-dark" data-action="auth-login">${text('signIn')} <span>↗</span></button></div>`;return;}
       if(!PREVIEW_MODE&&!API_BASE_URL){section.innerHTML='<div class="empty-state"><span>♡</span><h2>Saved picks are not available yet.</h2><p>Saved products will appear here when that feature is connected.</p></div>';return;}
-      const saved=state.products.filter((product)=>state.saved.includes(product.id));
-      section.innerHTML=`<div class="maker-hero"><div><div class="eyebrow plain">A LITTLE COLLECTION OF YOUR OWN</div><h1>Good things, <em>kept close.</em></h1><p>All the local finds you’ve saved for later.</p></div><span style="font:48px var(--serif);color:#9aa78e">♡</span></div><div class="product-grid">${saved.length?saved.map(productCard).join(''):'<div class="empty-state product-empty"><span>♡</span><h2>Save a thing you love.</h2><p>Tap the heart on anything that catches your eye. We’ll keep it here for you.</p><button class="button-dark" data-page="home">Browse the store <span>↗</span></button></div>'}</div>`;
+      renderSavedPicks(section);
     }
     if(page==='plans')section.innerHTML=`<div class="dash-hero"><div class="eyebrow">SELLER PLAN · FREE AT LAUNCH</div><h1>Bring your shop<br>to the neighbourhood.</h1><p>One free plan to start. Sellers manage their own packing and delivery. Paid plans and online payment are not enabled.</p></div>${plansMarkup()}`;
-    if(page==='careers')section.innerHTML=PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">CAREERS · TAMIL NADU</div><h1>Bring local orders<br>closer to home.</h1><p>Join the team delivering orders from neighbourhood makers to their customers.</p></div><div class="career-cards"><article class="career-card"><span>↗</span><h3>Bike delivery partner</h3><p>Deliver local orders on flexible routes across your district.</p><button data-action="career-rider">Apply as a rider ↗</button></article><article class="career-card"><span>✳</span><h3>Packaging associate</h3><p>Prepare city orders for careful pickup and delivery.</p><button data-action="career-packing">Apply for packaging ↗</button></article></div>`:'<div class="empty-state"><span>↗</span><h2>Delivery opportunities are not open yet.</h2><p>We will publish roles here when applications can be received and reviewed.</p></div>';
+    if(page==='careers')renderCareers(section);
     applyLanguage();
   }
   function showModal(content, className='') {
@@ -2581,6 +2727,7 @@ import QRCode from 'qrcode';
     const districtList=await apiRequest('/districts');
     if(Array.isArray(districtList)){
       const activeDistricts=districtList.filter((district)=>district.is_active);
+      districtRecords=activeDistricts;
       districts=activeDistricts.map((district)=>district.name_en);
       tamilDistrictNames=new Map([
         ...previewTamilDistrictNames,
@@ -2751,8 +2898,19 @@ import QRCode from 'qrcode';
       item.setAttribute('aria-hidden',String(!visible));
     });
     $('#mobileMoreButton')?.classList.toggle('hidden',operationsRole);
+    $('#mobileAdminNotifications')?.classList.toggle('hidden',!operationsRole);
+    $('#desktopMoreButton')?.closest('.side-section-head')?.classList.toggle('hidden',operationsRole);
+    $('#desktopMoreButton')?.setAttribute('aria-expanded','false');
+    $$('.mobile-more-menu [data-page="saved"]').forEach((item)=>{
+      const visible=!user||shopperRole;
+      item.classList.toggle('hidden',!visible);
+      item.setAttribute('aria-hidden',String(!visible));
+    });
+    $$('.sidebar>[data-page="saved"]').forEach((item)=>item.classList.toggle('hidden',Boolean(user&&!shopperRole)));
     if(operationsRole){
       $('#mobileMoreMenu')?.classList.add('hidden');
+      $('#mobileMoreMenu')?.classList.remove('desktop-more-open');
+      $('#mobileMoreMenu')?.removeAttribute('style');
       $('#mobileMoreButton')?.setAttribute('aria-expanded','false');
     }
     $$('.seller-workspace-nav').forEach((item)=>item.classList.toggle('hidden',user?.role!=='seller'));
@@ -2790,7 +2948,7 @@ import QRCode from 'qrcode';
     toast(following?'Removed from your following list.':'You’re following this idea maker.');
     renderPage(document.querySelector('.page-view:not(.hidden)')?.id.replace('view-','')||'following');
   }
-  async function toggleSaved(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Saved picks are not available yet.');return;}if(!state.user){authModal('login');return;}const adding=!state.saved.includes(id);if(API_BASE_URL){const result=await apiRequest(`/users/me/saved/${encodeURIComponent(id)}`,{method:adding?'PUT':'DELETE',body:'{}'});if(!result)return;}state.saved=adding?[...state.saved,id]:state.saved.filter((item)=>item!==id);persist();renderHomeGrid();toast(adding?'Saved for later.':'Removed from saved picks.'); }
+  async function toggleSaved(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Saved picks are not available yet.');return;}if(!state.user){authModal('login');return;}if(!['buyer','shopper'].includes(state.user.role)){toast(currentLanguage==='ta'?'சேமித்த தேர்வுகள் வாடிக்கையாளர் கணக்குகளுக்கு மட்டும்.':'Saved picks are available to shopper accounts.');return;}const adding=!state.saved.includes(id);if(API_BASE_URL){const result=await apiRequest(`/users/me/saved/${encodeURIComponent(id)}`,{method:adding?'PUT':'DELETE',body:'{}'});if(!result)return;}state.saved=adding?[...state.saved,id]:state.saved.filter((item)=>item!==id);persist();if(document.querySelector('.page-view:not(.hidden)')?.id==='view-saved')renderSavedPicks($('#view-saved'));else renderHomeGrid();toast(adding?'Saved for later.':'Removed from saved picks.'); }
   async function toggleProductLike(id) {
     if(!state.user){authModal('login');return;}
     if(!state.user.emailVerified){toast('Verify your account before liking products.');return;}
@@ -2920,13 +3078,18 @@ import QRCode from 'qrcode';
   }
   async function openNotifications() {
     if(!state.user){authModal('login');return;}
-    const response=await apiRequest('/notifications');
-    if(!response)return;
     const isAdmin=['admin','superadmin'].includes(state.user.role);
+    const [response,campaignResponse]=await Promise.all([
+      apiRequest('/notifications'),
+      isAdmin?apiRequest('/admin/notifications'):Promise.resolve(null),
+    ]);
+    if(!response)return;
     const items=response.items||[];
     updateNotificationBadge(response.unread_count);
-    const cards=items.map((item)=>`<article class="dashboard-section ${item.read_at?'':'notification-unread'}"><div class="dashboard-section-head"><h3>${escapeHtml(item.title)}</h3><small>${new Date(item.created_at).toLocaleString()}</small></div><p>${escapeHtml(item.body)}</p><div class="profile-actions">${item.related_order_id?`<button class="text-link" data-action="notification-orders" data-id="${escapeHtml(item.id)}">${text('openOrders')} ↗</button>`:''}${String(item.notification_type||'').startsWith('seller_application_')?`<button class="text-link" data-action="notification-application" data-id="${escapeHtml(item.id)}">View application status ↗</button>`:''}${!item.read_at?`<button class="text-button" data-action="notification-read" data-id="${escapeHtml(item.id)}">${text('markRead')}</button>`:''}</div></article>`).join('');
-    showModal(`<div class="modal-kicker">${text('notifications')}</div><h2 id="modalTitle">${text('notificationsTitle')}</h2>${response.unread_count?`<button class="text-button" data-action="notifications-read-all">${text('markAllRead')}</button>`:''}${cards||`<div class="empty-state"><p>${text('notificationsEmpty')}</p></div>`}${isAdmin?`<section class="dashboard-section"><h3>${text('adminAnnouncement')}</h3><form class="modal-form" id="adminAnnouncementForm"><div class="field"><label>${text('announcementAudience')}</label><select name="audience"><option value="shoppers">${text('announcementShoppers')}</option><option value="sellers">${text('announcementSellers')}</option><option value="all">${text('announcementEveryone')}</option></select></div><div class="field"><label>${text('announcementTitle')}</label><input name="title" maxlength="120" minlength="3" required></div><div class="field"><label>${text('announcementMessage')}</label><textarea name="body" maxlength="500" minlength="3" required></textarea></div><button class="button-dark form-button">${text('sendAnnouncement')} ↗</button></form></section>`:''}`);
+    const cards=items.map((item)=>`<article class="dashboard-section ${item.read_at?'':'notification-unread'}"><div class="dashboard-section-head"><h3>${escapeHtml(item.title)}</h3><small>${new Date(item.created_at).toLocaleString()}</small></div><p>${escapeHtml(item.body)}</p><div class="profile-actions">${item.related_order_id?`<button class="text-link" data-action="notification-orders" data-id="${escapeHtml(item.id)}">${text('openOrders')} ↗</button>`:''}${String(item.notification_type||'').startsWith('seller_application_')?`<button class="text-link" data-action="notification-application" data-id="${escapeHtml(item.id)}">View application status ↗</button>`:''}${item.notification_type==='delivery_application_received'&&isAdmin?`<button class="text-link" data-action="notification-delivery-review" data-id="${escapeHtml(item.id)}">${text('deliveryReviewQueue')} ↗</button>`:''}${['delivery_application_approved','delivery_application_dismissed'].includes(item.notification_type)?`<button class="text-link" data-action="notification-delivery-application" data-id="${escapeHtml(item.id)}">${text('deliveryStatusLink')} ↗</button>`:''}${!item.read_at?`<button class="text-button" data-action="notification-read" data-id="${escapeHtml(item.id)}">${text('markRead')}</button>`:''}</div></article>`).join('');
+    const campaigns=campaignResponse?.items||[];
+    const campaignHistory=isAdmin?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>${text('announcementHistory')}</h3><span>${campaigns.length}</span></div>${campaigns.length?campaigns.map((campaign)=>`<article class="announcement-history-card"><div class="dashboard-section-head"><h4>${escapeHtml(campaign.title)}</h4><span>${text(campaign.status==='disabled'?'announcementDisabled':campaign.status==='expired'?'announcementExpired':'announcementActive')}</span></div><p>${escapeHtml(campaign.body)}</p><small>${escapeHtml(campaign.audience)} · ${text('announcementReadStats').replace('{read}',Number(campaign.read_count||0)).replace('{delivered}',Number(campaign.delivered_count||0))} · ${campaign.expires_at?new Date(campaign.expires_at).toLocaleString():text('announcementForever')}</small>${campaign.status==='active'?`<button class="text-button" data-action="disable-announcement" data-id="${escapeHtml(campaign.id)}">${text('announcementDisable')}</button>`:''}</article>`).join(''):`<p class="faint">${text('announcementNoHistory')}</p>`}</section>`:'';
+    showModal(`<div class="modal-kicker">${text('notifications')}</div><h2 id="modalTitle">${text('notificationsTitle')}</h2>${response.unread_count?`<button class="text-button" data-action="notifications-read-all">${text('markAllRead')}</button>`:''}${cards||`<div class="empty-state"><p>${text('notificationsEmpty')}</p></div>`}${isAdmin?`${campaignHistory}<section class="dashboard-section"><h3>${text('adminAnnouncement')}</h3><form class="modal-form" id="adminAnnouncementForm"><div class="field"><label>${text('announcementAudience')}</label><select name="audience"><option value="shoppers">${text('announcementShoppers')}</option><option value="sellers">${text('announcementSellers')}</option><option value="all">${text('announcementEveryone')}</option></select></div><div class="field"><label>${text('announcementTitle')}</label><input name="title" maxlength="120" minlength="3" required></div><div class="field"><label>${text('announcementMessage')}</label><textarea name="body" maxlength="500" minlength="3" required></textarea></div><div class="field"><label>${text('announcementExpiry')}</label><select name="expires_in"><option value="7d">${text('announcementOneWeek')}</option><option value="1d">${text('announcementOneDay')}</option><option value="30d">${text('announcementOneMonth')}</option><option value="forever">${text('announcementForever')}</option></select></div><button class="button-dark form-button">${text('sendAnnouncement')} ↗</button></form></section>`:''}`);
   }
   function updateNotificationBadge(count) {
     const badge=$('#notificationUnreadCount');
@@ -2987,13 +3150,44 @@ import QRCode from 'qrcode';
     if(!product||state.user?.sellerId!==product.sellerId){toast('You can only edit your own products.');return;}
     showModal(`<div class="modal-kicker">SELLER INVENTORY</div><h2 id="modalTitle">Edit product</h2><form class="modal-form" id="inventoryForm" data-id="${escapeHtml(product.id)}"><div class="field"><label>Product name</label><input name="name" minlength="2" maxlength="160" required value="${escapeHtml(product.name)}"></div><div class="field"><label>Description</label><textarea name="description" maxlength="5000">${escapeHtml(product.description||'')}</textarea></div><div class="field"><label>Price (₹)</label><input name="price" type="number" min="0.01" step="0.01" required value="${product.price}"></div><div class="field"><label>Available quantity (${escapeHtml(product.unit||'units')})</label><input name="quantity" type="number" min="0" max="10000000" required value="${product.availableQuantity??0}"></div><button class="button-dark form-button">Save product <span>↗</span></button></form>`);
   }
+  function positionFieldHelp() {
+    if(!activeFieldHelpButton||!activeFieldHelpTooltip)return;
+    const anchor=activeFieldHelpButton.getBoundingClientRect();
+    const width=Math.min(250,window.innerWidth-32);
+    activeFieldHelpTooltip.style.width=`${width}px`;
+    const height=activeFieldHelpTooltip.getBoundingClientRect().height;
+    const left=Math.max(16,Math.min(anchor.left+(anchor.width-width)/2,window.innerWidth-width-16));
+    const above=anchor.top-height-10;
+    const top=above>=12?above:Math.min(anchor.bottom+10,window.innerHeight-height-12);
+    activeFieldHelpTooltip.style.left=`${left}px`;
+    activeFieldHelpTooltip.style.top=`${Math.max(12,top)}px`;
+  }
+  function closeFieldHelp() {
+    if(!activeFieldHelpButton||!activeFieldHelpTooltip)return;
+    activeFieldHelpButton.setAttribute('aria-expanded','false');
+    activeFieldHelpButton.append(activeFieldHelpTooltip);
+    activeFieldHelpTooltip.classList.remove('field-help-tooltip-open');
+    activeFieldHelpTooltip.removeAttribute('style');
+    activeFieldHelpButton=null;
+    activeFieldHelpTooltip=null;
+  }
   async function handleClick(event) {
     if(!event.target.closest('#accountMenu,#accountButton'))closeAccountMenu();
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
     if(button.classList.contains('field-help')){
       const expanded=button.getAttribute('aria-expanded')==='true';
-      $$('.field-help[aria-expanded="true"]').forEach((openTip)=>openTip.setAttribute('aria-expanded','false'));
-      button.setAttribute('aria-expanded',String(!expanded));
+      closeFieldHelp();
+      if(!expanded){
+        const tooltip=button.querySelector('.field-help-tooltip');
+        if(tooltip){
+          button.setAttribute('aria-expanded','true');
+          activeFieldHelpButton=button;
+          activeFieldHelpTooltip=tooltip;
+          document.body.append(tooltip);
+          tooltip.classList.add('field-help-tooltip-open');
+          positionFieldHelp();
+        }
+      }
       return;
     }
     const action=button.dataset.action;
@@ -3017,11 +3211,30 @@ import QRCode from 'qrcode';
     if(action==='mobile-more'){
       const menu=$('#mobileMoreMenu');
       const expanded=button.getAttribute('aria-expanded')==='true';
+      menu?.classList.remove('desktop-more-open');
+      menu?.removeAttribute('style');
       menu?.classList.toggle('hidden',expanded);
       button.setAttribute('aria-expanded',String(!expanded));
       return;
     }
-    if(button.dataset.page&&button.dataset.action!=='close-modal'){event.preventDefault();const page=button.dataset.page;$('#mobileMoreMenu')?.classList.add('hidden');$('#mobileMoreButton')?.setAttribute('aria-expanded','false');renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
+    if(action==='desktop-more'){
+      const menu=$('#mobileMoreMenu');
+      const expanded=button.getAttribute('aria-expanded')==='true';
+      if(menu){
+        menu.classList.toggle('hidden',expanded);
+        menu.classList.toggle('desktop-more-open',!expanded);
+        if(!expanded){
+          const anchor=button.getBoundingClientRect();
+          const width=Math.min(260,window.innerWidth-24);
+          menu.style.left=`${Math.max(12,Math.min(anchor.left,width?window.innerWidth-width-12:12))}px`;
+          menu.style.top=`${Math.max(12,Math.min(anchor.bottom+8,window.innerHeight-300))}px`;
+          menu.style.width=`${width}px`;
+        }else menu.removeAttribute('style');
+      }
+      button.setAttribute('aria-expanded',String(!expanded));
+      return;
+    }
+    if(button.dataset.page&&button.dataset.action!=='close-modal'){event.preventDefault();const page=button.dataset.page;$('#mobileMoreMenu')?.classList.add('hidden');$('#mobileMoreMenu')?.classList.remove('desktop-more-open');$('#mobileMoreMenu')?.removeAttribute('style');$('#mobileMoreButton')?.setAttribute('aria-expanded','false');$('#desktopMoreButton')?.setAttribute('aria-expanded','false');renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const id=button.dataset.id;
     if(action==='retry-explore-sellers'){scheduleExploreSellers();return;}
     if(action==='welcome-account-settings'){closeModal();openAccountSettings();return;}
@@ -3073,6 +3286,14 @@ import QRCode from 'qrcode';
     }
     if(action==='notification-application'){
       closeModal();await apiRequest(`/notifications/${encodeURIComponent(id)}/read`,{method:'PATCH',body:'{}'});await loadSellerApplication();await refreshNotificationBadge();renderPage('profile');return;
+    }
+    if(action==='notification-delivery-application'){
+      if(id){await apiRequest(`/notifications/${encodeURIComponent(id)}/read`,{method:'PATCH',body:'{}'});await refreshNotificationBadge();}
+      closeModal();renderPage('careers');return;
+    }
+    if(action==='notification-delivery-review'){
+      if(id){await apiRequest(`/notifications/${encodeURIComponent(id)}/read`,{method:'PATCH',body:'{}'});await refreshNotificationBadge();}
+      closeModal();renderPage('profile');$('#adminDeliveryApplications')?.scrollIntoView({behavior:'smooth',block:'start'});return;
     }
     if(action==='notification-orders'){
       if(id){await apiRequest(`/notifications/${encodeURIComponent(id)}/read`,{method:'PATCH',body:'{}'});await refreshNotificationBadge();}
@@ -3182,7 +3403,11 @@ import QRCode from 'qrcode';
     else if(action==='logout')logout();
     else if(action==='approve-seller'){const result=await apiRequest(`/admin/sellers/${encodeURIComponent(id)}/approve`,{method:'POST',body:'{}'});if(result){toast('Seller application approved. The applicant has been notified.');await renderAdminSellers();}}
     else if(action==='reject-seller'){showModal(`<div class="modal-kicker">SELLER APPLICATION REVIEW</div><h2 id="modalTitle">Request changes from ${escapeHtml(button.dataset.name||'this applicant')}</h2><p>Write a clear reason. The applicant will see it with their application status and can update and resubmit.</p><form id="sellerRejectForm" class="modal-form" data-id="${escapeHtml(id)}"><div class="field"><label for="sellerRejectReason">Review feedback</label><textarea id="sellerRejectReason" name="reason" minlength="8" maxlength="500" required placeholder="Describe what needs to be corrected or clarified."></textarea></div><button class="button-dark form-button" type="submit">Send feedback and reject <span>↗</span></button><button class="text-button" type="button" data-action="close-modal">Cancel</button></form>`);}
-    else if(action==='career-rider'||action==='career-packing'){if(!state.user){authModal('signup','rider');return;}showModal(`<div class="modal-kicker">DELIVERY WITH MAKELIFEEASY</div><h2 id="modalTitle">Thanks for raising your hand.</h2><p>Our delivery team will share more about getting started soon.</p><button class="button-dark" data-action="close-modal">Got it <span>↗</span></button>`);}
+    else if(action==='approve-delivery-application'){const result=await apiRequest(`/admin/delivery-applications/${encodeURIComponent(id)}/approve`,{method:'POST',body:'{}'});if(result){toast(currentLanguage==='ta'?'விநியோக விண்ணப்பம் ஏற்கப்பட்டது. விண்ணப்பதாரருக்கு அறிவிக்கப்பட்டது.':'Delivery application approved. The applicant has been notified.');await renderAdminDeliveryApplications();}}
+    else if(action==='dismiss-delivery-application'){showModal(`<div class="modal-kicker">${text('deliveryReviewQueue')}</div><h2 id="modalTitle">${currentLanguage==='ta'?`${escapeHtml(button.dataset.name||'விண்ணப்பதாரர்')} விண்ணப்பத்தை நிராகரிக்கவா?`:`Dismiss application from ${escapeHtml(button.dataset.name||'this applicant')}?`}</h2><p>${text('deliveryDismissReason')}</p><form id="deliveryDismissForm" class="modal-form" data-id="${escapeHtml(id)}"><div class="field"><label for="deliveryDismissReason">${text('deliveryReviewNote')}</label><textarea id="deliveryDismissReason" name="reason" minlength="8" maxlength="450" required></textarea></div><button class="button-dark form-button" type="submit">${text('deliveryDismiss')} <span>↗</span></button></form>`);}
+    else if(action==='refresh-delivery-status'){renderPage('careers');}
+    else if(action==='disable-announcement'){const result=await apiRequest(`/admin/notifications/${encodeURIComponent(id)}/disable`,{method:'PATCH',body:'{}'});if(result){toast(currentLanguage==='ta'?'அறிவிப்பு அனைவருக்கும் முடக்கப்பட்டது.':'Announcement disabled for everyone.');await openNotifications();}}
+    else if(action==='career-rider'||action==='career-packing'){deliveryApplicationModal(action==='career-rider'?'rider':'packaging');}
     else if(action==='checkout')openCart();
     else if(action==='clear-filters'){state.search='';state.selectedCategory='All';$('#searchInput').value='';renderHomeGrid();}
     else if(action==='close-modal'){const page=button.dataset.page;closeModal();if(page){renderPage(page);window.scrollTo({top:0,behavior:'smooth'});}}
@@ -3190,10 +3415,16 @@ import QRCode from 'qrcode';
   document.addEventListener('click',handleClick);
   document.addEventListener('click',(event)=>{
     const menu=$('#mobileMoreMenu');
-    if(!menu?.classList.contains('hidden')&&!event.target.closest('#mobileMoreMenu,#mobileMoreButton')){
+    if(!menu?.classList.contains('hidden')&&!event.target.closest('#mobileMoreMenu,#mobileMoreButton,#desktopMoreButton')){
       menu.classList.add('hidden');
+      menu.classList.remove('desktop-more-open');
+      menu.removeAttribute('style');
       $('#mobileMoreButton')?.setAttribute('aria-expanded','false');
+      $('#desktopMoreButton')?.setAttribute('aria-expanded','false');
     }
+  });
+  document.addEventListener('click',(event)=>{
+    if(activeFieldHelpButton&&!event.target.closest('.field-help'))closeFieldHelp();
   });
   document.addEventListener('change',(event)=>{
     if(event.target.id==='communityDistrict'){state.communityDistrict=event.target.value;renderCommunity();}
@@ -3240,6 +3471,12 @@ import QRCode from 'qrcode';
       const reason=String(new FormData(form).get('reason')||'').trim();
       const result=await apiRequest(`/admin/sellers/${encodeURIComponent(form.dataset.id)}/reject`,{method:'POST',body:JSON.stringify({reason})});
       if(result){closeModal();toast('Application feedback sent. The applicant has been notified.');await renderAdminSellers();}
+    }
+    else if(form.id==='deliveryDismissForm'){
+      const reason=String(new FormData(form).get('reason')||'').trim();
+      if(reason.length<8){toast(text('deliveryDismissReasonRequired'));return;}
+      const result=await apiRequest(`/admin/delivery-applications/${encodeURIComponent(form.dataset.id)}/dismiss`,{method:'POST',body:JSON.stringify({reason})});
+      if(result){closeModal();toast(currentLanguage==='ta'?'விண்ணப்பதாரருக்கு முடிவு அறிவிக்கப்பட்டது.':'The applicant has been notified of the decision.');await renderAdminDeliveryApplications();}
     }
     else if(form.id==='sellerApplicationForm'){
       const formData=new FormData(form);
@@ -3398,7 +3635,16 @@ import QRCode from 'qrcode';
     }
     else if(form.id==='adminAnnouncementForm'){
       const result=await apiRequest('/admin/notifications',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-      if(result){toast(`Announcement sent to ${result.recipient_count} account(s).`);openNotifications();}
+      if(result){toast(currentLanguage==='ta'?`${result.recipient_count} கணக்குகளுக்கு அறிவிப்பு அனுப்பப்பட்டது.`:`Announcement sent to ${result.recipient_count} account(s).`);openNotifications();}
+    }
+    else if(form.id==='deliveryApplicationForm'){
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest('/delivery/application',{method:'POST',body:JSON.stringify(values)});
+      if(result){
+        state.deliveryApplication={id:result.application_id,application_type:values.application_type,status:'submitted',created_at:new Date().toISOString()};
+        closeModal();
+        showModal(`<div class="modal-kicker">${text('deliveryApplicationTitle')}</div><h2 id="modalTitle">${currentLanguage==='ta'?'நன்றி. உங்கள் விண்ணப்பம் பதிவு செய்யப்பட்டது.':'Thank you. We received your application.'}</h2><p>${text('deliveryApplicationThanks')}</p><p class="faint">${currentLanguage==='ta'?'முடிவு அறிவிப்பு உங்கள் அறிவிப்புகளிலும் காணப்படும்.':'You can follow the review status on this page and in your notifications.'}</p><button class="button-dark" data-action="close-modal" data-page="careers">${currentLanguage==='ta'?'நிலை பார்க்கவும்':'Track application status'} <span>↗</span></button>`);
+      }
     }
     else if(form.id==='sellerUpgradeForm'){
       const values=Object.fromEntries(new FormData(form));
@@ -3472,14 +3718,10 @@ import QRCode from 'qrcode';
   },true);
   $$('.nav-link,[data-page]').forEach((button)=>button.addEventListener('click',()=>{if(button.dataset.page)renderPage(button.dataset.page);}));
   if(!PREVIEW_MODE){
-    for(const page of ['saved','plans','careers']){
-      $$(`[data-page="${page}"]`).forEach((link)=>link.remove());
-    }
     if(!COMMUNITY_FEATURES_ENABLED)for(const page of ['following','messages']){
       $$(`[data-page="${page}"]`).forEach((link)=>link.remove());
     }
     $('.side-rule')?.remove();
-    $('.side-section-head')?.remove();
     if(!COMMUNITY_FEATURES_ENABLED)$('#topMessages').classList.add('hidden');
     $('#cartButton').classList.add('hidden');
   }
@@ -3517,6 +3759,13 @@ import QRCode from 'qrcode';
   window.addEventListener('resize',()=>{
     applySidebarPreference();
     syncSidebarToggle();
+    positionFieldHelp();
+    if(window.matchMedia('(max-width: 600px)').matches&&$('#mobileMoreMenu')?.classList.contains('desktop-more-open')){
+      $('#mobileMoreMenu').classList.add('hidden');
+      $('#mobileMoreMenu').classList.remove('desktop-more-open');
+      $('#mobileMoreMenu').removeAttribute('style');
+      $('#desktopMoreButton')?.setAttribute('aria-expanded','false');
+    }
   });
   applySidebarPreference();
   syncSidebarToggle();
@@ -3546,11 +3795,15 @@ import QRCode from 'qrcode';
     const mobileMenu=$('#mobileMoreMenu');
     if(event.key==='Escape'&&!mobileMenu.classList.contains('hidden')){
       mobileMenu.classList.add('hidden');
+      mobileMenu.classList.remove('desktop-more-open');
+      mobileMenu.removeAttribute('style');
       $('#mobileMoreButton')?.setAttribute('aria-expanded','false');
-      $('#mobileMoreButton')?.focus();
+      $('#desktopMoreButton')?.setAttribute('aria-expanded','false');
+      (window.matchMedia('(max-width: 600px)').matches?$('#mobileMoreButton'):$('#desktopMoreButton'))?.focus();
       event.preventDefault();
       return;
     }
+    if(event.key==='Escape'&&activeFieldHelpButton){closeFieldHelp();event.preventDefault();}
     if(event.key==='Escape'&&!menu.classList.contains('hidden')){closeAccountMenu();$('#accountButton').focus();event.preventDefault();return;}
     if(!menu.classList.contains('hidden')&&['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
       const items=$$('[role="menuitem"]',menu);

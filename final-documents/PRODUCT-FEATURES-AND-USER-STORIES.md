@@ -119,24 +119,28 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
 - **COM-02 — Interact with a post.** As a member, I want to like or repost a post and follow public creators.
   - Acceptance: interactions are authenticated, rate-limited where applicable, and cannot award self-engagement points.
 - **COM-03 — Report a post.** As a member, I want to flag content for administrator review.
-  - Acceptance: the report is attached to a post and enters an open review queue; report submission does not promise automatic deletion.
+  - Acceptance: the report is attached to a post and enters an open review queue; when more than ten open reports accrue, the post is hidden automatically while it awaits moderator review; active administrators and superadministrators are notified.
 - **COM-04 — Resolve a report fairly.** As an administrator, I want to hide a reported post or dismiss its report.
-  - Acceptance: hide removes the post from the feed and resolves open reports; dismiss records a reviewed dismissal; the post author and report submitters receive the corresponding notice.
+  - Acceptance: hide removes the post from the feed and resolves open reports; dismiss records a reviewed dismissal; the post author and report submitters receive the corresponding notice. Automatic hiding is a safety measure, not a finding that the report is valid.
 - **COM-05 — Limit unwanted contact/content.** As a member, I want to block an account in community surfaces.
   - Acceptance: blocked relationships affect the blocking viewer's feed/profile/leaderboard/media views; public content may already have been copied and blocking is not a guarantee of erasure.
 
 ### H. Administration and platform operations
 
-**Features:** Seller review queue; bilingual category management/search; admin announcement; admin invitations and role grant/revocation; audit; usage panels; personal-data maintenance.
+**Features:** Seller and delivery-work application queues; bilingual category management/search; expiring and disableable in-app announcements; admin invitations and role grant/revocation; audit; usage panels; personal-data maintenance.
 
 - **ADM-01 — Review seller applications.** As an administrator, I want a queue of submitted applications and approve or reject with a reason.
   - Acceptance: only authorized admins can decide; approval activates seller access; rejection records a note, preserves correction/resubmission, and notifies the applicant.
 - **ADM-02 — Maintain categories.** As an administrator, I want to search and add English/Tamil product categories.
   - Acceptance: admin-only API; validated bilingual values; duplicate normalized codes are rejected; active categories appear in shopper/seller forms.
 - **ADM-03 — Send an in-app announcement.** As an administrator, I want to notify shoppers, sellers, or all active accounts.
-  - Acceptance: only admin roles can send; audience is explicit; action is audited; announcements are in-app and do not imply email/SMS.
+  - Acceptance: only admin roles can send; audience and expiry (1, 7, or 30 days, or forever) are explicit; campaign history shows delivery/read counts and active/expired/disabled state; an administrator can disable a campaign immediately; announcements are in-app and do not imply email/SMS.
 - **ADM-04 — Manage administrator access.** As a superadministrator, I want to invite, grant, list, and revoke admin access.
   - Acceptance: only superadmin can perform these operations; administrator memberships are separate from shopper/seller account type; changes are auditable and never grant seller access.
+- **DEL-01 — Apply for delivery work.** As a signed-in member, I want to apply for delivery-partner or packaging work using a short form and see whether it is awaiting review.
+  - Acceptance: required contact, district, transport, and availability are validated; contact phone is encrypted at rest; only one submitted application per member is allowed; the application does not create a new account role or grant seller access.
+- **DEL-02 — Review delivery applications.** As an administrator, I want to review applications and approve or dismiss them with clear feedback.
+  - Acceptance: only administrators can view applicant contact information and decide; new submissions notify administrators; applicants can see submitted/reviewed status and receive an in-app decision notice; dismissal requires a reason; decisions cannot be repeated.
 - **OPS-01 — Inspect pilot capacity and cloud usage.** As a superadministrator, I want usage information to plan operations.
   - Acceptance: protected usage routes require superadmin; provider tokens stay server-side; displayed measurements are on-demand and not a bill or quota-control surface.
 - **OPS-02 — Maintain protected personal data.** As a superadministrator/operator, I want encryption/backfill operations to be explicit and bounded.
@@ -151,9 +155,10 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
 | Discovery and catalog | Discover, Explore, category/district controls, product details | `/products`, `/categories`, `/districts`, `/discovery/*` | Catalog and discovery tests |
 | Shops and followers | Public shop, My Shop, follower modal, share flyer | `/sellers/:slug`, `/sellers/:slug/followers` | Public-seller and follower pagination tests |
 | Applications and seller tools | Profile/application, My Shop, product/media manager | `/seller/application`, `/admin/sellers/:id/*`, `/seller/products`, `/seller/media` | Seller application/review/product tests |
+| Delivery-work applications | Deliver with us, application status, admin review queue | `/delivery/application`, `/admin/delivery-applications/*` | Delivery submission, notification, review, and authorization tests |
 | Orders and messages | Cart/checkout, shopper orders, seller orders, messages | `/orders*`, `/seller/orders*`, `/conversations*` | Order transition, scope, and chat tests |
 | Community | Innovate, profiles, post editor, report/block controls | `/community/*`, `/community-media/*`, `/users/me/blocks` | Community mutation/moderation/media tests |
-| Notifications | Notification center, badges | `/notifications*`, admin announcements | Recipient scoping and admin permission tests |
+| Notifications | Notification center, badges, campaign history | `/notifications*`, `/admin/notifications*` | Recipient scoping, campaign expiry/disable, and admin permission tests |
 | Admin/superadmin | Admin profile workspaces and operational panels | `/admin/*`, `/superadmin/*` | Privileged access and admin action tests |
 
 The route names above summarize the Pages API; they are not an exhaustive public API reference. For exact request/response schemas, use the handlers and their tests. Feature behavior changes should update this document, the relevant tests, and the matching UML diagram together.

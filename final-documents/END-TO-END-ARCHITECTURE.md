@@ -42,7 +42,8 @@ flowchart LR
 | Twilio Verify | Phone verification provider integration. Phone sign-in UI is currently disabled; do not advertise SMS/WhatsApp authentication until real delivery has been tested. WhatsApp is disabled. |
 | Phone data protection | A dedicated Cloudflare secret derives separate AES-GCM encryption and HMAC lookup keys. Phone identities and seller application contact numbers are encrypted before D1 writes; account lookups use a unique keyed HMAC index. |
 | Personal-data protection | `PERSONAL_DATA_KEY` derives separate AES-GCM keys for account emails, order delivery details, and seller business addresses. Account email lookup uses a keyed HMAC fingerprint; seller application phone contacts use the separate `PHONE_DATA_KEY`. New writes store ciphertext; legacy values require the superadmin backfill after migration `0026` is applied. |
-| Notifications | Persistent D1 notifications are scoped to each recipient. Order lifecycle events notify shoppers and seller members; admins can send audited in-app announcements. |
+| Notifications | Persistent D1 notifications are scoped to each recipient. Order lifecycle events notify shoppers and seller members; admins can send audited in-app announcement campaigns with expiry and disable controls. Campaign delivery/read counts are available to administrators. |
+| Delivery applications | D1 stores delivery-partner and packaging applications, with the phone encrypted at rest. Administrators can review and decide; applicants and administrators receive in-app status notices. Applications do not create a delivery account role or fulfillment workspace. |
 | Superadmin resource view | A superadmin-only endpoint reads D1 database size using a read-only Cloudflare API token and totals R2 object sizes through the configured bucket binding. It is on-demand and does not automatically raise application caps. |
 | Seller delivery/payment | The current checkout records an order for cash on delivery. The platform has no online payment processor configured. |
 
@@ -82,6 +83,9 @@ Phone numbers are never used as plaintext D1 account identifiers after migration
 
 - Each signed-in account can read and mark only its own in-app notifications.
 - Admin announcements support shopper, seller, or all-active-account audiences and create an audit record. They do not provide email or SMS delivery.
+- Announcement campaigns may expire after one, seven, or thirty days, or remain active indefinitely. Administrators can disable a campaign; expired/disabled campaign notices are omitted from recipient lists and unread counts. The admin history reports recipient, delivered, and read counts.
+- Delivery-work applications require a signed-in, verified account and collect role, contact, district, transport, availability, and optional experience/note. Contact phones are encrypted; one submitted application per member is allowed. Admin review decisions notify the applicant. Approval is only an application decision and does not create a new marketplace role or seller privileges.
+- Saved picks are shopper-only in the API and UI. The account's saved list is loaded from the server so it can include saved products outside the currently loaded catalog page.
 - Cloud resource usage is visible only to superadmins. It requires `CLOUDFLARE_API_TOKEN` with D1 Read permission, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, and the `PRODUCT_MEDIA` binding. R2 bytes are summed from object listings; this is not a billing meter.
 
 ## Deployment environments

@@ -173,6 +173,7 @@ function authenticatedEnv({
   sellerContactEnabled = true,
   followsSeller = false,
   productCount = 0,
+  savedProductRows = [],
   sellerMediaCount = 0,
   communityMediaCount = 0,
   communityVideoMediaCount = 0,
@@ -188,6 +189,7 @@ function authenticatedEnv({
   adminSellerRows = [],
   adminCategoryRows = [],
   categoryInsertChanges = 1,
+  deliveryApplicationInsertChanges = 1,
 } = {}) {
   const userId = '00000000-0000-4000-8000-000000000001';
   const sellerId = 'seller-id';
@@ -232,6 +234,7 @@ function authenticatedEnv({
             return { id: call.values[0], account_type: 'buyer' };
           }
           if (sql.includes('FROM districts WHERE is_active = 1 AND name_en =')) return { id: 3 };
+          if (sql.includes('SELECT code FROM districts WHERE code = ? AND is_active = 1')) return { code: call.values[0] };
           if (sql.includes('FROM users u')) {
             return {
               id: userId, username: 'test.user', display_name: 'Test User', email: 'test@example.com', bio: '',
@@ -260,6 +263,7 @@ function authenticatedEnv({
           }));
         },
         async all() {
+          if (sql.includes('FROM products p JOIN saved_products sp')) return { results: savedProductRows };
           if (sql.includes('FROM sellers s') && sql.includes('seller_applications sa')) return { results: adminSellerRows };
           if (sql.includes('FROM categories')) return { results: adminCategoryRows };
           if (sql.includes('FROM chat_messages m')) return { results: chatMessages };
@@ -279,8 +283,9 @@ function authenticatedEnv({
         meta: {
           changes: index === 0 && statement.sql?.includes('INSERT OR IGNORE INTO community_post_reports') ? reportInsertChanges
             : index === 0 && statement.sql?.includes('INSERT INTO products') ? productInsertChanges
-            : index === 0 && statement.sql?.includes('INSERT INTO user_roles') ? adminGrantChanges
-              : 1,
+          : index === 0 && statement.sql?.includes('INSERT INTO delivery_applications') ? deliveryApplicationInsertChanges
+          : index === 0 && statement.sql?.includes('INSERT INTO user_roles') ? adminGrantChanges
+            : 1,
         },
       }));
     },
@@ -1073,7 +1078,8 @@ test('community reports notify admins and hide a post after more than ten report
   const statements = auth.batchStatements[0];
   assert.ok(statements.some((statement) => statement.sql.includes('community_post_reports') && statement.sql.includes('INSERT OR IGNORE')));
   assert.ok(statements.some((statement) => statement.sql.includes("COUNT(*) FROM community_post_reports") && statement.sql.includes('> 10')));
-  assert.ok(statements.some((statement) => statement.sql.includes("u.account_type = 'admin'") && statement.sql.includes('community_report_received')));
+  assert.ok(statements.some((statement) => statement.sql.includes("u.account_type = 'admin'") &&
+    statement.sql.includes("ur.role_code IN ('admin', 'superadmin')") && statement.sql.includes('community_report_received')));
   assert.ok(statements.some((statement) => statement.sql.includes('community_post_auto_hidden')));
 });
 
@@ -2242,6 +2248,8 @@ test('notification center requires a signed-in account and scopes records to tha
   assert.deepEqual(await response.json(), { items: [], unread_count: 0 });
   const query = shopper.calls.find((call) => call.sql.includes('FROM user_notifications WHERE user_id = ?'));
   assert.deepEqual(query.values, [shopper.userId]);
+  assert.match(query.sql, /campaign_id IS NULL/);
+  assert.match(query.sql, /disabled_at IS NULL/);
 });
 
 test('non-admin accounts cannot send broadcast notifications', async () => {
@@ -2256,6 +2264,119 @@ test('non-admin accounts cannot send broadcast notifications', async () => {
     env: shopper.env,
   });
   assert.equal(response.status, 403);
+});
+
+test('admin announcements support expiry, tracking, and immediate disablement', async () => {
+  const admin = authenticatedEnv({ accountType: 'admin' });
+  const { cookie } = await sessionCookie('announcement-lifecycle-session');
+  const sent = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/notifications', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: cookie, 'X-CSRF-Token': admin.csrfToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audience: 'shoppers', title: 'Market update', body: 'A short service update.', expires_in: '30d' }),
+    }),
+    env: admin.env,
+  });
+  assert.equal(sent.status, 201);
+  const sentBody = await sent.json();
+  assert.equal(sentBody.sent, true);
+  assert.ok(sentBody.expires_at);
+  const statements = admin.batchStatements[0];
+  assert.ok(statements.some((statement) => statement.sql.includes('INSERT INTO admin_notification_campaigns') && Date.parse(statement.values[7]) > Date.now()));
+  assert.ok(statements.some((statement) => statement.sql.includes('INSERT INTO user_notifications') && statement.sql.includes('campaign_id')));
+
+  const announcements = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/notifications', { headers: { Cookie: cookie } }),
+    env: admin.env,
+  });
+  assert.equal(announcements.status, 200);
+  assert.deepEqual(await announcements.json(), { items: [] });
+
+  const disabled = await onRequest({
+    request: new Request(`https://store.example/api/v1/admin/notifications/${sentBody.id}/disable`, {
+      method: 'PATCH',
+      headers: { Origin: 'https://store.example', Cookie: cookie, 'X-CSRF-Token': admin.csrfToken },
+    }),
+    env: admin.env,
+  });
+  assert.equal(disabled.status, 200);
+  assert.deepEqual(await disabled.json(), { disabled: true });
+  assert.ok(admin.calls.some((call) => call.sql.includes('UPDATE admin_notification_campaigns') && call.sql.includes('disabled_at')));
+});
+
+test('delivery applicants can submit protected details and administrators can review them', async () => {
+  const shopper = authenticatedEnv({ accountType: 'buyer' });
+  const { cookie } = await sessionCookie('delivery-application-session');
+  const submitted = await onRequest({
+    request: new Request('https://store.example/api/v1/delivery/application', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: cookie, 'X-CSRF-Token': shopper.csrfToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        application_type: 'rider',
+        contact_phone: '9876543210',
+        district_code: 'CHENNAI',
+        transport_mode: 'motorcycle',
+        availability: 'Weekday evenings',
+        experience: 'Local deliveries',
+        applicant_note: 'Available to start soon.',
+      }),
+    }),
+    env: shopper.env,
+  });
+  assert.equal(submitted.status, 201);
+  const application = await submitted.json();
+  assert.equal(application.submitted, true);
+  const applicationInsert = shopper.batchStatements[0].find((statement) => statement.sql.includes('INSERT INTO delivery_applications'));
+  assert.ok(applicationInsert.values.some((value) => typeof value === 'string' && value.startsWith('enc:v1:')));
+  assert.equal(applicationInsert.values.includes('9876543210'), false);
+  assert.ok(shopper.batchStatements[0].some((statement) => statement.sql.includes('delivery_application_received')));
+
+  const status = await onRequest({
+    request: new Request('https://store.example/api/v1/delivery/application', { headers: { Cookie: cookie } }),
+    env: shopper.env,
+  });
+  assert.equal(status.status, 200);
+  assert.deepEqual(await status.json(), { application: null });
+
+  const admin = authenticatedEnv({ accountType: 'admin' });
+  const { cookie: adminCookie } = await sessionCookie('delivery-admin-session');
+  const reviewed = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/delivery-applications/00000000-0000-4000-8000-000000000099/approve', {
+      method: 'POST',
+      headers: { Origin: 'https://store.example', Cookie: adminCookie, 'X-CSRF-Token': admin.csrfToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'Welcome to the delivery team.' }),
+    }),
+    env: admin.env,
+  });
+  assert.equal(reviewed.status, 200);
+  assert.deepEqual(await reviewed.json(), { id: '00000000-0000-4000-8000-000000000099', status: 'approved' });
+  assert.ok(admin.batchStatements[0].some((statement) => statement.sql.includes('UPDATE delivery_applications')));
+  assert.ok(admin.batchStatements[0].some((statement) => statement.values.includes('delivery_application_approved')));
+});
+
+test('delivery application routes and shopper saved picks enforce role boundaries', async () => {
+  const shopper = authenticatedEnv({ accountType: 'buyer', savedProductRows: [productRow] });
+  const { cookie } = await sessionCookie('role-boundary-session');
+  const saved = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/saved', { headers: { Cookie: cookie } }),
+    env: shopper.env,
+  });
+  assert.equal(saved.status, 200);
+  assert.equal((await saved.json()).items[0].id, 'product-id');
+
+  const adminQueueDenied = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/delivery-applications', { headers: { Cookie: cookie } }),
+    env: shopper.env,
+  });
+  assert.equal(adminQueueDenied.status, 403);
+
+  const admin = authenticatedEnv({ accountType: 'admin' });
+  const { cookie: adminCookie } = await sessionCookie('saved-role-boundary-session');
+  const savedDenied = await onRequest({
+    request: new Request('https://store.example/api/v1/users/me/saved', { headers: { Cookie: adminCookie } }),
+    env: admin.env,
+  });
+  assert.equal(savedDenied.status, 403);
 });
 
 test('Cloudflare resource usage is superadmin-only and keeps the API token server-side', async () => {

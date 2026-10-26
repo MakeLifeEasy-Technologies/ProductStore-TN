@@ -31,8 +31,10 @@ EXPECTED_TABLES = {
     "community_user_follows",
     "user_blocks",
     "user_notifications",
+    "admin_notification_campaigns",
     "order_status_events",
     "admin_notification_audit",
+    "delivery_applications",
 }
 
 
@@ -128,6 +130,21 @@ def main() -> None:
         notification_columns = {row[1] for row in db.execute("PRAGMA table_info('user_notifications')")}
         if not {"user_id", "notification_type", "title", "body", "read_at"}.issubset(notification_columns):
             raise SystemExit("Missing persistent user notification columns")
+        if "campaign_id" not in notification_columns:
+            raise SystemExit("Missing announcement campaign linkage")
+        campaign_columns = {row[1] for row in db.execute("PRAGMA table_info('admin_notification_campaigns')")}
+        if not {"audience", "recipient_count", "expires_at", "disabled_at", "disabled_by_user_id"}.issubset(campaign_columns):
+            raise SystemExit("Missing announcement lifecycle columns")
+        delivery_columns = {row[1] for row in db.execute("PRAGMA table_info('delivery_applications')")}
+        if not {"user_id", "application_type", "contact_phone_encrypted", "district_code", "status", "reviewed_by_user_id"}.issubset(delivery_columns):
+            raise SystemExit("Missing delivery application workflow columns")
+        pending_delivery_index = db.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'ux_delivery_applications_one_pending'"
+        ).fetchone()
+        if not pending_delivery_index or "WHERE status = 'submitted'" not in pending_delivery_index[0]:
+            raise SystemExit("Missing unique pending-delivery application constraint")
+        print("PASS announcement expiry, tracking, disable, and campaign-link columns")
+        print("PASS encrypted delivery application and pending-review constraint")
         order_columns = {row[1] for row in db.execute("PRAGMA table_info('orders')")}
         if not {"address_name_encrypted", "address_phone_encrypted", "address_line_encrypted",
                 "address_district_encrypted", "address_postal_code_encrypted"}.issubset(order_columns):
