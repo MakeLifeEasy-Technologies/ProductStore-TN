@@ -3,21 +3,21 @@
 **Product:** MakeLifeEasy Product Store for Tamil Nadu
 **Target release:** 1.0.0 (formal sign-off pending)
 **Report date:** 26 October 2026
-**Production database migrations:** applied through `0029_category_tamil_labels.sql`
+**Production database migrations:** applied through `0030_announcements_and_delivery_applications.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d` (historical)
-**Latest application-code commit:** `c268490`
-**Wrangler application deployment:** https://71dd4328.productstoretn-mvp.pages.dev
+**Latest application-code commit:** `edc8784`
+**Wrangler application deployment:** https://57b3b7d5.productstoretn-mvp.pages.dev
 **Production configuration:** email authentication (Google sign-in disabled); checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
 
 ### Current production pilot update — 26 October 2026
 
-ProductStore TN remains a production pilot; version 1.0.0 has not been formally signed off. Commit `c268490` retains bounded follower pagination and the refreshed shop flyer, and completes the phone navigation/More menu, repairs Tamil heading wrapping and footer-link labels, and adds the product feature/user-story and UML documentation. No migration was required; production migrations through `0029_category_tamil_labels.sql` were already applied.
+ProductStore TN remains a production pilot; version 1.0.0 has not been formally signed off. Commit `edc8784` adds shopper-only saved picks, delivery-work applications and admin review, announcement expiry/tracking/disable controls, and notifications to active administrators and superadministrators for community reports; it also updates feature/user-story, architecture, and UML documentation. Migration `0030_announcements_and_delivery_applications.sql` is applied to production.
 
-Validation for this update: **95 Pages tests passed, 0 failed**; the production-configured Pages build, JavaScript syntax checks, and `git diff --check` passed. The custom storefront and Pages deployment returned HTTP 200; live readiness returned `{"status":"ready","database":"ok"}`; and the category endpoint returned eight active English/Tamil categories. Live anonymous browser checks covered nine guest-accessible route views at 320, 360, 390, and 430px in light theme, and at 320px in dark and Tamil/dark themes (54 checks; no horizontal overflow). Production has no active product or seller listings, and no authorized test accounts were available. Actual seller pagination data, authenticated role workspaces, flyer printing, checkout/order notifications, and moderation flows therefore were not validated end to end against production. The documented product roles, stories, and UML models are in [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md) and [UML system models](./UML-SYSTEM-MODELS.md).
+Validation for this update: **98 Pages tests passed, 0 failed**; the production-configured Pages build, JavaScript syntax checks, all-30-migration verifier, and `git diff --check` passed. The custom storefront and Pages deployment returned HTTP 200; both live readiness endpoints returned `{"status":"ready","database":"ok"}`; the category endpoint returned eight active English/Tamil categories; and the catalog and featured sellers returned no items. Visual spot checks covered the How it works guide at desktop and 360px in English and Tamil, including shopper/seller switching and slide navigation; the live welcome page at 360px had no horizontal overflow. No authorized test accounts were available, so authenticated role workspaces, seller pagination data, delivery-application review, campaign management, flyer printing, checkout/order notifications, and report moderation were not validated end to end against production. Protected application endpoints returned 401 for anonymous access as expected. The documented product roles, stories, and UML models are in [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md) and [UML system models](./UML-SYSTEM-MODELS.md).
 
 ## Release summary
 
@@ -37,6 +37,21 @@ ProductStore TN brings local sellers and shoppers together through product disco
 - New messages are stored as readable text by the marketplace service; they are **not end-to-end encrypted**. Authorized service personnel may be able to access message contents. The UI and privacy notice warn users not to share passwords, payment details, or sensitive personal information.
 - Conversation access remains restricted to the participating shopper and seller, and sending remains subject to the seller's contact setting and the existing session/CSRF protections.
 - Messages created under the previous encrypted-chat format are retained in the database but cannot be displayed in this version's chat interface. Existing encrypted key-backup records have not been deleted.
+
+### Saved picks
+
+- Shoppers can save products and load their complete saved list from their account, including products not present in the initial catalog page.
+- Saved-list APIs reject non-shopper and administrator accounts; the endpoint requires authentication.
+
+### Delivery-work applications and admin announcements
+
+- Signed-in members can apply for delivery-partner or packaging work. The form collects contact, district, transport, availability, and optional experience/notes. Contact phone numbers are encrypted at rest.
+- Applicants can see the latest application status. Administrators receive a submission notification and can approve or dismiss an application with feedback; the applicant receives an in-app decision notification. Approval does not create a new account role or seller membership.
+- Admin announcement campaigns support shopper, seller, or all-account audiences; 1-, 7-, or 30-day expiry; or indefinite duration. Administrators can view delivery/read counts and disable a campaign. Disabled or expired campaign notifications are omitted from recipient lists and unread counts.
+
+### Community report threshold
+
+- A post is automatically hidden when it has more than ten open reports. Active administrators and superadministrators receive an in-app alert; the author is notified as well. This safety hide does not replace moderator review; administrators can resolve or dismiss the reports.
 
 ### Innovate public posts
 

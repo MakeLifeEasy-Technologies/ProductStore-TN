@@ -1,6 +1,6 @@
 # ProductStore TN 1.0.0 — secure deployment guide
 
-**Status:** The production pilot is deployed at https://store.makelifeeasy.co.in. Latest Pages deployment: https://cc012d3a.productstoretn-mvp.pages.dev, source commit `1fef5ff` on `production`. ProductStore TN 1.0.0 has not been formally signed off. Migration `0030_announcements_and_delivery_applications.sql` is pending in production and must be applied before deploying the current worktree.
+**Status:** The production pilot is deployed at https://store.makelifeeasy.co.in. Latest Pages deployment: https://57b3b7d5.productstoretn-mvp.pages.dev, source commit `edc8784` on `production`. ProductStore TN 1.0.0 has not been formally signed off. Production D1 migrations through `0030_announcements_and_delivery_applications.sql` are applied; Wrangler reports no pending migrations.
 
 Do not send secret values through chat, email, source control, screenshots, or this document. Enter secrets only in Cloudflare's encrypted Pages secret settings. Keep a secure offline/password-manager backup of encryption keys before encrypting production data.
 
