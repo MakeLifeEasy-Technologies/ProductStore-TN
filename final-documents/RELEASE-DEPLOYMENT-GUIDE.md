@@ -1,6 +1,6 @@
 # ProductStore TN 1.0.0 — secure deployment guide
 
-**Status:** 1.0.0 is deployed to production at https://store.makelifeeasy.co.in. Production migrations `0024`–`0026` are applied, the encryption-key backup is confirmed, and the superadmin legacy personal-data backfill has been verified complete.
+**Status:** The production pilot is deployed at https://store.makelifeeasy.co.in. Latest Pages deployment: https://cc012d3a.productstoretn-mvp.pages.dev, source commit `1fef5ff` on `production`. ProductStore TN 1.0.0 has not been formally signed off. Production D1 migrations through `0029_category_tamil_labels.sql` are applied; the latest deployment required no migration.
 
 Do not send secret values through chat, email, source control, screenshots, or this document. Enter secrets only in Cloudflare's encrypted Pages secret settings. Keep a secure offline/password-manager backup of encryption keys before encrypting production data.
 
@@ -44,7 +44,7 @@ The preview Pages environment had no secrets at the last check. Configure a sepa
 
 ## 4. Apply D1 migrations
 
-Take/verify a database backup and review the migration plan before applying anything. Production migrations `0024`–`0026` have now been applied successfully. Migration `0026` adds encrypted account-email fields and a unique keyed-lookup index. Preview was behind at `0013` and must be brought forward only after confirming it is safe for that database.
+Take/verify a database backup and review the migration plan before applying anything. Production migrations through `0029_category_tamil_labels.sql` have been applied successfully. Earlier migration `0026` adds encrypted account-email fields and a unique keyed-lookup index. Preview migration state must be checked independently before any changes; do not assume it matches production.
 
 From the repository root, inspect the production plan:
 
@@ -58,7 +58,7 @@ Apply the production migrations:
 npx wrangler d1 migrations apply productstoretn-production --remote --env production
 ```
 
-Confirm Wrangler reports no migrations to apply and that `0024_notifications_and_order_events.sql`, `0025_order_pii_encryption.sql`, and `0026_account_email_encryption.sql` are applied. Do not manually edit the migration history table or rerun schema statements outside Wrangler.
+Confirm Wrangler reports no migrations to apply and that production migrations through `0029_category_tamil_labels.sql` are applied. Do not manually edit the migration history table or rerun schema statements outside Wrangler.
 
 ## 5. Build and deploy the production Pages project
 
@@ -69,9 +69,11 @@ node --check app.js
 node --check 'functions/api/v1/[[path]].js'
 npm run test:pages
 python3 scripts/verify_d1_migrations.py
-npm run build:pages
+CF_PAGES=1 CF_PAGES_BRANCH=production API_BASE_URL=/api/v1 AUTH_MODE=google-and-password DISABLE_CHECKOUT=false COMMUNITY_FEATURES_ENABLED=true SELLER_VIDEO_UPLOADS_ENABLED=true npm run build:pages
 git diff --check
 ```
+
+The production environment variables above are required so the generated runtime config targets `/api/v1` and carries the production feature flags. A successful build with local defaults is not equivalent to this production-configured build.
 
 Review the diff and confirm no secret, local data, or unrelated file is included. After the production secrets and migration checks above are complete:
 
@@ -89,7 +91,7 @@ Keep the key backed up and access-limited. If backfill stops, inspect the surfac
 
 ## 7. Production acceptance checks
 
-Use operator-controlled test accounts and a clearly identified test product. Do not place a real customer order to test the workflow.
+Use operator-controlled test accounts and a clearly identified test product. Do not place a real customer order to test the workflow. At the latest deployment check, the production catalog had no active products or sellers, so authenticated seller/shop, follower, checkout/order, and report-review workflows could not be verified end to end. Do not claim those production flows were validated until suitable test data and accounts are available.
 
 - Confirm storefront, readiness, catalog, district, and seller profile pages load.
 - Confirm new shopper application-password signup and email OTP work; confirm verified Google-only accounts can set a password by email recovery. Confirm Google sign-in is not shown and API attempts are rejected by default.

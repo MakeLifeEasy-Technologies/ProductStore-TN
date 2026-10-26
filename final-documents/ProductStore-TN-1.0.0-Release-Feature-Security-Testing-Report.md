@@ -1,21 +1,23 @@
 # ProductStore TN 1.0.0 — Feature, Testing, and Security Report
 
 **Product:** MakeLifeEasy Product Store for Tamil Nadu
-**Release:** 1.0.0
-**Report date:** 25 October 2026
-**Production database migrations:** `0021_community_video_posts.sql`, `0022_server_stored_chat.sql`, `0023_account_profile_setup.sql`
+**Target release:** 1.0.0 (formal sign-off pending)
+**Report date:** 26 October 2026
+**Production database migrations:** applied through `0029_category_tamil_labels.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
-**Release commit:** `051fd5d`
-**Latest application-code commit:** `0eddf93`
-**Latest Cloudflare Pages deployment:** https://0aef18c7.productstoretn-mvp.pages.dev
-**Production configuration:** checkout enabled with cash on delivery only; community features and seller video uploads enabled.
+**Release commit:** `051fd5d` (historical)
+**Latest application-code commit:** `1fef5ff`
+**Latest Cloudflare Pages deployment:** https://cc012d3a.productstoretn-mvp.pages.dev
+**Production configuration:** email authentication (Google sign-in disabled); checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
 
-### 25 October 2026 deployment update
+### Current production pilot update — 26 October 2026
 
-Commit `0eddf93` adds superadmin administrator invitations and an active-admin panel with regular-admin revocation. Invitees verify their email and set their own password. The SQL companion file bootstraps the first superadmin and provides a read-only active-administrator query. [The new D1 and first-superadmin setup guide](./NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md) documents a clean-database launch while retaining the current database for rollback. This deployment did not change the production D1 binding or apply database migrations. JavaScript syntax checks, `git diff --check`, and the Pages build passed; the automated test suite was not run for this update.
+ProductStore TN remains a production pilot; version 1.0.0 has not been formally signed off. Commit `1fef5ff` adds bounded pagination to public shop-follower lists, makes the seller's own follower count an action, adds a compact mobile More menu, and refreshes the shop flyer with a smaller long-name-safe title and restrained MakeLifeEasy mark. No migration was required; production migrations through `0029_category_tamil_labels.sql` were already applied.
+
+Validation for this update: **95 Pages tests passed, 0 failed**; the production-configured Pages build, JavaScript syntax checks, and `git diff --check` passed. Live storefront and deployment readiness both returned `{"status":"ready","database":"ok"}`; the category endpoint returned bilingual entries. Browser checks at 320px and 390px found no horizontal document overflow; the More menu was checked in English/Tamil and light/dark appearances. Production has no active product or seller listings, and no authenticated test accounts were available. Actual seller pagination data, authenticated role workspaces, flyer printing, checkout/order notifications, and moderation flows therefore were not validated end to end against production.
 
 ## Release summary
 
@@ -103,7 +105,9 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 
 **Important privacy note:** community profiles, posts, and attached media are public to people who are not signed in. Users should not post sensitive or identifying information. Blocking only affects the blocker's community views and does not revoke public visibility.
 
-## Verification record
+## Historical baseline verification record
+
+The records in this section describe earlier release checks and are retained for audit history. The **Current production pilot update — 26 October 2026** at the top of this report is authoritative for the latest deployment, test count, and verification limits.
 
 | Check | Result |
 |---|---|
@@ -151,9 +155,11 @@ The latest follow-up is deployed at the URL shown above:
 
 Production currently has **no products and no active seller listings**. The public-shop API and local QR generation have been tested, but there has not been a real production seller page or QR scan to validate end to end.
 
-Latest follow-up verification: **76 tests passed, 0 failed**; production-config Pages build, JavaScript syntax checks, CSS content-hash generation, and `git diff --check` passed. In the latest deployment cycle, storefront readiness and catalog returned HTTP 200; the catalog was empty. Browser inspection confirmed username/password is first and Google is the final sign-in/signup option. Google automatic account selection is disabled after Product Store logout; this does not log the user out of Google itself.
+Historical follow-up verification: **76 tests passed, 0 failed** at that earlier point; the current deployment's 95-test result is recorded at the top of this report.
 
-## 1.0.0 production release record
+## Historical 1.0.0 production release record
+
+The following records describe the earlier production rollout. They are not the latest deployment snapshot; refer to the current pilot update at the beginning of this report.
 
 **Production branch:** `production`
 

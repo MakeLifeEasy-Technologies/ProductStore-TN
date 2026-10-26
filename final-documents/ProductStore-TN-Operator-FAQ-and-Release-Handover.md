@@ -1,38 +1,38 @@
 # ProductStore TN 1.0.0 — Operator FAQ and Release Handover
 
-**Last updated:** 25 October 2026
+**Last updated:** 26 October 2026
 **Production branch:** `production`
 **Custom storefront:** https://store.makelifeeasy.co.in
 
 This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
 
-The 25 October 2026 deployment is commit `0eddf93`, available at https://0aef18c7.productstoretn-mvp.pages.dev. It adds the superadmin invitation and active-admin management flow. For a separate clean D1 launch and first-owner bootstrap, use [the D1 setup guide](./NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md).
+The latest production pilot deployment is commit `1fef5ff`, available at https://cc012d3a.productstoretn-mvp.pages.dev. It adds paginated shop-follower discovery, a clickable seller follower metric, compact phone navigation, and a refreshed printable shop flyer. For a separate clean D1 launch and first-owner bootstrap, use [the D1 setup guide](./NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md).
 
 ## Release status at handover
 
-The 1.0.0 release is deployed to production. The automated suite passes (**84 passed, 0 failed**); D1 migrations `0024`–`0026` are applied; the API readiness and liveness endpoints, categories, and catalog returned HTTP 200. The catalog currently has no products, so a real checkout/order cannot yet be completed. The production runtime config reports checkout enabled (`DISABLE_CHECKOUT=false`), community and seller video features enabled.
+The production pilot is running; ProductStore TN 1.0.0 has not been formally signed off. The latest automated suite passes (**95 passed, 0 failed**); production D1 migrations through `0029_category_tamil_labels.sql` are applied; the live API readiness check returned `{"status":"ready","database":"ok"}`, and categories returned active bilingual entries. The catalog has no active products or seller listings, so production checkout, seller followers, and the real-shop flyer cannot be exercised end to end. The deployed runtime reports checkout enabled (`DISABLE_CHECKOUT=false`), community enabled, and seller video uploads enabled.
 
 Google sign-in is disabled in the deployed UI and API. The sign-in UI offers username/password and email one-time codes; the API rejects Google sign-in with HTTP 410. The superadmin Cloudflare usage panel loaded successfully. Legacy data backfill completed; count-only verification found zero pending account-email, order-address, and seller-address records.
 
-The production catalog currently has no items and no active seller listing. As a result, there is no live seller page or QR advertisement to scan-test.
+The production catalog currently has no items and no active seller listing. As a result, there is no live seller page or QR advertisement to scan-test. Authenticated seller, admin, order, and moderation flows also require authorized test accounts and were not asserted as fully verified by this deployment.
 
-## 1.0.0 release status
+## Current production verification
 
-The release is pushed to the `production` branch and active on the custom storefront. It adds recipient-scoped notifications, order status alerts, admin announcements, superadmin-only Cloudflare D1/R2 usage reporting, and AES-GCM encryption for account emails, order delivery fields, and seller business addresses. It disables Google sign-in in both the UI and API; verified Google-only members can establish an application password through the email recovery flow.
+The latest deployment was built with production Pages settings, passed JavaScript syntax checks and `git diff --check`, and passed **95 Pages tests**. Wrangler deployed commit `1fef5ff` to the `production` branch. The live storefront and its Pages deployment both returned a ready D1 health response. The live category endpoint returned bilingual categories. An anonymous browser check at 320px confirmed the compact mobile navigation and More menu; a local preview check covered Tamil and English, light and dark appearances, and 320px/390px layouts without horizontal overflow.
 
-Validation passes: **84 tests**, JavaScript syntax checks, local migration verification through `0026`, and a production Pages build. The existing duplicate translation-key warning remains. The operator confirmed the encryption key backup; production migrations `0024`–`0026` are applied; the superadmin backfill completed; and count-only checks report zero pending legacy personal data. Live readiness, catalog, sign-in UI, Google-disabled API behavior, and superadmin Cloudflare usage were checked. Actual email/phone OTP delivery is not validated; last-four-digit phone recovery is not implemented; Cloudflare usage reporting is not billing-grade and cannot change quotas. A live order/notification flow could not be tested because the production catalog has no products. See [the security notes](./ZERO-TRUST-AND-SECURITY.md) and [the release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md).
+Automated tests and the anonymous storefront check do not establish complete production verification. No live seller listing or product was available, and no authorized production test accounts were supplied. Therefore the seller follower pages, seller/admin workspaces, flyer print output, checkout, order status notifications, and report moderation were not visually or end-to-end verified against production data. Actual email/phone OTP delivery is not validated; last-four-digit phone recovery is not implemented; Cloudflare usage reporting is not billing-grade and cannot change quotas. See [the security notes](./ZERO-TRUST-AND-SECURITY.md) and [the release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md).
 
 ## Common questions
 
 ### How do shoppers sign in or create an account?
 
-The account dialog offers **Sign in** and **Create account**. The application form is first: returning members enter username and password; new members provide name, unique username, email, and password. Recovery and email-code actions follow the sign-in form. **Continue with Google** is the final option in both modes.
+The account dialog offers **Sign in** and **Create account**. Returning members enter username and password; new members provide name, unique username, email, and password. Recovery and email-code actions are available from sign-in. Google sign-in is currently disabled in the production UI and API.
 
 New accounts continue through a guided setup for name, username, district, and account type. A seller account continues into the seller application and must receive the required approval before publishing products. An existing shopper can start a seller application from their account without creating a second shopper account.
 
-### What if Google sign-in is rejected?
+### What if Google sign-in is not shown?
 
-An earlier production browser check returned Google Identity Services' “The given origin is not allowed for the given client ID” error. Google sign-in subsequently succeeded in the operator's live test. If the error returns, it is an OAuth configuration issue outside the code repository.
+Google sign-in is intentionally disabled in the current production UI and API. Do not troubleshoot the older OAuth-origin error as a current outage. If Google sign-in is deliberately re-enabled later, configure the authorized origin and API audience together, then test existing-account login, new-account setup, and logout using an operator-controlled test account.
 
 1. In Google Cloud Console, open the OAuth 2.0 web client used by the app.
 2. Add `https://store.makelifeeasy.co.in` to **Authorized JavaScript origins** and save.
@@ -66,6 +66,14 @@ The public shop URL uses `https://store.makelifeeasy.co.in/#shop/<slug>`. From t
 
 The public page shows approved public shop information and active listings. It does not expose seller phone or email. There are currently no active production seller listings, so the complete real-shop experience still needs a production seller account and a physical QR scan for verification.
 
+### Can a seller see who follows their shop?
+
+Yes. The follower count on the seller's My Shop page opens a paginated list. Public follower rows link to the member's public profile or, for a seller, their public shop. The endpoint returns only public identity fields and is limited to active followers of an active shop. There are no active production shops at the latest check, so the live list could not be verified against real follower data.
+
+### Where are secondary pages on a narrow phone?
+
+Discover, Explore, Innovate, Messages, and My profile remain in the bottom navigation. Open **More** for Following and (for seller accounts) My Shop. Administrator and superadministrator accounts do not receive shopper/seller destinations there.
+
 ### Can an account setup be closed and resumed?
 
 Yes. The user can close setup and resume it from the in-app reminder. Typed text is retained in page memory while the page remains open; it is not saved as a durable draft across a page reload. A selected profile image must be selected again after closing setup.
@@ -91,12 +99,12 @@ The latest deployed runtime configuration is:
 | Setting | Value | Meaning |
 |---|---|---|
 | `API_BASE_URL` | `/api/v1` | Same-origin Pages API |
-| `AUTH_MODE` | `email` | Application username/password and email-code paths are offered; Google is also displayed as the final option |
+| `AUTH_MODE` | `email` | Username/password and email-code sign-in are offered; Google sign-in is disabled in the current UI and API |
 | `DISABLE_CHECKOUT` | `false` | Checkout enabled; COD only |
 | `COMMUNITY_FEATURES_ENABLED` | `true` | Community routes and UI enabled |
 | `SELLER_VIDEO_UPLOADS_ENABLED` | `true` | Seller product video uploads enabled |
 
-The frontend's Google client ID is not a secret. Ensure its OAuth origin is configured as described above. Keep all server credentials and private keys in Cloudflare secrets/environment configuration, never in the static bundle.
+Google sign-in is disabled. If it is intentionally re-enabled later, verify the OAuth origin and API audience together. Keep all server credentials and private keys in Cloudflare secrets/environment configuration, never in the static bundle.
 
 ## Routine release procedure
 
@@ -132,14 +140,14 @@ Use `python3 scripts/verify_d1_migrations.py` when reviewing migration changes. 
 - Do not set or recover a user's chat key; current messages are service-readable text and no chat key setup is part of this release.
 - For account issues, request only the minimum information needed to identify the problem, and use the established support channel shown in the app.
 - For a suspected account compromise, follow the account/session incident process, preserve relevant operational logs, and avoid publicly sharing personal data.
-- For an OAuth outage, first compare the deployed public client ID, authorized JavaScript origin, and API token audience. Do not disable verification to make sign-in appear successful.
+- Google sign-in is currently disabled. If it is deliberately re-enabled, verify the public client ID, authorized JavaScript origin, and API token audience together; do not disable verification to make sign-in appear successful.
 - For an empty storefront, confirm whether the catalog endpoint is healthy before treating the absence of items as an outage.
 - Public content may have been copied or cached even after moderation or account blocking. Do not promise complete erasure from third-party copies.
 
 ## Known verification limits
 
-- **Google OAuth:** the operator reports that Google sign-in now succeeds on the production origin. The deployed generic signed-out button and credentials-first option order were browser-checked; no personal Google account was used for the UI check.
+- **Google OAuth:** Google sign-in is disabled in the current production UI and API. Earlier OAuth success reports describe a previous configuration, not the current sign-in options.
 - **Live shop/QR:** no active production seller or listing was available for an end-to-end scan test.
 - **Authenticated production user paths:** account menu behavior was checked with a mocked browser session; no real production account was used for seller/shopper galleries or message exchange.
 - **Security assurance:** tests and application controls are not an independent penetration test, legal opinion, or certification.
-- **Local preview:** the local static preview does not provide production API data. Use the deployed custom domain for production integration checks.
+- **Local preview:** the local Pages preview used for the current navigation check had no D1 binding and returned local API errors. Its responsive/theme checks validate the rendered shell only; use authorized production test accounts for integration checks.

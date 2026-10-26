@@ -1,31 +1,33 @@
-# ProductStore TN 1.0.0 release documents
+# ProductStore TN release documents
 
-This folder is the single release-document set for the planned 1.0.0 Tamil Nadu launch. The site has an earlier pre-release deployment, but version 1.0.0 has **not** been released. These are internal engineering and operating references, not legal advice, a security certification, or a claim of worldwide production readiness.
+This folder contains the operating and engineering references for the ProductStore TN production pilot. The site is running in production, but ProductStore TN 1.0.0 has not been formally signed off. This documentation is not a security certification, legal opinion, or claim that every authenticated workflow has received production end-to-end testing.
+
+## Latest production deployment
+
+- Storefront: <https://store.makelifeeasy.co.in>
+- Pages deployment: <https://cc012d3a.productstoretn-mvp.pages.dev>
+- Source commit: `1fef5ff` on `production`
+- Production D1 schema: migrations through `0029_category_tamil_labels.sql` are applied. This deployment required no database migration.
+- Automated Pages tests: **95 passed, 0 failed**. Production-configured build, JavaScript syntax checks, and `git diff --check` passed.
+- Live readiness returned `{"status":"ready","database":"ok"}`; the category endpoint returned active bilingual categories.
+- The live storefront was checked at a 320px-wide viewport. The compact navigation and its More menu were visible and usable without horizontal document overflow.
+- The production catalog had no active products or seller listings at this check. Authenticated seller, admin, and order workflows, a live follower list, and a physical QR scan could not be verified without appropriate accounts and live listings.
+- Checkout is cash-on-delivery only. Service-stored messages are readable by the marketplace service and are not end-to-end encrypted.
+
+The deployment is a production pilot, not a final launch sign-off. Recheck current configuration and deployment status before operational use. Never put provider secrets, personal credentials, or customer information in these documents.
 
 ## Recommended reading order
 
-1. [Operator FAQ and release handover](./ProductStore-TN-Operator-FAQ-and-Release-Handover.md) — current deployment, settings, and common operating questions.
-2. [Feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md) — shipped behavior, verification evidence, and known limits.
+1. [Operator FAQ and release handover](./ProductStore-TN-Operator-FAQ-and-Release-Handover.md) — deployment facts, settings, and operating questions.
+2. [Feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md) — behavior, current verification evidence, and known limits.
 3. [End-to-end architecture](./END-TO-END-ARCHITECTURE.md) — request flow, integrations, and implementation boundaries.
-4. [Zero Trust and security posture](./ZERO-TRUST-AND-SECURITY.md) — implemented controls, limitations, and operational responsibilities.
-5. [Pilot capacity](./PILOT-CAPACITY.md) — enforced quotas, historical usage baseline, and storage caveats.
-6. [Worldwide release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md) — future expansion checks; it is not a sign-off for the current pilot.
-7. [1.0.0 deployment and secrets guide](./RELEASE-DEPLOYMENT-GUIDE.md) — secure Cloudflare setup, migrations, backfill, deployment, and live acceptance checks.
+4. [Zero Trust and security posture](./ZERO-TRUST-AND-SECURITY.md) — implemented controls and operational responsibilities.
+5. [Pilot capacity](./PILOT-CAPACITY.md) — enforced quotas and storage caveats.
+6. [Worldwide release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md) — future expansion checks; not a sign-off for the current pilot.
+7. [Deployment and secrets guide](./RELEASE-DEPLOYMENT-GUIDE.md) — Cloudflare setup, migrations, deployment, and acceptance checks.
 
-## Earlier pre-release deployment snapshot
+## Current application behavior
 
-- Custom storefront: <https://store.makelifeeasy.co.in>
-- Recorded Pages deployment: <https://e89cb713.productstoretn-mvp.pages.dev>
-- The recorded deployment is not the 1.0.0 release.
-- Checkout is enabled for cash on delivery only; the platform does not process online payments.
-- Community features and seller video uploads are enabled.
-- The production catalog was empty at the latest documented check. A real production seller page and QR scan have not been validated.
-- Current service-stored chat messages are readable by the service and are not end-to-end encrypted.
+Shop followers are reachable from the public shop's follower count and the seller's My Shop follower metric. The follower list is paginated and its public entries link to the member's public profile or shop. On narrow phones, Discover, Explore, Innovate, Messages, and My profile remain in the bottom navigation; Following and the seller workspace are available from More when the signed-in role permits them. Seller flyers use a smaller, wrapping shop name, a scan instruction, and a restrained MakeLifeEasy mark.
 
-Recheck the live deployment and configuration before relying on this snapshot for operational decisions. Do not place provider secrets, personal account credentials, or private customer data in these documents.
-
-## Planned 1.0.0 release — not yet deployed
-
-The 1.0.0 release adds persistent notifications, order state alerts, admin announcements, superadmin Cloudflare D1/R2 usage reporting, disables Google sign-in in both the application UI and API by default, and encrypts account emails, checkout delivery details, seller application contact details, and seller business addresses. Email lookup uses a keyed HMAC fingerprint; stored email content is AES-GCM encrypted. Verified Google-only members can set an application password through the existing email password-reset flow.
-
-Production code is deployed, migrations `0024`–`0026` are applied, the legacy personal-data backfill is complete, and count-only verification returned zero plaintext legacy account emails, order fields, and seller addresses. Production secrets `PERSONAL_DATA_KEY` and `CLOUDFLARE_API_TOKEN` are configured; values remain encrypted and were not read. Seller phone-based account recovery is not enabled; last-four-digit verification must not be used as account recovery. The preview Pages environment currently has no secrets configured.
+See the handover and feature report for the limitations of the latest production verification. Do not describe the application as fully tested across authenticated production roles until those flows have been tested with authorized test accounts.
