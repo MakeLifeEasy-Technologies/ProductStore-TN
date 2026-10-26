@@ -19,6 +19,8 @@ The superadmin panel is the recommended path for granting regular admin access b
 
 Admin and superadmin are role assignments on the existing user account, not separate user tables. This keeps one identity/session and lets the service audit who granted or revoked access.
 
+Admins and superadmins can add product categories from their operations profile. Each category has English and Tamil display names; its search code is generated from the English name. Categories are immediately available to shoppers and seller applications.
+
 The `users.account_type` column permits `buyer`, `seller`, and `admin`. A superadmin is stored as `account_type = 'admin'` plus an active `user_roles.role_code = 'superadmin'` assignment; the client and API resolve that assignment as the higher-priority superadmin role. Administrator accounts are normalized away from seller account type, and seller memberships are not exposed to their sessions.
 
 ## Seller application review
@@ -26,6 +28,12 @@ The `users.account_type` column permits `buyer`, `seller`, and `admin`. A supera
 Shoppers start seller conversion from account settings and keep their shopper account type while the application is pending. They submit a business name/type, contact phone, business address and district, product categories, business description, and policy acknowledgement. Do not request PAN, GSTIN, bank information, or identity document uploads in this pilot. The profile shows submitted/rejected status and reviewer feedback; approval or rejection creates an in-app notification. Admins review the submitted information; pending sellers cannot publish products or upload media. Approval changes the account type to seller and unlocks the seller product workspace.
 
 Shopper and seller message screens identify the signed-in role and explain the appropriate conversation purpose and safety guidance. The People & boards page shows leaderboards in pages of ten, with results ranked by recent activity score.
+
+## Community reports and order updates
+
+Signed-in members can report another member's published community post once per post. Each report notifies active admins and appears in their community moderation queue. Admins can remove a post, which hides it from the public feed, resolves its open reports, and notifies the post author and reporters. When a post receives more than ten reports from distinct accounts, it is hidden automatically while its reports remain open for admin review. Dismissing a report notifies its reporter; if admins dismiss all reports on an automatically hidden post, it is restored and its author is notified.
+
+After checkout, shoppers receive an in-app notification that the order is waiting for the shop to accept it. Seller acceptance, packing, dispatch, delivery, and seller decline each update the shopper through notifications. Shoppers can open their orders from an order notification to review the current status; sellers receive new-order and shopper-cancellation notifications.
 
 ## Bootstrap the first superadmin
 

@@ -1670,7 +1670,7 @@ function mapProduct(row) {
     name: row.name,
     description: row.description,
     status: row.status,
-    category: { id: row.category_id, code: row.category_code, name: row.category_name },
+    category: { id: row.category_id, code: row.category_code, name: row.category_name, name_ta: row.category_name_ta },
     variant: {
       id: row.variant_id,
       price_paise: row.price_paise,
@@ -1694,7 +1694,7 @@ const PRODUCT_SELECT = `
          d.name_en AS seller_district,
          p.name, p.description, p.status, p.media_url,
          p.media_type, p.created_at, c.id AS category_id, c.code AS category_code,
-         c.name AS category_name, v.id AS variant_id, v.price_paise,
+         c.name AS category_name, c.name_ta AS category_name_ta, v.id AS variant_id, v.price_paise,
          v.compare_at_price_paise, v.unit_label, v.available_quantity
   FROM products p
   JOIN sellers s ON s.id = p.seller_id
@@ -2276,7 +2276,8 @@ async function placeOrder(request, env, db, auth) {
     .bind(orderId, orderNumber, auth.user.id, sellerId, body.payment_method, subtotal, subtotal,
       String(body.note || '').trim().slice(0, 500), ...protectedAddress),
   db.prepare(`INSERT INTO order_status_events (id, order_id, actor_user_id, status, created_at)
-    VALUES (?, ?, ?, 'placed', ? )`).bind(uuid(), orderId, auth.user.id, now)];
+    VALUES (?, ?, ?, 'placed', ? )`).bind(uuid(), orderId, auth.user.id, now),
+  notificationStatement(db, auth.user.id, 'order_placed', 'Order placed', `Order ${orderNumber} was sent to the shop and is waiting for acceptance. We will notify you when its status changes.`, orderId)];
   for (const item of prepared) {
     statements.push(db.prepare(`INSERT INTO order_items (id, order_id, product_id, variant_id, product_name, unit_label, unit_price_paise, quantity, line_total_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(uuid(), orderId, item.row.id, item.row.variant_id, item.row.name, item.row.unit_label, item.row.price_paise, item.quantity, item.lineTotal));
@@ -2879,14 +2880,38 @@ async function reportCommunityPost(request, db, auth, postId) {
   if (!reasons.includes(body.reason)) throw new HttpError(422, 'Choose a valid report reason.');
   const details = typeof body.details === 'string' ? body.details.trim() : '';
   if (details.length > 500) throw new HttpError(422, 'Report details are too long.');
-  const post = await db.prepare('SELECT id, author_user_id FROM community_posts WHERE id = ?').bind(postId).first();
-  if (!post) throw new HttpError(404, 'Post was not found.');
+  const post = await db.prepare('SELECT id, author_user_id, status FROM community_posts WHERE id = ?').bind(postId).first();
+  if (!post || post.status !== 'published') throw new HttpError(404, 'Post was not found.');
   if (post.author_user_id === auth.user.id) throw new HttpError(422, 'You cannot report your own post.');
   await rateLimit(db, request, 'community-post-report', 5, 3600, auth.user.id);
-  const result = await db.prepare(`INSERT OR IGNORE INTO community_post_reports (id, post_id, reporter_user_id, reason, details)
-    VALUES (?, ?, ?, ?, ?)`).bind(uuid(), postId, auth.user.id, body.reason, details).run();
-  if (!result.meta.changes) throw new HttpError(409, 'You have already reported this post.');
-  return json({ reported: true }, 201);
+  const reportId = uuid();
+  const now = new Date().toISOString();
+  const results = await db.batch([
+    db.prepare(`INSERT OR IGNORE INTO community_post_reports (id, post_id, reporter_user_id, reason, details)
+      VALUES (?, ?, ?, ?, ?)`).bind(reportId, postId, auth.user.id, body.reason, details),
+    db.prepare(`UPDATE community_posts SET status = 'hidden', updated_at = ?
+      WHERE id = ? AND status = 'published' AND (
+        SELECT COUNT(*) FROM community_post_reports WHERE post_id = ? AND status = 'open'
+      ) > 10`).bind(now, postId, postId),
+    db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+      SELECT ?, u.id, CASE WHEN p.status = 'hidden' THEN 'community_post_auto_hidden' ELSE 'community_report_received' END,
+        CASE WHEN p.status = 'hidden' THEN 'Community post hidden automatically' ELSE 'Community post reported' END,
+        CASE WHEN p.status = 'hidden'
+          THEN 'A post received more than 10 reports and was hidden. Review its reports in the admin workspace.'
+          ELSE 'A community post has been reported. Review open reports in the admin workspace.' END
+      FROM users u JOIN community_posts p ON p.id = ?
+      WHERE u.account_type = 'admin' AND u.status = 'active'
+        AND EXISTS (SELECT 1 FROM community_post_reports WHERE id = ? AND post_id = ? AND reporter_user_id = ?)`)
+      .bind(uuid(), postId, reportId, postId, auth.user.id),
+    db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+      SELECT ?, ?, 'community_post_auto_hidden', 'Community post hidden for review',
+        'Your post received more than 10 reports and was hidden automatically while it is reviewed.'
+      WHERE EXISTS (SELECT 1 FROM community_posts WHERE id = ? AND author_user_id = ? AND status = 'hidden')
+        AND (SELECT COUNT(*) FROM community_post_reports WHERE post_id = ? AND status = 'open') > 10`)
+      .bind(uuid(), post.author_user_id, postId, post.author_user_id, postId),
+  ]);
+  if (!results[0].meta.changes) throw new HttpError(409, 'You have already reported this post.');
+  return json({ reported: true, auto_hidden: Boolean(results[1].meta.changes) }, 201);
 }
 
 async function setUserBlock(db, auth, blockedUserId, active) {
@@ -3153,13 +3178,34 @@ async function setCommunityUserFollow(db, auth, followedUserId, active) {
 
 async function adminCommunityReports(db) {
   const reports = await db.prepare(`SELECT r.id, r.post_id, r.reason, r.details, r.created_at,
-      reporter.display_name AS reporter_name, author.display_name AS author_name, p.body, p.status AS post_status
+      reporter.display_name AS reporter_name, author.display_name AS author_name, p.body, p.status AS post_status,
+      (SELECT COUNT(*) FROM community_post_reports all_reports
+        WHERE all_reports.post_id = r.post_id AND all_reports.status IN ('open', 'resolved')) AS report_count
     FROM community_post_reports r
     JOIN community_posts p ON p.id = r.post_id
     JOIN users reporter ON reporter.id = r.reporter_user_id
     JOIN users author ON author.id = p.author_user_id
     WHERE r.status = 'open' ORDER BY r.created_at LIMIT 100`).all();
   return json({ items: reports.results });
+}
+
+async function createCategory(request, db) {
+  const body = await readJson(request);
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const nameTamil = typeof body.name_ta === 'string' ? body.name_ta.trim() : '';
+  if (name.length < 2 || name.length > 60 || nameTamil.length < 1 || nameTamil.length > 80) {
+    throw new HttpError(422, 'Enter a category name in English (2–60 characters) and Tamil (1–80 characters).');
+  }
+  const code = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+  if (!code) throw new HttpError(422, 'Use a category name that can form a simple English search key.');
+  const sortOrder = await db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS sort_order FROM categories').first();
+  const id = uuid();
+  const result = await db.prepare(`INSERT OR IGNORE INTO categories
+    (id, code, name, name_ta, is_active, sort_order) VALUES (?, ?, ?, ?, 1, ?)`)
+    .bind(id, code, name, nameTamil, Number(sortOrder?.sort_order || 0)).run();
+  if (!result.meta.changes) throw new HttpError(409, 'A category with that name already exists.');
+  return json({ id, code, name, name_ta: nameTamil, is_active: true }, 201);
 }
 
 async function moderateCommunityPost(request, db, auth, postId) {
@@ -3174,21 +3220,58 @@ async function moderateCommunityPost(request, db, auth, postId) {
       WHERE id = ? AND post_id = ? AND status = 'open'`).bind(body.report_id, postId).first();
     if (!report) throw new HttpError(404, 'Open report was not found for this post.');
   }
-  if (decision === 'hide') {
-    const post = await db.prepare("UPDATE community_posts SET status = 'hidden', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
-      .bind(postId).run();
-    if (!post.meta.changes) throw new HttpError(404, 'Post was not found.');
-  }
-  if (body.report_id) {
-    const reportStatus = decision === 'hide' ? 'resolved' : 'dismissed';
-    await db.prepare(`UPDATE community_post_reports SET status = ?, reviewed_by_user_id = ?,
-      reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-      WHERE id = ? AND post_id = ? AND status = 'open'`)
-      .bind(reportStatus, auth.user.id, body.report_id, postId).run();
-  } else if (decision === 'dismiss') {
+  if (decision === 'dismiss' && !body.report_id) {
     throw new HttpError(422, 'A report is required to dismiss.');
   }
-  return json({ id: postId, status: decision === 'hide' ? 'hidden' : 'unchanged' });
+  const now = new Date().toISOString();
+  const statements = decision === 'hide'
+    ? [
+      db.prepare("UPDATE community_posts SET status = 'hidden', updated_at = ? WHERE id = ? AND status = 'published'").bind(now, postId),
+      db.prepare(`UPDATE community_post_reports SET status = 'resolved', reviewed_by_user_id = ?, reviewed_at = ?
+        WHERE post_id = ? AND status = 'open'`).bind(auth.user.id, now, postId),
+      db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+        SELECT ?, p.author_user_id, 'community_post_hidden', 'Community post removed',
+          'An admin reviewed a report and removed your post from the community feed.'
+        FROM community_posts p WHERE p.id = ? AND p.author_user_id != ? AND p.status = 'hidden'
+          AND EXISTS (SELECT 1 FROM community_post_reports WHERE post_id = p.id AND status = 'resolved' AND reviewed_by_user_id = ? AND reviewed_at = ?)`)
+        .bind(uuid(), postId, auth.user.id, auth.user.id, now),
+      db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+        SELECT ?, reporter_user_id, 'community_report_resolved', 'Report reviewed',
+          'An admin reviewed your report and removed the post from the community feed.'
+        FROM community_post_reports WHERE post_id = ? AND status = 'resolved'
+          AND reviewed_by_user_id = ? AND reviewed_at = ?`)
+        .bind(uuid(), postId, auth.user.id, now),
+    ]
+    : [
+      db.prepare(`UPDATE community_post_reports SET status = 'dismissed', reviewed_by_user_id = ?, reviewed_at = ?
+        WHERE id = ? AND post_id = ? AND status = 'open'`)
+        .bind(auth.user.id, now, body.report_id, postId),
+      db.prepare(`UPDATE community_posts SET status = 'published', updated_at = ?
+        WHERE id = ? AND status = 'hidden'
+          AND NOT EXISTS (SELECT 1 FROM community_post_reports WHERE post_id = ? AND status IN ('open', 'resolved'))
+          AND EXISTS (SELECT 1 FROM community_post_reports WHERE post_id = ? AND status = 'dismissed')`)
+        .bind(now, postId, postId, postId),
+      db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+        SELECT ?, reporter_user_id, 'community_report_dismissed', 'Report reviewed',
+          'An admin reviewed your report and decided to keep the post visible.'
+        FROM community_post_reports WHERE id = ? AND post_id = ? AND status = 'dismissed'
+          AND reviewed_by_user_id = ? AND reviewed_at = ?`)
+        .bind(uuid(), body.report_id, postId, auth.user.id, now),
+      db.prepare(`INSERT INTO user_notifications (id, user_id, notification_type, title, body)
+        SELECT ?, p.author_user_id, 'community_post_restored', 'Community post restored',
+          'Admins reviewed the reports and your post is visible in the community feed again.'
+        FROM community_posts p WHERE p.id = ? AND p.status = 'published' AND p.author_user_id != ?
+          AND EXISTS (SELECT 1 FROM community_post_reports WHERE post_id = p.id AND status = 'dismissed'
+            AND reviewed_by_user_id = ? AND reviewed_at = ?)`)
+        .bind(uuid(), postId, auth.user.id, auth.user.id, now),
+    ];
+  const results = await db.batch(statements);
+  if (decision === 'hide' && !results[0].meta.changes) throw new HttpError(404, 'Post was not found.');
+  if (decision === 'dismiss' && !results[0].meta.changes) throw new HttpError(404, 'Open report was not found for this post.');
+  return json({
+    id: postId,
+    status: decision === 'hide' ? 'hidden' : results[1].meta.changes ? 'published' : 'unchanged',
+  });
 }
 
 async function handleRequest(request, env) {
@@ -3224,7 +3307,7 @@ async function handleRequest(request, env) {
     return json(result.results);
   }
   if (method === 'GET' && path === '/api/v1/categories') {
-    const result = await env.DB.prepare('SELECT id, code, name, is_active, sort_order FROM categories WHERE is_active = 1 ORDER BY sort_order').all();
+    const result = await env.DB.prepare('SELECT id, code, name, name_ta, is_active, sort_order FROM categories WHERE is_active = 1 ORDER BY sort_order').all();
     return json(result.results);
   }
   if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url, env.COMMUNITY_FEATURES_ENABLED === 'true');
@@ -3403,6 +3486,16 @@ async function handleRequest(request, env) {
   if (method === 'GET' && path === '/api/v1/admin/community/reports') {
     if (!auth || !(await isAdministrator(env.DB, auth.user))) throw new HttpError(403, 'Administrator access is required.');
     return adminCommunityReports(env.DB);
+  }
+  if (method === 'GET' && path === '/api/v1/admin/categories') {
+    if (!auth || !(await isAdministrator(env.DB, auth.user))) throw new HttpError(403, 'Administrator access is required.');
+    const result = await env.DB.prepare('SELECT id, code, name, name_ta, is_active, sort_order FROM categories ORDER BY sort_order, name').all();
+    return json({ items: result.results });
+  }
+  if (method === 'POST' && path === '/api/v1/admin/categories') {
+    const active = await requireMutation(request, env);
+    if (!(await isAdministrator(env.DB, active.user))) throw new HttpError(403, 'Administrator access is required.');
+    return createCategory(request, env.DB);
   }
   const communityModeration = path.match(/^\/api\/v1\/admin\/community\/posts\/([0-9a-f-]{36})$/i);
   if (method === 'PATCH' && communityModeration) {

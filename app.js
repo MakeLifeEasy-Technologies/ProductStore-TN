@@ -36,8 +36,8 @@ import QRCode from 'qrcode';
       welcomeKicker:'MADE WITH CARE IN TAMIL NADU',
       welcomeTitle:'Discover local.<br><em>Support local.</em>',
       welcomeDescription:'Find something made nearby, or bring your shop online.',
-      welcomeExplore:'Create a shopper account',
-      welcomeSeller:'Create a seller account',
+      welcomeExplore:'I’m here to shop',
+      welcomeSeller:'I have a shop',
       welcomeExistingAccount:'Already have an account?',
       welcomeHowItWorks:'How it works',
       welcomeGuideNote:'Simple steps for shoppers and sellers',
@@ -115,14 +115,32 @@ import QRCode from 'qrcode';
         food:'Food & pantry',textiles:'Wear & weave',home:'Home & living',fresh:'Fresh picks',
         bike:'Bike & ride',beauty:'Beauty & care','wall-art':'Wall art','fan-art':'Fan art',
       },
-      signIn:'Sign in',
-      createAccount:'Create account',
-      authLoginTab:'Sign in',
-      authCreateTab:'Create account',
+      signIn:'Open my account',
+      createAccount:'Create my account',
+      authLoginTab:'I already have an account',
+      authCreateTab:'I’m new here',
       authLoginTitle:'Welcome back',
-      authCreateTitle:'Create your account',
-      authLoginButton:'Sign in',
-      authCreateButton:'Create account',
+      authCreateTitle:'Let’s get started',
+      authLoginButton:'Continue',
+      authCreateButton:'Create my account',
+      usernameHelp:'This is the name you chose when you made your account.',
+      emailHelp:'We’ll use this email to protect your account and send updates.',
+      passwordLoginHelp:'Enter the password you chose before.',
+      passwordSignupHelp:'Use at least 12 characters. Keep it private.',
+      fieldHelpLabel:'Help for',
+      categoryAdminTitle:'Product categories',
+      categoryAdminIntro:'Add a category shoppers and sellers can use. Enter its name in English and Tamil.',
+      categoryNameEnglish:'Category name in English',
+      categoryNameTamil:'Category name in Tamil',
+      categoryNameHelp:'Use a short name that tells people what belongs in this group.',
+      categoryNameTamilHelp:'Add the Tamil name shoppers will see when they choose Tamil.',
+      categoryCreateButton:'Add category',
+      categorySearch:'Search categories',
+      categorySearchHelp:'Search by the English name, Tamil name, or category code.',
+      categoryCodeAuto:'A search code will be created from the English name.',
+      categorySearchEmpty:'No categories match that search.',
+      categoryActive:'Active',
+      fullNameHelp:'Use the name you want shoppers and shop owners to see.',
       authCreating:'Creating account…',
       authSigningIn:'Signing in…',
       authTooShort:'Use a password with at least 12 characters.',
@@ -141,8 +159,8 @@ import QRCode from 'qrcode';
       authMessageSellerTitle:'Sign in to message this seller.',
       authMessageSellerHelp:'Sign in to contact the shop.',
       emailCode:'Email me a one-time sign-in code',
-      signInHelp:'Choose a sign-in method.',
-      createAccountHelp:'Shop local or open a seller account.',
+      signInHelp:'Enter the username and password you chose before.',
+      createAccountHelp:'Create a shopper account to save items and place orders.',
       accountSecurity:'Keep your password and codes private. We will never ask you to send them.',
       accountMenuTitle:'Your account',
       accountProfile:'See profile',
@@ -177,7 +195,7 @@ import QRCode from 'qrcode';
       announcementTitle:'Title',
       announcementMessage:'Message',
       sendAnnouncement:'Send announcement',
-      statusAwaitingSeller:'Awaiting seller',
+      statusAwaitingSeller:'Awaiting shop approval',
       statusAccepted:'Accepted',
       statusPacked:'Packed',
       statusInTransit:'In transit',
@@ -363,8 +381,8 @@ import QRCode from 'qrcode';
       welcomeKicker:'தமிழ்நாட்டின் அன்புடன் உருவாக்கப்பட்டது',
       welcomeTitle:'உள்ளூரைக் கண்டறியுங்கள்.<br><em>உள்ளூரை ஆதரியுங்கள்.</em>',
       welcomeDescription:'அருகில் உருவான பொருட்களைப் பாருங்கள் அல்லது உங்கள் கடையை இணையத்தில் தொடங்குங்கள்.',
-      welcomeExplore:'வாடிக்கையாளர் கணக்கை உருவாக்குங்கள்',
-      welcomeSeller:'விற்பனையாளர் கணக்கை உருவாக்குங்கள்',
+      welcomeExplore:'பொருட்கள் வாங்க வந்துள்ளேன்',
+      welcomeSeller:'எனக்கு ஒரு கடை உள்ளது',
       welcomeExistingAccount:'ஏற்கெனவே கணக்கு உள்ளதா?',
       welcomeHowItWorks:'எப்படிச் செயல்படுகிறது',
       welcomeGuideNote:'வாடிக்கையாளர், விற்பனையாளர் வழிகாட்டி',
@@ -442,14 +460,32 @@ import QRCode from 'qrcode';
         food:'உணவு மற்றும் மளிகை',textiles:'ஆடை மற்றும் நெசவு',home:'வீடு மற்றும் அன்றாடம்',fresh:'புதிய பொருட்கள்',
         bike:'இருசக்கர வாகனம்',beauty:'அழகு மற்றும் பராமரிப்பு','wall-art':'சுவர் அலங்காரம்','fan-art':'ரசிகர் கலை',
       },
-      signIn:'உள்நுழைய',
-      createAccount:'கணக்கை உருவாக்கு',
-      authLoginTab:'உள்நுழை',
-      authCreateTab:'கணக்கை உருவாக்கு',
+      signIn:'என் கணக்கைத் திறக்கவும்',
+      createAccount:'என் கணக்கை உருவாக்குங்கள்',
+      authLoginTab:'எனக்கு ஏற்கெனவே கணக்கு உள்ளது',
+      authCreateTab:'நான் புதியவர்',
       authLoginTitle:'மீண்டும் வரவேற்கிறோம்',
-      authCreateTitle:'உங்கள் கணக்கை உருவாக்குங்கள்',
-      authLoginButton:'உள்நுழை',
-      authCreateButton:'கணக்கை உருவாக்கு',
+      authCreateTitle:'இங்கே தொடங்குங்கள்',
+      authLoginButton:'தொடரவும்',
+      authCreateButton:'என் கணக்கை உருவாக்குங்கள்',
+      usernameHelp:'கணக்கை உருவாக்கும்போது நீங்கள் தேர்ந்தெடுத்த பெயர் இது.',
+      emailHelp:'கணக்குப் பாதுகாப்புக்கும் முக்கிய அறிவிப்புகளுக்கும் இந்த மின்னஞ்சலைப் பயன்படுத்துவோம்.',
+      passwordLoginHelp:'முன்பு தேர்ந்தெடுத்த கடவுச்சொல்லை உள்ளிடுங்கள்.',
+      passwordSignupHelp:'குறைந்தது 12 எழுத்துகள் பயன்படுத்துங்கள். இதை ரகசியமாக வைத்திருங்கள்.',
+      fieldHelpLabel:'உதவி:',
+      categoryAdminTitle:'பொருள் வகைகள்',
+      categoryAdminIntro:'வாடிக்கையாளர்களும் விற்பனையாளர்களும் பயன்படுத்தும் வகையைச் சேர்க்கவும். ஆங்கிலம், தமிழில் பெயரை உள்ளிடுங்கள்.',
+      categoryNameEnglish:'வகையின் பெயர் — ஆங்கிலம்',
+      categoryNameTamil:'வகையின் பெயர் — தமிழ்',
+      categoryNameHelp:'இந்த வகையில் வரும் பொருட்களை எளிதாகப் புரிய வைக்கும் சுருக்கமான பெயரைத் தேர்ந்தெடுக்கவும்.',
+      categoryNameTamilHelp:'தமிழைத் தேர்ந்தெடுக்கும் வாடிக்கையாளர்கள் பார்க்கும் பெயரை உள்ளிடுங்கள்.',
+      categoryCreateButton:'வகையைச் சேர்க்கவும்',
+      categorySearch:'வகைகளைத் தேடுங்கள்',
+      categorySearchHelp:'ஆங்கிலப் பெயர், தமிழ்ப் பெயர் அல்லது குறியீட்டால் தேடுங்கள்.',
+      categoryCodeAuto:'ஆங்கிலப் பெயரிலிருந்து தேடல் குறியீடு உருவாக்கப்படும்.',
+      categorySearchEmpty:'இந்தத் தேடலுக்கு வகைகள் இல்லை.',
+      categoryActive:'செயலில் உள்ளது',
+      fullNameHelp:'வாடிக்கையாளர்களும் கடை உரிமையாளர்களும் பார்க்க வேண்டிய பெயரை உள்ளிடுங்கள்.',
       authCreating:'கணக்கு உருவாக்கப்படுகிறது…',
       authSigningIn:'உள்நுழைகிறது…',
       authTooShort:'குறைந்தது 12 எழுத்துகள் கொண்ட கடவுச்சொல்லைப் பயன்படுத்துங்கள்.',
@@ -467,8 +503,8 @@ import QRCode from 'qrcode';
       authGoogleDivider:'அல்லது Google மூலம் தொடரவும்',
       authMessageSellerTitle:'இந்த விற்பனையாளருக்கு செய்தி அனுப்ப உள்நுழையுங்கள்.',
       authMessageSellerHelp:'இந்தக் கடையுடன் தொடர்புகொள்ள உள்நுழையுங்கள்.',
-      signInHelp:'உள்நுழையும் முறையைத் தேர்ந்தெடுக்கவும்.',
-      createAccountHelp:'உள்ளூர் கடைகளை வாங்குங்கள் அல்லது விற்பனையாளர் கணக்கைத் தொடங்குங்கள்.',
+      signInHelp:'முன்பு தேர்ந்தெடுத்த பயனர் பெயரையும் கடவுச்சொல்லையும் உள்ளிடுங்கள்.',
+      createAccountHelp:'பொருட்களைச் சேமிக்கவும் ஆர்டர் செய்யவும் வாடிக்கையாளர் கணக்கை உருவாக்குங்கள்.',
       accountSecurity:'கடவுச்சொல் மற்றும் குறியீடுகளை ரகசியமாக வைத்திருங்கள். அவற்றை எங்களுக்கு அனுப்பச் சொல்லமாட்டோம்.',
       accountMenuTitle:'உங்கள் கணக்கு',
       accountProfile:'சுயவிவரத்தைப் பாருங்கள்',
@@ -503,7 +539,7 @@ import QRCode from 'qrcode';
       announcementTitle:'தலைப்பு',
       announcementMessage:'செய்தி',
       sendAnnouncement:'அறிவிப்பை அனுப்புங்கள்',
-      statusAwaitingSeller:'விற்பனையாளர் பதிலுக்காகக் காத்திருக்கிறது',
+      statusAwaitingSeller:'கடை ஒப்புதலுக்காகக் காத்திருக்கிறது',
       statusAccepted:'ஏற்கப்பட்டது',
       statusPacked:'பொதியிடப்பட்டது',
       statusInTransit:'வழியில் உள்ளது',
@@ -871,6 +907,13 @@ import QRCode from 'qrcode';
   let googleScriptPromise = null;
   let googleIdentityInitialized = false;
   let categories = [];
+  function categoryLabel(category) {
+    return currentLanguage==='ta'?(category.name_ta||copy.ta.categories[category.code]||category.name):category.name;
+  }
+  function productCategoryLabel(product) {
+    const category=categories.find((item)=>item.code===(product.categoryCode||categoryCodeByType[product.type]));
+    return category?categoryLabel(category):currentLanguage==='ta'?(product.categoryNameTa||product.category):product.category;
+  }
   const categoryIcons = { food:'◒', textiles:'▧', home:'⌂', fresh:'❋', bike:iconSvg('arrowUpRight'), beauty:'✿', 'wall-art':'▤', 'fan-art':iconSvg('star') };
   const categoryCodeByType = { Food:'food', Textiles:'textiles', Home:'home', Fresh:'fresh', Bike:'bike', Beauty:'beauty', 'Wall art':'wall-art', 'Fan art':'fan-art' };
   const previewCategories = [
@@ -1111,7 +1154,7 @@ import QRCode from 'qrcode';
       $$('.category',home).forEach((button)=>{
         const code=button.dataset.category;
         const label=button.querySelector('span:nth-child(2)');
-        if(label)label.textContent=code==='All'?text('everything'):copy[currentLanguage].categories[code]||label.textContent;
+        if(label)label.textContent=code==='All'?text('everything'):categoryLabel(categories.find((category)=>category.code===code)||{code,name:label.textContent});
       });
     }
     const search=$('#searchInput');
@@ -1174,6 +1217,13 @@ import QRCode from 'qrcode';
       }else element.textContent=text(element.dataset.i18n);
     });
     $$('[data-i18n-placeholder]').forEach((element)=>{element.placeholder=text(element.dataset.i18nPlaceholder);});
+    $$('.field-help[data-help-key]').forEach((button)=>{
+      const helpText=text(button.dataset.helpKey);
+      const labelText=text(button.dataset.helpLabelKey);
+      const tooltip=button.querySelector('.field-help-tooltip');
+      if(tooltip)tooltip.textContent=helpText;
+      button.setAttribute('aria-label',`${text('fieldHelpLabel')} ${labelText}`);
+    });
     updateUsernameStatus($('[data-username-status]'));
     translateInterface();
     refreshDistrictLabels();
@@ -1181,7 +1231,8 @@ import QRCode from 'qrcode';
     showOnboardingReminder();
     if(languageChanged&&$('#googleSignInButton'))renderGoogleButton();
     if(languageChanged){
-      if(page==='explore')renderExplore();
+      if(page==='home')renderHomeGrid();
+      else if(page==='explore')renderExplore();
       else if(page==='ideas')void renderCommunity();
       else if(page==='following')void renderFollowing();
       else if(page==='messages')renderMessages();
@@ -1232,11 +1283,11 @@ import QRCode from 'qrcode';
   function getMaker(id) { return makerList().find((maker) => maker.id === id) || { id, name: 'Local maker', place: 'Tamil Nadu', type: 'Local maker', color: 'sage', note: '' }; }
   function filteredProducts() {
     const query = state.search.trim().toLowerCase();
-    return productList().filter((product) => (state.selectedCategory === 'All' || (product.categoryCode || categoryCodeByType[product.type]) === state.selectedCategory) && (!query || `${product.name} ${product.seller} ${product.category}`.toLowerCase().includes(query)));
+    return productList().filter((product) => (state.selectedCategory === 'All' || (product.categoryCode || categoryCodeByType[product.type]) === state.selectedCategory) && (!query || `${product.name} ${product.seller} ${product.category} ${productCategoryLabel(product)}`.toLowerCase().includes(query)));
   }
   function exploreMatches(product) {
     const query=state.exploreQuery.trim().toLocaleLowerCase();
-    const searchable=[product.name,product.seller,product.description,product.category,product.sellerDistrict].join(' ').toLocaleLowerCase();
+    const searchable=[product.name,product.seller,product.description,product.category,productCategoryLabel(product),product.sellerDistrict].join(' ').toLocaleLowerCase();
     return (!query||searchable.includes(query))
       &&(state.exploreCategory==='All'||product.categoryCode===state.exploreCategory);
   }
@@ -1428,7 +1479,7 @@ import QRCode from 'qrcode';
     const section=$('#view-explore');
     if(!section)return;
     const categoryOptions=[{code:'All',name:text('everything')},...categories].map((category)=>{
-      const label=category.code==='All'?category.name:copy[currentLanguage].categories[category.code]||category.name;
+      const label=category.code==='All'?category.name:categoryLabel(category);
       return `<option value="${escapeHtml(category.code)}" ${state.exploreCategory===category.code?'selected':''}>${escapeHtml(label)}</option>`;
     }).join('');
     const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${state.exploreDistrict===district?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
@@ -1441,13 +1492,14 @@ import QRCode from 'qrcode';
     const row=$('#categoryRow');
     const available=categories.filter((category)=>PREVIEW_MODE||state.products.some((product)=>product.categoryCode===category.code));
     row.classList.toggle('hidden',!available.length||(!PREVIEW_MODE&&!state.products.length));
-    $('#categoryFilters').innerHTML=[{code:'All',name:'Everything'},...available].map((category)=>`<button class="category ${state.selectedCategory===category.code?'active':''}" data-action="category" data-category="${escapeHtml(category.code)}"><span class="cat-symbol">${category.code==='All'?'✳':categoryIcons[category.code]||'✳'}</span><span>${escapeHtml(category.name)}</span></button>`).join('');
+    $('#categoryFilters').innerHTML=[{code:'All',name:text('everything')},...available].map((category)=>`<button class="category ${state.selectedCategory===category.code?'active':''}" data-action="category" data-category="${escapeHtml(category.code)}"><span class="cat-symbol">${category.code==='All'?'✳':categoryIcons[category.code]||'✳'}</span><span>${escapeHtml(category.code==='All'?category.name:categoryLabel(category))}</span></button>`).join('');
   }
   function productCard(product) {
     const maker = getMaker(product.sellerId);
+    const localizedCategory=productCategoryLabel(product);
     const delivery=product.deliveryOver30?text('delivery30Plus'):product.deliveryRadiusKm?text('deliveryKm').replace('{km}',product.deliveryRadiusKm):text('deliveryZero');
     const media = product.mediaType === 'video' ? `<video src="${escapeHtml(product.image)}" muted playsinline loop autoplay preload="metadata" aria-label="Video of ${escapeHtml(product.name)}"></video><span class="video-indicator">▶</span>` : `<img src="${escapeHtml(product.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80')}" alt="${escapeHtml(product.name)}" loading="lazy">`;
-    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || product.category || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug||'')}" ${product.sellerSlug?'':'disabled'}>${escapeHtml(maker.name)}</button></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(product.category || 'Made in Tamil Nadu')}${product.sellerDistrict?` · ${escapeHtml(districtLabel(product.sellerDistrict))}`:''}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div><small class="product-delivery ${product.deliveryOver30?'extended-delivery-badge':''}">${escapeHtml(delivery)}</small>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
+    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || localizedCategory || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${PREVIEW_MODE||API_BASE_URL?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug||'')}" ${product.sellerSlug?'':'disabled'}>${escapeHtml(maker.name)}</button></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(localizedCategory||'Made in Tamil Nadu')}${product.sellerDistrict?` · ${escapeHtml(districtLabel(product.sellerDistrict))}`:''}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div><small class="product-delivery ${product.deliveryOver30?'extended-delivery-badge':''}">${escapeHtml(delivery)}</small>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
   }
   function renderHomeGrid() {
     const products = filteredProducts().sort((a,b)=>{
@@ -1519,10 +1571,10 @@ import QRCode from 'qrcode';
   function sellerApplicationFormMarkup(user) {
     const application=state.sellerApplication||{};
     const selectedCategories=new Set(application.product_categories||[]);
-    const categoryOptions=categories.map((category)=>`<label class="seller-category-option"><input type="checkbox" name="product_categories" value="${escapeHtml(category.code)}" ${selectedCategories.has(category.code)?'checked':''}> ${escapeHtml(category.name)}</label>`).join('');
+    const categoryOptions=categories.map((category)=>`<label class="seller-category-option"><input type="checkbox" name="product_categories" value="${escapeHtml(category.code)}" ${selectedCategories.has(category.code)?'checked':''}> ${escapeHtml(categoryLabel(category))}</label>`).join('');
     const districtOptions=districts.map((district)=>`<option value="${escapeHtml(district)}" ${application.district===district||(!application.district&&user.location===district)?'selected':''}>${escapeHtml(districtLabel(district))}</option>`).join('');
     if(application.status==='submitted'){
-      const categoryNames=(application.product_categories||[]).map((code)=>categories.find((category)=>category.code===code)?.name||code).join(', ');
+      const categoryNames=(application.product_categories||[]).map((code)=>{const category=categories.find((item)=>item.code===code);return category?categoryLabel(category):code;}).join(', ');
       const delivery=application.delivery_over_30?'30+ km':`${Number(application.delivery_radius_km||0)} km`;
       return `<section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller application</h3><span>Submitted · awaiting admin review</span></div><p>Your application is complete. Product listings and shop photo/video uploads unlock after approval.</p><div class="seller-application-summary"><p><b>Shop:</b> ${escapeHtml(user.storeName||'')}</p><p><b>Business type:</b> ${escapeHtml(application.seller_type||'')}</p><p><b>Contact:</b> ${escapeHtml(application.contact_phone||'')}</p><p><b>Address:</b> ${escapeHtml(application.business_address||'')} · ${escapeHtml(districtLabel(application.district||''))}</p><p><b>Categories:</b> ${escapeHtml(categoryNames)}</p><p><b>Delivery area:</b> ${escapeHtml(delivery)}</p><p><b>About:</b> ${escapeHtml(application.business_description||'')}</p></div></section>`;
     }
@@ -1566,8 +1618,9 @@ import QRCode from 'qrcode';
     const roleBadge=()=>{const role=user.role==='buyer'?'shopper':user.role;const labels={shopper:'shopperMemberBadge',seller:'sellerMemberBadge',admin:'administratorMemberBadge',superadmin:'superadminMemberBadge',rider:'riderMemberBadge'};const classes={shopper:'shopper-member-tag',seller:'seller-member-tag',admin:'admin-member-tag',superadmin:'superadmin-member-tag',rider:'rider-member-tag'};return `<span class="member-role-tag ${classes[role]||'shopper-member-tag'}">${text(labels[role]||'shopperMemberBadge')}</span>`;};
     const adminInvitationMarkup=user.role==='superadmin'?`<section class="dashboard-section"><h3>Create administrator</h3><p class="faint">Create an individual account invitation. The administrator verifies their email and sets their own password; do not share credentials.</p><form id="adminCreateForm" class="modal-form"><div class="field"><label for="adminInviteName">Full name</label><input id="adminInviteName" name="name" autocomplete="name" minlength="2" maxlength="120" required></div><div class="field"><label for="adminInviteUsername">Username</label><input id="adminInviteUsername" name="username" autocomplete="off" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9._]{1,28}[A-Za-z0-9]" required></div><div class="field"><label for="adminInviteEmail">Email address</label><input id="adminInviteEmail" name="email" type="email" autocomplete="email" maxlength="254" required></div><button class="button-dark form-button" type="submit">Create and send invitation <span>↗</span></button></form></section>`:'';
     const activeAdminListMarkup=user.role==='superadmin'?'<section class="dashboard-section"><div class="dashboard-section-head"><h3>Active administrators</h3><button class="text-link" type="button" data-action="refresh-admins">Refresh ↻</button></div><div id="activeAdminList"><p class="faint">Loading active administrators…</p></div></section>':'';
+    const categoryManagementMarkup=`<section class="dashboard-section admin-category-section"><div class="dashboard-section-head"><h3>${text('categoryAdminTitle')}</h3></div><p class="faint">${text('categoryAdminIntro')}</p><form id="adminCategoryForm" class="admin-category-form"><div class="field"><div class="field-label-line"><label for="categoryNameEnglish">${text('categoryNameEnglish')}</label><button type="button" class="field-help" data-help-key="categoryNameHelp" data-help-label-key="categoryNameEnglish" aria-label="${text('fieldHelpLabel')} ${text('categoryNameEnglish')}" aria-expanded="false"><span class="field-help-tooltip" role="tooltip">${text('categoryNameHelp')}</span>?</button></div><input id="categoryNameEnglish" name="name" maxlength="60" required></div><div class="field"><div class="field-label-line"><label for="categoryNameTamil">${text('categoryNameTamil')}</label><button type="button" class="field-help" data-help-key="categoryNameTamilHelp" data-help-label-key="categoryNameTamil" aria-label="${text('fieldHelpLabel')} ${text('categoryNameTamil')}" aria-expanded="false"><span class="field-help-tooltip" role="tooltip">${text('categoryNameTamilHelp')}</span>?</button></div><input id="categoryNameTamil" name="name_ta" maxlength="80" lang="ta" required></div><small class="faint">${text('categoryCodeAuto')}</small><button class="button-dark form-button" type="submit">${text('categoryCreateButton')} <span>↗</span></button><p class="form-feedback hidden" id="categoryFeedback" role="alert"></p></form><div class="field category-search-field"><div class="field-label-line"><label for="adminCategorySearch">${text('categorySearch')}</label><button type="button" class="field-help" data-help-key="categorySearchHelp" data-help-label-key="categorySearch" aria-label="${text('fieldHelpLabel')} ${text('categorySearch')}" aria-expanded="false"><span class="field-help-tooltip" role="tooltip">${text('categorySearchHelp')}</span>?</button></div><input id="adminCategorySearch" type="search" autocomplete="off"></div><div id="adminCategoryList"><p class="faint">Loading categories…</p></div></section>`;
     if(!PREVIEW_MODE&&user.role==='rider')return `<div class="profile-header">${profileAvatar(user,'R')}<div><h1>${escapeHtml(user.name)}</h1>${roleBadge()}<p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="empty-state"><span>↗</span><h2>Delivery partner tools are not available yet.</h2><p>Routes, applications, and delivery tracking are not connected to this site.</p></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
-    if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1>${roleBadge()}<p>Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review completed seller applications before their products go live.'}</p></div>${adminInvitationMarkup}${activeAdminListMarkup}${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section>${COMMUNITY_FEATURES_ENABLED?'<section class="dashboard-section" id="adminCommunityReports"><p class="faint">Loading community reports…</p></section>':''}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
+    if(!PREVIEW_MODE&&(user.role==='admin'||user.role==='superadmin'))return `<div class="profile-header">${profileAvatar(user,'A')}<div><h1>${escapeHtml(user.name)}</h1>${roleBadge()}<p>Product Store</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">ROLE-RESTRICTED OPERATIONS</div><h1>${user.role==='superadmin'?'Platform operations':'Seller applications'}</h1><p>${user.role==='superadmin'?'Search verified employee accounts and grant or revoke individual admin access. Never share account passwords.':'Review completed seller applications before their products go live.'}</p></div>${adminInvitationMarkup}${activeAdminListMarkup}${user.role==='superadmin'?'<section class="dashboard-section"><h3>Employee admin access</h3><p class="faint">Employees create and verify their own accounts first. Search by name or email to manage admin access.</p><form id="adminUserSearchForm" class="admin-user-search"><input name="query" type="search" minlength="2" maxlength="100" placeholder="Search verified name or email" required><button class="button-dark">Search accounts <span>↗</span></button></form><div id="adminUserResults"></div></section>':''}${categoryManagementMarkup}<section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section>${COMMUNITY_FEATURES_ENABLED?'<section class="dashboard-section" id="adminCommunityReports"><p class="faint">Loading community reports…</p></section>':''}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(!PREVIEW_MODE)return `<div class="profile-header">${profileAvatar(user,'Y',isSeller?(user.storeAvatarUrl||user.avatarUrl):user.avatarUrl)}<div><h1>${escapeHtml(isSeller?(user.storeName||user.name):user.name)}</h1>${roleBadge()}<p>${escapeHtml(isSeller?text('profileRoleSeller'):text('profileRoleShopper'))} · ${escapeHtml(user.location||'Tamil Nadu')} · ${Number(user.followerCount||0)} ${text(Number(user.followerCount||0)===1?'follower':'followers')} · ${isSeller?text('sellerScore'):text('innovatorScore')} ${isSeller?Number(user.sellerScore||0):Number(user.innovateScore||0)} ${user.email?`· ${escapeHtml(user.email)}`:''}</p><small class="score-context">${text(isSeller?'sellerScoreContext':'innovateScoreContext')}</small></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><section class="dashboard-section"><h3>Orders</h3><button class="text-link" data-action="view-orders">View your orders ↗</button></section>${isSeller?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your seller account</h3><span>${escapeHtml(state.sellerApplication?.status==='rejected'?'Application needs changes':user.sellerStatus||'Status unavailable')}</span></div><p class="faint">${user.sellerStatus==='active'?'Your free seller package is active. Product publishing and media uploads are available.':state.sellerApplication?.status==='rejected'?'Your application needs changes before approval. Update and resubmit it for review.':'Your application is awaiting admin approval. Product publishing and photo/video uploads unlock after your completed seller form is reviewed.'}</p>${sellerPublishingSteps(user)}${user.sellerStatus==='active'?'<button class="text-link" data-action="view-orders" data-mode="seller">Manage seller orders ↗</button>':''}</section>${user.sellerStatus==='pending'||(user.sellerStatus==='suspended'&&state.sellerApplication?.status==='rejected')?sellerApplicationMarkup(user):''}${user.sellerStatus==='active'?`<section class="dashboard-section"><div class="dashboard-section-head"><h3>${text('deliveryLimit')}</h3><span>${user.followerCount||0} ${text((user.followerCount||0)===1?'follower':'followers')}</span></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup(state.sellerApplication||{delivery_radius_km:user.deliveryRadiusKm,delivery_over_30:user.deliveryOver30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><button type="button" class="text-link" data-action="seller-profile" data-id="${escapeHtml(user.sellerSlug||'')}">${text('shopProfile')} ↗</button></section>`:''}${user.sellerStatus==='active'?sellerContactSettingsMarkup(user):''}<section class="dashboard-section"><div class="dashboard-section-head"><h3>Your published products</h3>${user.sellerStatus==='active'?'<button class="text-link" data-action="add-product">+ Add a product</button>':''}</div>${myProducts.length?myProducts.map((product)=>`<div class="dash-product">${product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" muted playsinline controls preload="metadata" style="width:54px;height:54px;object-fit:cover"></video>`:`<img src="${escapeHtml(product.image)}" alt="">`}<div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(product.unit||'1 piece')} · ${product.availableQuantity??0} in stock</small></div><strong>${money(product.price)}</strong><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit</button></div>`).join(''):'<div class="empty-state" style="margin-top:16px;padding:28px"><span>✳</span><h2>No published products yet.</h2><p>Published products will appear here after approval.</p></div>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><h3>Seller packages</h3><button class="text-link" data-page="plans">View packages ↗</button></div><p class="faint">Your current package is free. Marketing packages are coming soon; there are no paid promotions or charges today.</p></section>`:`<section class="dashboard-section"><h3>Account</h3><p class="faint">${user.sellerId?'Your seller application is in progress. Complete the application below and wait for admin approval.':text('shopperAccountIntro')}</p>${user.sellerId?sellerApplicationMarkup(user):`${shopperSellerConversionSteps()}<button class="button-dark" data-action="upgrade-seller">${text('becomeSeller')} <span>↗</span></button>`}</section>`}<section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='rider')return `<div class="profile-header"><div class="profile-avatar">${escapeHtml((user.name||'R').slice(0,1).toUpperCase())}</div><div><h1>${escapeHtml(user.name)}</h1><p>Delivery partner · ${escapeHtml(user.location||'Tamil Nadu')}</p></div><button class="button-dark" data-action="edit-profile">Edit profile <span>↗</span></button></div><div class="dash-hero"><div class="eyebrow">DELIVERY PARTNER</div><h1>Your routes are just<br>around the corner.</h1><p>Your delivery area and completed routes at a glance.</p></div><div class="dash-stats"><div class="stat-card"><small>APPLICATION</small><b style="font-size:17px">In progress</b></div><div class="stat-card"><small>AREA</small><b style="font-size:17px">${escapeHtml(user.location||'Tamil Nadu')}</b></div><div class="stat-card"><small>DELIVERIES</small><b>—</b></div></div><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`;
     if(user.role==='admin'||user.role==='superadmin')return PREVIEW_MODE?`<div class="dash-hero"><div class="eyebrow">PRODUCT STORE · OPERATIONS</div><h1>Good morning, ${escapeHtml(user.name)}.</h1><p>Manage seller applications. Admin roles are granted by a trusted operator, not selected at signup.</p></div><section class="dashboard-section" id="adminSellerList"><p class="faint">Loading seller applications…</p></section><section class="dashboard-section"><button class="text-button" data-action="logout">Sign out</button></section>`:'';
@@ -1708,7 +1761,7 @@ import QRCode from 'qrcode';
       :product.image
         ?`<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">`
         :'<span>✳</span>';
-    return `<article class="creator-post-card seller-upload-card"><div class="creator-post-media">${media}</div><div class="creator-post-copy"><b>${escapeHtml(product.name)}</b><p>${escapeHtml(product.category||'Made in Tamil Nadu')} · ${money(product.price)}</p><small>${escapeHtml(product.sellerDistrict?districtLabel(product.sellerDistrict):state.user?.location||'Tamil Nadu')} · ${Number(product.availableQuantity||0)} in stock</small><small>Active shop listing</small><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit listing ↗</button>${Number(product.availableQuantity||0)>0?`<button class="button-dark product-update-button" data-action="product-update" data-id="${escapeHtml(product.id)}">Add photo / reel for this product</button>`:''}<button class="text-link archive-product-action" data-action="archive-product" data-id="${escapeHtml(product.id)}">Archive listing</button></div></article>`;
+    return `<article class="creator-post-card seller-upload-card"><div class="creator-post-media">${media}</div><div class="creator-post-copy"><b>${escapeHtml(product.name)}</b><p>${escapeHtml(productCategoryLabel(product)||'Made in Tamil Nadu')} · ${money(product.price)}</p><small>${escapeHtml(product.sellerDistrict?districtLabel(product.sellerDistrict):state.user?.location||'Tamil Nadu')} · ${Number(product.availableQuantity||0)} in stock</small><small>Active shop listing</small><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit listing ↗</button>${Number(product.availableQuantity||0)>0?`<button class="button-dark product-update-button" data-action="product-update" data-id="${escapeHtml(product.id)}">Add photo / reel for this product</button>`:''}<button class="text-link archive-product-action" data-action="archive-product" data-id="${escapeHtml(product.id)}">Archive listing</button></div></article>`;
   }
   function communityPostMarkup(post) {
     const canEngage=Boolean(state.user?.emailVerified);
@@ -1784,7 +1837,7 @@ import QRCode from 'qrcode';
     const pendingSellerCount=$('#pendingSellerCount');
     if(pendingSellerCount)pendingSellerCount.textContent=String(sellers.length);
     if(state.user?.role==='superadmin'&&!$('#phoneDataMigrationPanel'))target.insertAdjacentHTML('beforebegin','<section class="dashboard-section" id="phoneDataMigrationPanel"><h3>Protect stored phone data</h3><p class="faint">Encrypt existing account and seller-contact phone numbers in the database. This is safe to repeat.</p><button class="text-button" data-action="migrate-phone-data">Encrypt existing phone data</button></section>');
-    target.innerHTML=sellers.length?sellers.map((seller)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(seller.display_name)}</h3><span>${escapeHtml(seller.seller_type)} · ${escapeHtml(seller.location||'Tamil Nadu')}</span></div><p>${escapeHtml(seller.owner_name)} · ${escapeHtml(seller.email)} · ${escapeHtml(seller.contact_phone)}</p><p><b>Business address:</b> ${escapeHtml(seller.business_address)}</p><p><b>Product categories:</b> ${escapeHtml((seller.product_categories||[]).map((code)=>categories.find((category)=>category.code===code)?.name||code).join(', '))}</p><p class="faint">${escapeHtml(seller.business_description||'No business description provided.')}</p><p class="faint">Seller policy acknowledged ${escapeHtml(seller.policy_accepted_at)}</p><button class="button-dark" data-action="approve-seller" data-id="${escapeHtml(seller.id)}">Approve seller <span>↗</span></button> <button class="text-button" data-action="reject-seller" data-id="${escapeHtml(seller.id)}" data-name="${escapeHtml(seller.display_name)}">Request changes</button></article>`).join(''):'<div class="empty-state"><span>✓</span><h2>No completed applications awaiting review.</h2><p>Submitted seller applications will appear here.</p></div>';
+    target.innerHTML=sellers.length?sellers.map((seller)=>`<article class="dashboard-section"><div class="dashboard-section-head"><h3>${escapeHtml(seller.display_name)}</h3><span>${escapeHtml(seller.seller_type)} · ${escapeHtml(seller.location||'Tamil Nadu')}</span></div><p>${escapeHtml(seller.owner_name)} · ${escapeHtml(seller.email)} · ${escapeHtml(seller.contact_phone)}</p><p><b>Business address:</b> ${escapeHtml(seller.business_address)}</p><p><b>Product categories:</b> ${escapeHtml((seller.product_categories||[]).map((code)=>{const category=categories.find((item)=>item.code===code);return category?categoryLabel(category):code;}).join(', '))}</p><p class="faint">${escapeHtml(seller.business_description||'No business description provided.')}</p><p class="faint">Seller policy acknowledged ${escapeHtml(seller.policy_accepted_at)}</p><button class="button-dark" data-action="approve-seller" data-id="${escapeHtml(seller.id)}">Approve seller <span>↗</span></button> <button class="text-button" data-action="reject-seller" data-id="${escapeHtml(seller.id)}" data-name="${escapeHtml(seller.display_name)}">Request changes</button></article>`).join(''):'<div class="empty-state"><span>✓</span><h2>No completed applications awaiting review.</h2><p>Submitted seller applications will appear here.</p></div>';
   }
   async function renderAdminCommunityReports() {
     const target=$('#adminCommunityReports');
@@ -1794,7 +1847,22 @@ import QRCode from 'qrcode';
     const reports=response.items||[];
     const reportCount=$('#openCommunityReportCount');
     if(reportCount)reportCount.textContent=String(reports.length);
-    target.innerHTML=`<div class="dashboard-section-head"><h3>Community reports</h3><span>${reports.length} open</span></div>${reports.length?reports.map((report)=>`<article class="community-report"><p><b>${escapeHtml(report.reason)}</b> · ${escapeHtml(report.reporter_name)} reported ${escapeHtml(report.author_name)}</p><blockquote>${escapeHtml(report.body)}</blockquote>${report.details?`<p>${escapeHtml(report.details)}</p>`:''}<button class="button-dark" data-action="moderate-community-hide" data-id="${escapeHtml(report.post_id)}" data-report="${escapeHtml(report.id)}">Hide post</button> <button class="text-button" data-action="moderate-community-dismiss" data-id="${escapeHtml(report.post_id)}" data-report="${escapeHtml(report.id)}">Dismiss report</button></article>`).join(''):'<p class="faint">No community posts are awaiting review.</p>'}`;
+    target.innerHTML=`<div class="dashboard-section-head"><h3>Community reports</h3><span>${reports.length} open</span></div>${reports.length?reports.map((report)=>`<article class="community-report"><p><b>${escapeHtml(report.reason)}</b> · ${escapeHtml(report.reporter_name)} reported ${escapeHtml(report.author_name)} · ${Number(report.report_count||1)} ${Number(report.report_count||1)===1?'report':'reports'}</p><blockquote>${escapeHtml(report.body)}</blockquote>${report.details?`<p>${escapeHtml(report.details)}</p>`:''}<button class="button-dark" data-action="moderate-community-hide" data-id="${escapeHtml(report.post_id)}" data-report="${escapeHtml(report.id)}">Remove post & resolve reports</button> <button class="text-button" data-action="moderate-community-dismiss" data-id="${escapeHtml(report.post_id)}" data-report="${escapeHtml(report.id)}">Dismiss report</button></article>`).join(''):'<p class="faint">No community posts are awaiting review.</p>'}`;
+  }
+  function renderAdminCategoryList() {
+    const target=$('#adminCategoryList');
+    if(!target)return;
+    const query=String($('#adminCategorySearch')?.value||'').trim().toLocaleLowerCase();
+    const filtered=(state.adminCategories||categories).filter((category)=>`${category.name} ${category.name_ta||''} ${category.code}`.toLocaleLowerCase().includes(query));
+    target.innerHTML=filtered.length?`<ul class="admin-category-list">${filtered.map((category)=>`<li><span><b>${escapeHtml(categoryLabel(category))}</b><small>${escapeHtml(category.name)} · ${escapeHtml(category.code)}</small></span><span class="category-active-status">${category.is_active?text('categoryActive'):(currentLanguage==='ta'?'செயலற்றது':'Inactive')}</span></li>`).join('')}</ul>`:`<p class="faint">${text('categorySearchEmpty')}</p>`;
+  }
+  async function renderAdminCategories() {
+    const target=$('#adminCategoryList');
+    if(!target)return;
+    const response=await apiRequest('/admin/categories');
+    if(!response)return;
+    state.adminCategories=response.items||[];
+    renderAdminCategoryList();
   }
   function adminDashboardOverviewMarkup() {
     return `<section class="dashboard-section dashboard-overview" id="adminDashboardOverview" aria-live="polite"><div class="dashboard-section-head"><h3>${text('operationsOverview')}</h3><span>${state.user?.role==='superadmin'?'Superadmin':'Admin'}</span></div><div class="dashboard-metrics"><div class="dashboard-metric"><b id="pendingSellerCount">—</b><span>${text('pendingSellerApplications')}</span></div>${COMMUNITY_FEATURES_ENABLED?`<div class="dashboard-metric"><b id="openCommunityReportCount">—</b><span>${text('openCommunityReports')}</span></div>`:''}</div></section>`;
@@ -1938,7 +2006,7 @@ import QRCode from 'qrcode';
     if(page==='messages')renderMessages();
     if(page==='shop')renderPublicShop();
     if(page==='my-shop')renderMyShop();
-    if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!['admin','superadmin'].includes(state.user.role)&&!profileBasicsComplete(state.user))section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder">${profileChecklistMarkup(state.user)}<button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();}if(state.user?.role==='superadmin'&&API_BASE_URL){renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);renderActiveAdmins();}if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!['admin','superadmin'].includes(state.user.role)&&!profileBasicsComplete(state.user))section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder">${profileChecklistMarkup(state.user)}<button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminCommunityReports();renderAdminCategories();}if(state.user?.role==='superadmin'&&API_BASE_URL){renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);renderActiveAdmins();}if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
     if(page==='profile'&&['buyer','shopper'].includes(state.user?.role)&&!state.user?.sellerId){
       section.querySelector('.shopper-conversion-guide')?.remove();
       section.querySelector('[data-action="upgrade-seller"]')?.remove();
@@ -2080,6 +2148,9 @@ import QRCode from 'qrcode';
     input.addEventListener('input',()=>{input.dataset.edited='true';});
     if(initialValue)checkAvailability();
   }
+  function authFieldLabel(id,labelKey,helpKey) {
+    return `<div class="field-label-line"><label for="${id}" data-i18n="${labelKey}">${text(labelKey)}</label><button type="button" class="field-help" data-help-key="${helpKey}" data-help-label-key="${labelKey}" aria-label="${text('fieldHelpLabel')} ${text(labelKey)}" aria-expanded="false"><span class="field-help-tooltip" role="tooltip">${text(helpKey)}</span>?</button></div>`;
+  }
   function authModal(mode='login', presetRole='buyer', purpose='') {
     if(!API_BASE_URL&&!PREVIEW_MODE){showModal('<div class="modal-kicker">ACCOUNT SERVICES</div><h2 id="modalTitle">Sign-in is not available yet.</h2><p>This site is not connected to its account service. No account can be created or accessed right now.</p><button class="button-dark" data-action="close-modal">Close</button>');return;}
     const signup=mode==='signup';
@@ -2096,7 +2167,7 @@ import QRCode from 'qrcode';
     }
     const formTitle=text(introKey);
     const googleOption=API_BASE_URL&&GOOGLE_CLIENT_ID?`<div class="google-signin"><p class="auth-divider" data-i18n="authGoogleDivider">${text('authGoogleDivider')}</p><div id="googleSignInButton"></div></div>`:'';
-    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${introKey}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field"><label for="authName" data-i18n="fullName">${text('fullName')}</label><input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>`:''}${signup?`<div class="field"><label for="authEmail" data-i18n="email">${text('email')}</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field"><label for="authUsername" data-i18n="loginUsername">${text('loginUsername')}</label><input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field"><label for="authPassword" data-i18n="password">${text('password')}</label><input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'authCreateButton':'authLoginButton'}">${text(signup?'authCreateButton':'authLoginButton')} <span>↗</span></button><p class="form-feedback hidden" id="authFeedback" role="alert" aria-live="assertive"></p><div class="form-feedback-actions hidden" id="authFeedbackActions"></div>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>${googleOption}`);
+    showModal(`<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle" data-i18n="${authTitleKey}">${text(authTitleKey)}</h2><p class="auth-intro" data-i18n="${introKey}">${formTitle}</p>${authSwitch}${signupCapNote}${securityNote}<form class="modal-form" id="authForm" data-mode="${mode}">${signup?`<div class="role-picker"><button type="button" class="role-option ${presetRole==='buyer'?'selected':''}" data-role="buyer" data-i18n="shopper">${text('shopper')}</button><button type="button" class="role-option ${presetRole==='seller'?'selected':''}" data-role="seller" data-i18n="seller">${text('seller')}</button>${PREVIEW_MODE?`<button type="button" class="role-option" data-role="rider">${currentLanguage==='ta'?'விநியோகிப்பாளர்':'Rider'}</button>`:''}</div><input type="hidden" name="role" value="${escapeHtml(presetRole)}"><div class="field">${authFieldLabel('authName','fullName','fullNameHelp')}<input id="authName" name="name" autocomplete="name" placeholder="${text('namePlaceholder')}" data-i18n-placeholder="namePlaceholder" required minlength="2"></div>`:''}${signup?`<div class="field">${authFieldLabel('authEmail','email','emailHelp')}<input id="authEmail" name="email" type="email" autocomplete="email" placeholder="${text('emailPlaceholder')}" data-i18n-placeholder="emailPlaceholder" required></div>`:`<div class="field">${authFieldLabel('authUsername','loginUsername','usernameHelp')}<input id="authUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${text('usernamePlaceholder')}" data-i18n-placeholder="usernamePlaceholder" required></div>`}<div class="field">${authFieldLabel('authPassword','password',signup?'passwordSignupHelp':'passwordLoginHelp')}<input id="authPassword" name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?text('passwordPlaceholder'):text('password')}" data-i18n-placeholder="${signup?'passwordPlaceholder':'password'}" required ${signup?'minlength="12"':''}></div>${signup?`<p class="password-hint" data-i18n="passwordHint">${text('passwordHint')}</p>`:''}<button class="button-dark form-button" type="submit" data-i18n="${signup?'authCreateButton':'authLoginButton'}">${text(signup?'authCreateButton':'authLoginButton')} <span>↗</span></button><p class="form-feedback hidden" id="authFeedback" role="alert" aria-live="assertive"></p><div class="form-feedback-actions hidden" id="authFeedbackActions"></div>${signup?`<button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-signup" data-i18n="mobileSignup">${text('mobileSignup')}</button>`:`<button type="button" class="text-button" data-action="forgot-password" data-i18n="forgotPassword">${text('forgotPassword')}</button><button type="button" class="text-button" data-action="email-otp-signin" data-i18n="emailCode">${text('emailCode')}</button><button type="button" class="text-button mobile-auth-option hidden" data-action="phone-otp-login" data-i18n="mobileSignin">${text('mobileSignin')}</button>`}</form>${googleOption}`);
     if(signup)attachUsernameField($('#authForm'));
     refreshPhoneAuthOption();
     if(API_BASE_URL&&GOOGLE_CLIENT_ID)renderGoogleButton();
@@ -2317,7 +2388,7 @@ import QRCode from 'qrcode';
   }
   function adaptApiProduct(item) {
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
-    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,sellerSlug:item.seller.slug,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,deliveryRadiusKm:Number(item.seller.delivery_radius_km||0),deliveryOver30:item.seller.delivery_over_30===true,sellerContactEnabled:item.seller.contact_enabled===true,followerCount:Number(item.seller.follower_count||0),name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,image:item.media_url||'',mediaType:item.media_type,description:item.description,createdAt:item.created_at||'',rating:'New',likeCount:Number(item.like_count||0),liked:false};
+    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,sellerSlug:item.seller.slug,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,deliveryRadiusKm:Number(item.seller.delivery_radius_km||0),deliveryOver30:item.seller.delivery_over_30===true,sellerContactEnabled:item.seller.contact_enabled===true,followerCount:Number(item.seller.follower_count||0),name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,categoryNameTa:item.category.name_ta||'',image:item.media_url||'',mediaType:item.media_type,description:item.description,createdAt:item.created_at||'',rating:'New',likeCount:Number(item.like_count||0),liked:false};
   }
   async function openSellerProfile(slug,{pushHistory=true}={}) {
     if(!slug||!API_BASE_URL)return;
@@ -2669,7 +2740,7 @@ import QRCode from 'qrcode';
       :state.following.includes(maker.id)
         ?`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="message-maker" data-id="${escapeHtml(maker.id)}">${text('messageSeller')} ↗</button>`
         :`<button class="follow-button" style="padding:10px 13px;font-size:9px" data-action="follow" data-id="${escapeHtml(maker.id)}">Follow seller to chat</button>`;
-    showModal(`<div class="modal-kicker">${escapeHtml(maker.place||'TAMIL NADU')} · LOCAL MAKER</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><p>From <b>${escapeHtml(maker.name)}</b> · ${escapeHtml(product.category||'Made close to home')}</p>${media}<div style="display:flex;align-items:center;justify-content:space-between;margin:13px 0"><span class="price" style="font-size:16px">${money(product.price)} <span class="unit">/ ${escapeHtml(product.unit||'1 piece')}</span></span>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}">${product.liked?'♥':'♡'} ${product.likeCount||0}</button>`:''}</div><p>${escapeHtml(product.description||maker.note||'Thoughtfully made by a local seller in Tamil Nadu.')}</p><p class="faint">${escapeHtml(delivery)}</p><div class="profile-actions">${product.sellerSlug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug)}">${text('shopProfile')} ↗</button>`:''}${mapUrl?`<a class="text-link" href="${mapUrl}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:''}</div>${PREVIEW_MODE||API_BASE_URL?`<div style="display:flex;gap:9px"><button class="button-dark" style="flex:1" data-action="add-cart" data-id="${escapeHtml(id)}" ${product.availableQuantity===0||API_BASE_URL&&!deliveryAvailable?'disabled':''}>${product.availableQuantity===0?'Out of stock':API_BASE_URL&&!deliveryAvailable?text('sellerDeliveryUnset'):'Add to bag'} <span>＋</span></button>${API_BASE_URL?sellerInteraction:''}</div>`:'<p class="faint">Ordering and seller messaging are not available yet. Payments are not accepted through this site.</p>'}`);
+    showModal(`<div class="modal-kicker">${escapeHtml(maker.place||'TAMIL NADU')} · LOCAL MAKER</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><p>From <b>${escapeHtml(maker.name)}</b> · ${escapeHtml(productCategoryLabel(product)||'Made close to home')}</p>${media}<div style="display:flex;align-items:center;justify-content:space-between;margin:13px 0"><span class="price" style="font-size:16px">${money(product.price)} <span class="unit">/ ${escapeHtml(product.unit||'1 piece')}</span></span>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}">${product.liked?'♥':'♡'} ${product.likeCount||0}</button>`:''}</div><p>${escapeHtml(product.description||maker.note||'Thoughtfully made by a local seller in Tamil Nadu.')}</p><p class="faint">${escapeHtml(delivery)}</p><div class="profile-actions">${product.sellerSlug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug)}">${text('shopProfile')} ↗</button>`:''}${mapUrl?`<a class="text-link" href="${mapUrl}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:''}</div>${PREVIEW_MODE||API_BASE_URL?`<div style="display:flex;gap:9px"><button class="button-dark" style="flex:1" data-action="add-cart" data-id="${escapeHtml(id)}" ${product.availableQuantity===0||API_BASE_URL&&!deliveryAvailable?'disabled':''}>${product.availableQuantity===0?'Out of stock':API_BASE_URL&&!deliveryAvailable?text('sellerDeliveryUnset'):'Add to bag'} <span>＋</span></button>${API_BASE_URL?sellerInteraction:''}</div>`:'<p class="faint">Ordering and seller messaging are not available yet. Payments are not accepted through this site.</p>'}`);
   }
   async function openProductDetails(id) {
     if(state.products.some((product)=>product.id===id)){productDetails(id);return;}
@@ -2779,7 +2850,7 @@ import QRCode from 'qrcode';
     const isAdmin=['admin','superadmin'].includes(state.user.role);
     const items=response.items||[];
     updateNotificationBadge(response.unread_count);
-    const cards=items.map((item)=>`<article class="dashboard-section ${item.read_at?'':'notification-unread'}"><div class="dashboard-section-head"><h3>${escapeHtml(item.title)}</h3><small>${new Date(item.created_at).toLocaleString()}</small></div><p>${escapeHtml(item.body)}</p><div class="profile-actions">${item.related_order_id?`<button class="text-link" data-action="notification-orders">${text('openOrders')} ↗</button>`:''}${String(item.notification_type||'').startsWith('seller_application_')?`<button class="text-link" data-action="notification-application" data-id="${escapeHtml(item.id)}">View application status ↗</button>`:''}${!item.read_at?`<button class="text-button" data-action="notification-read" data-id="${escapeHtml(item.id)}">${text('markRead')}</button>`:''}</div></article>`).join('');
+    const cards=items.map((item)=>`<article class="dashboard-section ${item.read_at?'':'notification-unread'}"><div class="dashboard-section-head"><h3>${escapeHtml(item.title)}</h3><small>${new Date(item.created_at).toLocaleString()}</small></div><p>${escapeHtml(item.body)}</p><div class="profile-actions">${item.related_order_id?`<button class="text-link" data-action="notification-orders" data-id="${escapeHtml(item.id)}">${text('openOrders')} ↗</button>`:''}${String(item.notification_type||'').startsWith('seller_application_')?`<button class="text-link" data-action="notification-application" data-id="${escapeHtml(item.id)}">View application status ↗</button>`:''}${!item.read_at?`<button class="text-button" data-action="notification-read" data-id="${escapeHtml(item.id)}">${text('markRead')}</button>`:''}</div></article>`).join('');
     showModal(`<div class="modal-kicker">${text('notifications')}</div><h2 id="modalTitle">${text('notificationsTitle')}</h2>${response.unread_count?`<button class="text-button" data-action="notifications-read-all">${text('markAllRead')}</button>`:''}${cards||`<div class="empty-state"><p>${text('notificationsEmpty')}</p></div>`}${isAdmin?`<section class="dashboard-section"><h3>${text('adminAnnouncement')}</h3><form class="modal-form" id="adminAnnouncementForm"><div class="field"><label>${text('announcementAudience')}</label><select name="audience"><option value="shoppers">${text('announcementShoppers')}</option><option value="sellers">${text('announcementSellers')}</option><option value="all">${text('announcementEveryone')}</option></select></div><div class="field"><label>${text('announcementTitle')}</label><input name="title" maxlength="120" minlength="3" required></div><div class="field"><label>${text('announcementMessage')}</label><textarea name="body" maxlength="500" minlength="3" required></textarea></div><button class="button-dark form-button">${text('sendAnnouncement')} ↗</button></form></section>`:''}`);
   }
   function updateNotificationBadge(count) {
@@ -2844,6 +2915,12 @@ import QRCode from 'qrcode';
   async function handleClick(event) {
     if(!event.target.closest('#accountMenu,#accountButton'))closeAccountMenu();
     const button=event.target.closest('button,[data-action],[data-page]');if(!button)return;
+    if(button.classList.contains('field-help')){
+      const expanded=button.getAttribute('aria-expanded')==='true';
+      $$('.field-help[aria-expanded="true"]').forEach((openTip)=>openTip.setAttribute('aria-expanded','false'));
+      button.setAttribute('aria-expanded',String(!expanded));
+      return;
+    }
     const action=button.dataset.action;
     if(action==='tour-slide'||action==='tour-role'||action==='tour-next'||action==='tour-prev'){
       if(action==='tour-slide')state.howItWorksSlide=Number(button.dataset.slide)||0;
@@ -2881,7 +2958,7 @@ import QRCode from 'qrcode';
     }
     if(action==='refresh-discover-following'){void renderDiscoverFollowing(true);return;}
     if(action==='welcome-guide'){openHowItWorks();return;}
-    if(action==='welcome-browse'){dismissWelcome(null);authModal('signup','buyer');return;}
+    if(action==='welcome-browse'){dismissWelcome('home');return;}
     if(action==='welcome-signup'){dismissWelcome(null);authModal('signup',button.dataset.role==='seller'?'seller':'buyer');return;}
     if(action==='welcome-profile'){dismissWelcome(state.user?.role==='seller'&&state.user.sellerStatus==='active'?'my-shop':'profile');return;}
     if(action==='welcome-signin'){dismissWelcome(null);authModal('login');return;}
@@ -2914,7 +2991,11 @@ import QRCode from 'qrcode';
     if(action==='notification-application'){
       closeModal();await apiRequest(`/notifications/${encodeURIComponent(id)}/read`,{method:'PATCH',body:'{}'});await loadSellerApplication();await refreshNotificationBadge();renderPage('profile');return;
     }
-    if(action==='notification-orders'){openOrders(state.user?.role==='seller');return;}
+    if(action==='notification-orders'){
+      if(id){await apiRequest(`/notifications/${encodeURIComponent(id)}/read`,{method:'PATCH',body:'{}'});await refreshNotificationBadge();}
+      await openOrders(state.user?.role==='seller');
+      return;
+    }
     if(action==='seller-profile'){event.preventDefault();openSellerProfile(id);return;}
     if(action==='account-profile'){closeAccountMenu();renderPage('profile');return;}
     if(action==='auth-message-seller'){authModal('login','buyer','message-seller');return;}
@@ -3039,6 +3120,7 @@ import QRCode from 'qrcode';
   });
   document.addEventListener('input',(event)=>{
     if(event.target.id==='exploreSearch'){state.exploreQuery=event.target.value;$('#searchInput').value=state.exploreQuery;renderExploreResults();}
+    if(event.target.id==='adminCategorySearch')renderAdminCategoryList();
     const deliveryForm=event.target.closest('.delivery-settings-form,#sellerApplicationForm');
     if(deliveryForm){
       const checkbox=deliveryForm.querySelector('[name="delivery_over_30"]');
@@ -3051,6 +3133,19 @@ import QRCode from 'qrcode';
   document.addEventListener('submit',async (event)=>{
     event.preventDefault();const form=event.target;
     if(form.id==='authForm')await submitAuth(form);
+    else if(form.id==='adminCategoryForm'){
+      const values=Object.fromEntries(new FormData(form));
+      const result=await apiRequest('/admin/categories',{method:'POST',body:JSON.stringify({name:values.name,name_ta:values.name_ta})});
+      if(result){
+        form.reset();
+        await renderAdminCategories();
+        const categoryList=await apiRequest('/categories');
+        if(Array.isArray(categoryList))categories=categoryList.filter((category)=>category.is_active);
+        renderHomeGrid();
+        const feedback=$('#categoryFeedback');
+        if(feedback){feedback.textContent=currentLanguage==='ta'?'வகை சேர்க்கப்பட்டது.':'Category added.';feedback.classList.remove('hidden','form-feedback-error');}
+      }
+    }
     else if(form.id==='sellerRejectForm'){
       const reason=String(new FormData(form).get('reason')||'').trim();
       const result=await apiRequest(`/admin/sellers/${encodeURIComponent(form.dataset.id)}/reject`,{method:'POST',body:JSON.stringify({reason})});
@@ -3125,7 +3220,7 @@ import QRCode from 'qrcode';
     else if(form.id==='communityReportForm'){
       const values=Object.fromEntries(new FormData(form));
       const result=await apiRequest(`/community/posts/${encodeURIComponent(form.dataset.id)}/report`,{method:'POST',body:JSON.stringify(values)});
-      if(result){closeModal();toast('Thanks. The post was sent for review.');renderCommunity();}
+      if(result){closeModal();toast(result.auto_hidden?'Thanks. The post has been hidden while admins review the reports.':'Thanks. The post was sent for review.');renderCommunity();}
     }
     else if(form.id==='communityPostForm'){
       if(!state.user?.emailVerified){toast('Verify your account before posting.');return;}

@@ -172,6 +172,9 @@ function authenticatedEnv({
   sellerMediaCount = 0,
   communityMediaCount = 0,
   communityVideoMediaCount = 0,
+  communityPost = { id: '00000000-0000-4000-8000-000000000099', author_user_id: 'post-author-id', status: 'published' },
+  communityReport = { id: '00000000-0000-4000-8000-000000000098' },
+  reportInsertChanges = 1,
   productInsertChanges = 1,
   adminGrantChanges = 1,
   legacyPhoneUsers = [],
@@ -179,6 +182,8 @@ function authenticatedEnv({
   chatMessages = [],
   sellerNotificationUsers = [],
   adminSellerRows = [],
+  adminCategoryRows = [],
+  categoryInsertChanges = 1,
 } = {}) {
   const userId = '00000000-0000-4000-8000-000000000001';
   const sellerId = 'seller-id';
@@ -205,7 +210,10 @@ function authenticatedEnv({
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_media_assets')) return { asset_count: communityMediaCount };
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_video_assets')) return { asset_count: communityVideoMediaCount };
           if (sql.includes('SELECT id FROM community_video_assets WHERE id =')) return { id: call.values[0] };
+          if (sql.includes('SELECT id, author_user_id, status FROM community_posts WHERE id =')) return communityPost;
+          if (sql.includes("FROM community_post_reports\n      WHERE id = ? AND post_id = ? AND status = 'open'")) return communityReport;
           if (sql.includes('SELECT id FROM categories WHERE code =')) return { id: 'category-id' };
+          if (sql.includes('SELECT COALESCE(MAX(sort_order), -1) + 1 AS sort_order FROM categories')) return { sort_order: 8 };
           if (sql.includes('FROM products p')) return productRow;
           if (sql.includes('SELECT buyer_id, order_number FROM orders')) return { buyer_id: 'shopper-user-id', order_number: 'MLE-TEST-ORDER' };
           if (sql.includes('SELECT public_key_jwk FROM user_chat_keys')) return { public_key_jwk: '{"kty":"EC","crv":"P-256","x":"x","y":"y"}' };
@@ -235,7 +243,8 @@ function authenticatedEnv({
         },
         async run() {
           if (sql.includes('UPDATE users SET profile_setup_completed_at')) profileSetupCompleted = true;
-          return { meta: { changes: sql.includes('INSERT INTO users') ? signupInsertChanges : 1 } };
+          return { meta: { changes: sql.includes('INSERT INTO users') ? signupInsertChanges
+            : sql.includes('INSERT OR IGNORE INTO categories') ? categoryInsertChanges : 1 } };
         },
         async batch(statements) {
           return statements.map((statement, index) => ({
@@ -248,6 +257,7 @@ function authenticatedEnv({
         },
         async all() {
           if (sql.includes('FROM sellers s') && sql.includes('seller_applications sa')) return { results: adminSellerRows };
+          if (sql.includes('FROM categories')) return { results: adminCategoryRows };
           if (sql.includes('FROM chat_messages m')) return { results: chatMessages };
           if (sql.includes('SELECT user_id FROM seller_members')) return { results: sellerNotificationUsers.map((user_id) => ({ user_id })) };
           if (sql.includes('SELECT id, phone_number FROM users')) return { results: legacyPhoneUsers };
@@ -263,7 +273,8 @@ function authenticatedEnv({
       batchStatements.push(statements);
       return statements.map((statement, index) => ({
         meta: {
-          changes: index === 0 && statement.sql?.includes('INSERT INTO products') ? productInsertChanges
+          changes: index === 0 && statement.sql?.includes('INSERT OR IGNORE INTO community_post_reports') ? reportInsertChanges
+            : index === 0 && statement.sql?.includes('INSERT INTO products') ? productInsertChanges
             : index === 0 && statement.sql?.includes('INSERT INTO user_roles') ? adminGrantChanges
               : 1,
         },
@@ -287,6 +298,82 @@ test('readiness route checks D1 and returns ready', async () => {
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: 'ready', database: 'ok' });
+});
+
+test('administrator category management lists categories and creates bilingual entries', async () => {
+  const auth = authenticatedEnv({
+    accountType: 'admin',
+    adminCategoryRows: [{ id: 'category-id', code: 'pantry', name: 'Pantry', name_ta: 'மளிகை', is_active: 1, sort_order: 8 }],
+  });
+  const { cookie } = await sessionCookie('admin-category-session');
+  const listed = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/categories', {
+      headers: { Cookie: cookie },
+    }),
+    env: auth.env,
+  });
+  assert.equal(listed.status, 200);
+  assert.deepEqual((await listed.json()).items, [{
+    id: 'category-id',
+    code: 'pantry',
+    name: 'Pantry',
+    name_ta: 'மளிகை',
+    is_active: 1,
+    sort_order: 8,
+  }]);
+
+  const created = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/categories', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: 'Handmade Soaps', name_ta: 'கைவினை சோப்புகள்' }),
+    }),
+    env: auth.env,
+  });
+  assert.equal(created.status, 201);
+  const createdCategory = await created.json();
+  assert.match(createdCategory.id, /^[0-9a-f-]{36}$/i);
+  assert.deepEqual({ ...createdCategory, id: undefined }, {
+    id: undefined,
+    code: 'handmade-soaps',
+    name: 'Handmade Soaps',
+    name_ta: 'கைவினை சோப்புகள்',
+    is_active: true,
+  });
+});
+
+test('shopper cannot manage categories and duplicate category codes are rejected', async () => {
+  const shopper = authenticatedEnv({ accountType: 'buyer' });
+  const { cookie } = await sessionCookie('shopper-category-session');
+  const forbidden = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/categories', {
+      headers: { Cookie: cookie },
+    }),
+    env: shopper.env,
+  });
+  assert.equal(forbidden.status, 403);
+
+  const admin = authenticatedEnv({ accountType: 'admin', categoryInsertChanges: 0 });
+  const adminSession = await sessionCookie('duplicate-category-session');
+  const duplicate = await onRequest({
+    request: new Request('https://store.example/api/v1/admin/categories', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: adminSession.cookie,
+        'X-CSRF-Token': admin.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: 'Food & Pantry', name_ta: 'உணவு' }),
+    }),
+    env: admin.env,
+  });
+  assert.equal(duplicate.status, 409);
 });
 
 test('username availability canonicalizes handles and returns available suggestions', async () => {
@@ -867,6 +954,8 @@ test('COD order creation encrypts delivery details and notifies seller members',
   assert.equal(orderInsert.values.includes('9876543210'), false);
   assert.ok(auth.batchStatements[0].some((statement) => statement.sql.includes('INSERT INTO user_notifications')
     && statement.values.includes('seller-owner-id')));
+  assert.ok(auth.batchStatements[0].some((statement) => statement.values.includes('order_placed')
+    && statement.values.includes(auth.userId)));
 });
 
 test('seller delivery updates record in-transit events and notify the shopper', async () => {
@@ -893,6 +982,113 @@ test('seller delivery updates record in-transit events and notify the shopper', 
   assert.equal(statements[0].values[0], 'shipped');
   assert.ok(statements.some((statement) => statement.sql.includes('order_status_events') && statement.values.includes('in_transit')));
   assert.ok(statements.some((statement) => statement.sql.includes('user_notifications') && statement.values.includes('order_in_transit')));
+});
+
+test('seller acceptance, packing, and delivery transitions notify the shopper', async () => {
+  for (const [status, notificationType] of [
+    ['accepted', 'order_accepted'],
+    ['packed', 'order_packed'],
+    ['delivered', 'order_delivered'],
+  ]) {
+    const auth = authenticatedEnv();
+    const session = await sessionCookie(`seller-order-${status}-session`);
+    const response = await onRequest({
+      request: new Request('https://store.example/api/v1/seller/orders/00000000-0000-4000-8000-000000000099/status', {
+        method: 'PATCH',
+        headers: {
+          Origin: 'https://store.example',
+          Cookie: session.cookie,
+          'X-CSRF-Token': auth.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status }),
+      }),
+      env: auth.env,
+    });
+
+    assert.equal(response.status, 200, status);
+    assert.ok(auth.batchStatements[0].some((statement) => statement.values.includes(notificationType)), status);
+  }
+});
+
+test('community reports notify admins and hide a post after more than ten reports', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer' });
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const session = await sessionCookie('community-report-threshold-session');
+  const postId = '00000000-0000-4000-8000-000000000099';
+  const response = await onRequest({
+    request: new Request(`https://store.example/api/v1/community/posts/${postId}/report`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ reason: 'spam', details: 'Repeated spam links.' }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { reported: true, auto_hidden: true });
+  const statements = auth.batchStatements[0];
+  assert.ok(statements.some((statement) => statement.sql.includes('community_post_reports') && statement.sql.includes('INSERT OR IGNORE')));
+  assert.ok(statements.some((statement) => statement.sql.includes("COUNT(*) FROM community_post_reports") && statement.sql.includes('> 10')));
+  assert.ok(statements.some((statement) => statement.sql.includes("u.account_type = 'admin'") && statement.sql.includes('community_report_received')));
+  assert.ok(statements.some((statement) => statement.sql.includes('community_post_auto_hidden')));
+});
+
+test('duplicate community reports do not create extra notifications', async () => {
+  const auth = authenticatedEnv({ accountType: 'buyer', reportInsertChanges: 0 });
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const session = await sessionCookie('community-report-duplicate-session');
+  const postId = '00000000-0000-4000-8000-000000000099';
+  const response = await onRequest({
+    request: new Request(`https://store.example/api/v1/community/posts/${postId}/report`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ reason: 'spam' }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 409);
+  assert.ok(auth.batchStatements[0].some((statement) => statement.sql.includes("u.account_type = 'admin'")));
+});
+
+test('admin report approval hides the post, resolves all reports, and notifies its author and reporters', async () => {
+  const auth = authenticatedEnv({ accountType: 'admin' });
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const session = await sessionCookie('admin-community-moderation-session');
+  const postId = '00000000-0000-4000-8000-000000000099';
+  const reportId = '00000000-0000-4000-8000-000000000098';
+  const response = await onRequest({
+    request: new Request(`https://store.example/api/v1/admin/community/posts/${postId}`, {
+      method: 'PATCH',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ decision: 'hide', report_id: reportId }),
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { id: postId, status: 'hidden' });
+  const statements = auth.batchStatements[0];
+  assert.ok(statements[0].sql.includes("SET status = 'hidden'"));
+  assert.ok(statements[1].sql.includes("SET status = 'resolved'") && statements[1].sql.includes('WHERE post_id = ?'));
+  assert.ok(statements.some((statement) => statement.sql.includes('community_post_hidden')));
+  assert.ok(statements.some((statement) => statement.sql.includes('community_report_resolved')));
 });
 
 test('active seller delivery settings accept 30+ only at the 30 km slider maximum', async () => {
