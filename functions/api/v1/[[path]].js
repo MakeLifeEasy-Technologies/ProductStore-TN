@@ -1858,12 +1858,32 @@ async function updateSellerProduct(request, db, auth, productId) {
   return json(await mapProduct(row));
 }
 
-async function listSellerProducts(db, auth) {
+async function listSellerProducts(db, auth, url = new URL('https://store.example')) {
   const seller = await sellerForUser(db, auth.user.id);
   if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
-  const rows = await db.prepare(`${PRODUCT_SELECT} AND s.id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 100`)
-    .bind(seller.id).all();
-  const posts = await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at, p.product_id,
+  const limitValue = url.searchParams.get('limit');
+  const offsetValue = url.searchParams.get('offset');
+  const limit = limitValue === null ? 100 : Number(limitValue);
+  const offset = offsetValue === null ? 0 : Number(offsetValue);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+      !Number.isSafeInteger(offset) || offset < 0 || offset > 10000000) {
+    throw new HttpError(422, 'Product pagination values are invalid.');
+  }
+  const summaryResult = await db.prepare(`SELECT COUNT(*) AS total,
+      SUM(CASE WHEN v.available_quantity BETWEEN 1 AND 5 THEN 1 ELSE 0 END) AS low_stock,
+      SUM(CASE WHEN v.available_quantity = 0 THEN 1 ELSE 0 END) AS out_of_stock
+    FROM products p
+    JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
+    JOIN categories c ON c.id = p.category_id AND c.is_active = 1
+    WHERE p.seller_id = ? AND p.status = 'active'`).bind(seller.id).first();
+  const summary = {
+    total: Number(summaryResult?.total || 0),
+    low_stock: Number(summaryResult?.low_stock || 0),
+    out_of_stock: Number(summaryResult?.out_of_stock || 0),
+  };
+  const rows = await db.prepare(`${PRODUCT_SELECT} AND s.id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?`)
+    .bind(seller.id, limit, offset).all();
+  const posts = offset === 0 ? await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at, p.product_id,
       product.name AS product_name, p.attachment_media_id, p.attachment_video_id,
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count
@@ -1871,12 +1891,18 @@ async function listSellerProducts(db, auth) {
       AND sm.seller_id = ? AND sm.role = 'owner' AND sm.status = 'active'
     LEFT JOIN products product ON product.id = p.product_id
     WHERE p.author_user_id = ? AND p.status = 'published'
-    ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).bind(seller.id, auth.user.id).all();
-  return json({ items: rows.results.map(mapProduct), posts: posts.results.map((post) => ({
-    ...post,
-    attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
-    attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
-  })) });
+    ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).bind(seller.id, auth.user.id).all() : { results: [] };
+  return json({
+    items: rows.results.map(mapProduct),
+    total: summary.total,
+    summary,
+    next_offset: offset + rows.results.length < summary.total ? offset + rows.results.length : null,
+    posts: posts.results.map((post) => ({
+      ...post,
+      attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
+      attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
+    })),
+  });
 }
 
 async function listFollowedProducts(db, auth) {
@@ -2324,7 +2350,7 @@ function sellerApplicationDecisionNotification(db, userId, sellerId, status, rev
     )`).bind(uuid(), userId, `seller_application_${status}`, title, body, sellerId, status);
 }
 
-async function listOrders(db, env, auth, sellerMode = false) {
+async function listOrders(db, env, auth, sellerMode = false, url = new URL('https://store.example')) {
   let ownerSellerId;
   if (sellerMode) {
     const seller = await sellerForUser(db, auth.user.id);
@@ -2333,6 +2359,29 @@ async function listOrders(db, env, auth, sellerMode = false) {
     }
     ownerSellerId = seller.id;
   }
+  const limitValue = url.searchParams.get('limit');
+  const offsetValue = url.searchParams.get('offset');
+  const limit = limitValue === null ? 100 : Number(limitValue);
+  const offset = offsetValue === null ? 0 : Number(offsetValue);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+      !Number.isSafeInteger(offset) || offset < 0 || offset > 10000000) {
+    throw new HttpError(422, 'Order pagination values are invalid.');
+  }
+  const ownerColumn = sellerMode ? 'seller_id' : 'buyer_id';
+  const ownerId = sellerMode ? ownerSellerId : auth.user.id;
+  const summaryResult = await db.prepare(`SELECT COUNT(*) AS total_orders,
+      SUM(CASE WHEN status = 'placed' THEN 1 ELSE 0 END) AS placed_orders,
+      SUM(CASE WHEN status IN ('accepted', 'packed', 'shipped') THEN 1 ELSE 0 END) AS in_progress_orders,
+      SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) AS delivered_orders,
+      SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_orders
+    FROM orders WHERE ${ownerColumn} = ?`).bind(ownerId).first();
+  const summary = {
+    total_orders: Number(summaryResult?.total_orders || 0),
+    placed_orders: Number(summaryResult?.placed_orders || 0),
+    in_progress_orders: Number(summaryResult?.in_progress_orders || 0),
+    delivered_orders: Number(summaryResult?.delivered_orders || 0),
+    cancelled_orders: Number(summaryResult?.cancelled_orders || 0),
+  };
   const result = await db.prepare(`SELECT o.id, o.order_number,
       CASE WHEN o.status = 'cancelled' AND (SELECT e.status FROM order_status_events e WHERE e.order_id = o.id ORDER BY e.created_at DESC LIMIT 1) = 'rejected'
         THEN 'rejected' WHEN o.status = 'shipped' THEN 'in_transit' ELSE o.status END AS status,
@@ -2342,7 +2391,7 @@ async function listOrders(db, env, auth, sellerMode = false) {
       o.address_district_encrypted, o.address_postal_code_encrypted,
       o.created_at, s.display_name AS seller_name, u.display_name AS buyer_name
     FROM orders o JOIN sellers s ON s.id = o.seller_id JOIN users u ON u.id = o.buyer_id
-    WHERE o.${sellerMode ? 'seller_id' : 'buyer_id'} = ? ORDER BY o.created_at DESC LIMIT 100`).bind(sellerMode ? ownerSellerId : auth.user.id).all();
+    WHERE o.${ownerColumn} = ? ORDER BY o.created_at DESC, o.id DESC LIMIT ? OFFSET ?`).bind(ownerId, limit, offset).all();
   const orders = [];
   for (const order of result.results) {
     const items = await db.prepare('SELECT product_name, unit_label, unit_price_paise, quantity, line_total_paise FROM order_items WHERE order_id = ?').bind(order.id).all();
@@ -2364,7 +2413,8 @@ async function listOrders(db, env, auth, sellerMode = false) {
       items: items.results,
     });
   }
-  return json({ items: orders });
+  const nextOffset = offset + orders.length < summary.total_orders ? offset + orders.length : null;
+  return json({ items: orders, total: summary.total_orders, summary, next_offset: nextOffset });
 }
 
 async function updateOrderStatus(request, db, auth, orderId) {
@@ -3796,7 +3846,7 @@ async function handleRequest(request, env) {
   }
   if (method === 'GET' && path === '/api/v1/seller/products') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
-    return listSellerProducts(env.DB, auth);
+    return listSellerProducts(env.DB, auth, new URL(request.url));
   }
   if (method === 'GET' && path === '/api/v1/users/me/following/products') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
@@ -3851,7 +3901,7 @@ async function handleRequest(request, env) {
   }
   if (method === 'GET' && path === '/api/v1/orders') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
-    return listOrders(env.DB, env, auth, false);
+    return listOrders(env.DB, env, auth, false, new URL(request.url));
   }
   const buyerOrderCancel = path.match(/^\/api\/v1\/orders\/([0-9a-f-]{36})\/cancel$/i);
   if (method === 'POST' && buyerOrderCancel) {
@@ -3865,7 +3915,7 @@ async function handleRequest(request, env) {
   }
   if (method === 'GET' && path === '/api/v1/seller/orders') {
     if (!auth) throw new HttpError(401, 'Sign in to continue.');
-    return listOrders(env.DB, env, auth, true);
+    return listOrders(env.DB, env, auth, true, new URL(request.url));
   }
   const orderStatus = path.match(/^\/api\/v1\/seller\/orders\/([0-9a-f-]{36})\/status$/i);
   if (method === 'PATCH' && orderStatus) {

@@ -22,7 +22,9 @@ flowchart LR
       Browse((Browse and search))
       Account((Create account and manage profile))
       Follow((Save products and follow shops))
-      Apply((Submit / track seller application))
+      Apply((Apply / track seller application in My Shop))
+      ShopDashboard((Review shop dashboard))
+      Export((Export shop CSV records))
       Publish((Manage shop and publish products))
       Share((Share public shop and QR flyer))
       Buy((Place COD order))
@@ -43,12 +45,16 @@ flowchart LR
     Shopper --> Browse
     Shopper --> Follow
     Shopper --> Apply
+    Shopper --> ShopDashboard
     Shopper --> Buy
     Shopper --> Communicate
     Shopper --> Community
     Shopper --> Notices
     Applicant --> Apply
+    Applicant --> ShopDashboard
     Applicant --> Notices
+    Seller --> ShopDashboard
+    Seller --> Export
     Seller --> Publish
     Seller --> Share
     Seller --> Fulfil
@@ -327,7 +333,7 @@ sequenceDiagram
     participant DB as D1
     participant N as Notification service
 
-    Shopper->>UI: Choose seller application
+    Shopper->>UI: Open My Shop and choose seller application
     UI->>API: Submit shop, district, category, delivery and policy details
     API->>API: Validate current role and application fields
     API->>DB: Save encrypted contact/address; status = submitted
@@ -345,9 +351,35 @@ sequenceDiagram
     UI-->>Shopper: Show seller status and any review note
 ```
 
-Approval enables seller membership/workspace. Rejection retains an application correction/resubmission path. Admins/superadmins are not granted seller membership as part of this flow.
+While submitted, the account remains a shopper; My Shop shows pending status and links to notifications. Approval changes the account role and opens the seller dashboard. Rejection retains an application correction/resubmission path. Admins/superadmins are not granted seller membership as part of this flow.
 
-## 6. COD order and status notification sequence
+## 6. My Shop dashboard and export flow
+
+```mermaid
+sequenceDiagram
+    actor Seller
+    participant UI as My Shop browser UI
+    participant API as Pages API
+    participant DB as D1
+    participant File as Browser CSV download
+
+    Seller->>UI: Open My Shop
+    UI->>API: Load seller profile, products, orders and summaries
+    API->>DB: Scope each query to approved owner membership
+    API-->>UI: Return dashboard data and bounded pages
+    Seller->>UI: Request orders or product CSV
+    loop Until next_offset is null
+        UI->>API: Request next 100 records
+        API->>DB: Verify seller and return owner-scoped page
+        API-->>UI: Return records and next offset
+    end
+    UI->>File: Generate escaped CSV locally
+    File-->>Seller: Download CSV; no server copy is retained
+```
+
+Order exports include only fulfillment-relevant order and delivery fields. The UI warns sellers that downloaded contact/address data is private and should be securely stored.
+
+## 7. COD order and status notification sequence
 
 ```mermaid
 sequenceDiagram
@@ -380,7 +412,7 @@ sequenceDiagram
 
 The marketplace records COD orders; the buyer pays the seller at delivery. No online payment is processed. PII must not be copied into notification content.
 
-## 7. Community report and moderation sequence
+## 8. Community report and moderation sequence
 
 ```mermaid
 sequenceDiagram
@@ -422,7 +454,7 @@ sequenceDiagram
 
 Reports enter a human review queue. More than ten open reports automatically hide a post and notify active administrators, superadministrators, and the author; an administrator still reviews the reports and records the moderation outcome.
 
-## 8. Delivery-work application and review sequence
+## 9. Delivery-work application and review sequence
 
 ```mermaid
 sequenceDiagram
@@ -453,7 +485,7 @@ sequenceDiagram
 
 Delivery-work applications do not create a new account role or grant seller permissions. A delivery-partner workflow is not represented as an implemented fulfillment workspace.
 
-## 9. Follower discovery and shop visit sequence
+## 10. Follower discovery and shop visit sequence
 
 ```mermaid
 sequenceDiagram
@@ -479,7 +511,7 @@ sequenceDiagram
 
 The endpoint caps page size and does not expose private profile, contact, or order fields.
 
-## 10. State machines
+## 11. State machines
 
 ### Seller application lifecycle
 
@@ -493,7 +525,7 @@ stateDiagram-v2
     Approved --> [*]: seller tools unlocked
 ```
 
-Application status and seller account status are related but separate records. Approval activates seller privileges; rejection requires a correction/resubmission flow.
+Application status and seller account status are related but separate records. Submitted applicants keep the shopper role and cannot use seller tools. Approval changes the account role and activates the seller workspace; rejection requires a correction/resubmission flow.
 
 ### Order lifecycle
 
@@ -552,7 +584,7 @@ stateDiagram-v2
 
 An active campaign may be configured to expire after 1, 7, or 30 days, or never. Expired and disabled campaign notifications are excluded from recipients' notification list and unread count. Campaign history reports delivery and read counts.
 
-## 11. Mobile navigation interaction
+## 12. Mobile navigation interaction
 
 ```mermaid
 stateDiagram-v2
@@ -564,4 +596,4 @@ stateDiagram-v2
     MoreOpen --> MoreOpen: scroll menu for additional links
 ```
 
-At narrow widths, the primary bar is Discover, Explore, Innovate, Messages, and More. My profile, Following, My Shop (seller only), Notifications, Saved picks, Seller plans, and Deliver with us are reachable from More; the account avatar also opens profile/sign-out actions. Operations roles do not receive shopper/seller routes from this menu.
+At narrow widths, the primary bar is Discover, Explore, Innovate, Messages, and More. My profile, Following, My Shop (for shoppers applying and approved sellers managing their shops), Notifications, Saved picks, and Deliver with us are reachable from More; the account avatar also opens profile/sign-out actions. Operations roles do not receive shopper/seller routes from this menu.

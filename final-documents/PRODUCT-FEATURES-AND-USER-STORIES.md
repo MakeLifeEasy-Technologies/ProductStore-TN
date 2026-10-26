@@ -15,9 +15,9 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
 | Actor | Responsibilities and permitted product area |
 |---|---|
 | Visitor | Browse public products, active shops, public profiles, public community posts, and the how-it-works guide; sign in or create an account when an action requires it. |
-| Shopper | Maintain a shopper account and profile; search, save, follow, order, receive order updates, participate in public community features, and message eligible sellers. |
-| Seller applicant / pending seller | Submit or correct shop information, see that review is pending, and receive the decision. Publishing and seller order tools remain unavailable until approval. |
-| Approved seller | Manage their shop and products, publish eligible shoppable posts, configure delivery/contact options, see followers, share a public shop, and manage orders. |
+| Shopper | Maintain a personal account and profile; search, save, follow, order, receive order updates, participate in public community features, message eligible sellers, and apply to sell from My Shop. |
+| Seller applicant / pending seller | Keep the shopper account role while applying; use My Shop to submit or correct shop information, track review status, and receive the decision. Publishing and seller order tools remain unavailable until approval. |
+| Approved seller | Use the separate My Shop workspace to review shop performance, manage products and orders, publish eligible shoppable posts, configure delivery/contact options, see followers, share a public shop, and export shop records. |
 | Administrator | Review seller applications, moderate reported posts, manage product categories, and issue audience-scoped in-app announcements. |
 | Superadministrator | Perform administrator lifecycle tasks and inspect protected operational usage/security tools. Superadmin privileges do not turn the account into a seller. |
 | Marketplace service | Enforce authentication, role and ownership checks, validation, quotas, persistence, notification delivery, and state transitions. |
@@ -78,7 +78,7 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
 
 ### E. Seller application and shop operations
 
-**Features:** Shopper-to-seller conversion; seller application; review status and notes; approve/reject; application notifications; seller profile and public shop; products/media; delivery/contact settings.
+**Features:** Shopper-to-seller application from My Shop; role-preserving review status and notes; approve/reject; application notifications; a separate seller dashboard; seller profile and public shop; products/media; order management; delivery/contact settings; complete paginated CSV exports for orders and products; shop-metrics CSV.
 
 - **APP-01 — Apply without a second account.** As a shopper, I want to use my existing account to request seller access.
   - Acceptance: account remains a shopper until the seller application is approved; admin/superadmin accounts cannot apply; required business, contact, address, district, category, delivery, and policy data is validated.
@@ -86,12 +86,18 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
   - Acceptance: submitted application status remains visible; publishing stays locked; status explains that admin review is outstanding.
 - **APP-03 — Receive the decision.** As an applicant, I want an in-app notification for approval or rejection and, on rejection, a reason.
   - Acceptance: an admin decision updates application and account role/status; rejection requires a review note; resubmission is limited to a rejected application.
+- **APP-04 — Keep shop setup together.** As a shopper or seller applicant, I want My Shop to show application requirements, pending/rejected status, and review feedback without mixing shop setup into my personal profile.
+  - Acceptance: shoppers can reach My Shop from desktop navigation and mobile More; submitted applications clearly say they are waiting for admin review; pending applicants remain shoppers and see no seller-only controls; approval changes the role and opens the seller workspace.
 - **SELL-01 — Publish and manage products.** As an approved seller, I want to create, edit, archive, and manage available product inventory.
   - Acceptance: API verifies active approved seller membership and ownership; invalid values and unavailable products fail explicitly; active public listings are separate from drafts/archived items.
 - **SELL-02 — Share shoppable updates.** As an approved seller, I want to publish allowed shop photos/videos and tag my own eligible product.
   - Acceptance: uploads are type/size/quota checked; asset ownership is required; product tags must point to an active available product owned by my shop.
 - **SELL-03 — Set delivery/contact preferences.** As a seller, I want my delivery range and customer-contact setting to be explicit.
   - Acceptance: delivery values are bounded and validated; disabled contact prevents starting a new conversation through the seller contact flow.
+- **SELL-04 — Run my shop from one dashboard.** As an approved seller, I want a My Shop overview for products, stock, followers, orders, delivery/contact settings, and published shop updates.
+  - Acceptance: overview counts come from seller-scoped API data; all order history and product records are paginated; management actions remain owner- and approval-checked by the API.
+- **SELL-05 — Export shop records.** As an approved seller, I want CSV downloads for all orders, active products, and shop metrics.
+  - Acceptance: exports paginate through every available order/product record; order CSV contains only order-fulfilment fields and warns that delivery contact/address data is sensitive; CSV values are escaped against spreadsheet formula injection; exports are generated on demand and do not create extra server-side copies.
 
 ### F. Orders, messages, and notifications
 

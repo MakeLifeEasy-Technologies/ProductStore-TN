@@ -2445,7 +2445,65 @@ test('seller order access requires an approved owner membership', async () => {
   });
   assert.equal(activeResponse.status, 200);
   const orderQuery = active.calls.find((call) => call.sql.includes('FROM orders o'));
-  assert.deepEqual(orderQuery.values, [active.sellerId]);
+  assert.deepEqual(orderQuery.values, [active.sellerId, 100, 0]);
+});
+
+test('seller order history supports bounded pagination for complete exports', async () => {
+  const auth = authenticatedEnv();
+  const session = await sessionCookie('seller-order-export-pagination-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/orders?limit=20&offset=40', {
+      headers: { Cookie: session.cookie },
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result, {
+    items: [],
+    total: 0,
+    summary: {
+      total_orders: 0,
+      placed_orders: 0,
+      in_progress_orders: 0,
+      delivered_orders: 0,
+      cancelled_orders: 0,
+    },
+    next_offset: null,
+  });
+  const orderQuery = auth.calls.find((call) => call.sql.includes('FROM orders o'));
+  assert.deepEqual(orderQuery.values, [auth.sellerId, 20, 40]);
+
+  const invalidResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/orders?limit=101', {
+      headers: { Cookie: session.cookie },
+    }),
+    env: auth.env,
+  });
+  assert.equal(invalidResponse.status, 422);
+});
+
+test('seller product inventory supports bounded pagination for complete exports', async () => {
+  const auth = authenticatedEnv();
+  const session = await sessionCookie('seller-product-export-pagination-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/products?limit=20&offset=40', {
+      headers: { Cookie: session.cookie },
+    }),
+    env: auth.env,
+  });
+
+  assert.equal(response.status, 200);
+  const productQuery = auth.calls.find((call) => call.sql.includes('FROM products p') && call.sql.includes('LIMIT ? OFFSET ?'));
+  assert.deepEqual(productQuery.values, [auth.sellerId, 20, 40]);
+  const invalidResponse = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/products?offset=-1', {
+      headers: { Cookie: session.cookie },
+    }),
+    env: auth.env,
+  });
+  assert.equal(invalidResponse.status, 422);
 });
 
 test('admin seller review is restricted and decrypts encrypted application account emails', async () => {
