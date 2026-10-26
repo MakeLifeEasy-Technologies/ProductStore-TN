@@ -6,7 +6,7 @@
 
 This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
 
-The latest production pilot deployment is commit `c268490`, available at https://71dd4328.productstoretn-mvp.pages.dev. It adds paginated shop-follower discovery, a clickable seller follower metric, role-aware phone navigation, a refreshed printable shop flyer, and complete feature/user-story and UML references. For a separate clean D1 launch and first-owner bootstrap, use [the D1 setup guide](./NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md).
+The latest production application-code deployment via Wrangler is commit `c268490`, available at https://71dd4328.productstoretn-mvp.pages.dev. It adds paginated shop-follower discovery, a clickable seller follower metric, role-aware phone navigation, a refreshed printable shop flyer, and complete feature/user-story and UML references. Cloudflare may separately publish documentation-only commits from `production`; those do not change application assets or D1 data. For a separate clean D1 launch and first-owner bootstrap, use [the D1 setup guide](./NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md).
 
 ## Release status at handover
 

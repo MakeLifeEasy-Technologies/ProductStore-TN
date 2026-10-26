@@ -8,7 +8,7 @@
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d` (historical)
 **Latest application-code commit:** `c268490`
-**Latest Cloudflare Pages deployment:** https://71dd4328.productstoretn-mvp.pages.dev
+**Wrangler application deployment:** https://71dd4328.productstoretn-mvp.pages.dev
 **Production configuration:** email authentication (Google sign-in disabled); checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.

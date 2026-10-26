@@ -2,11 +2,12 @@
 
 This folder contains the operating and engineering references for the ProductStore TN production pilot. The site is running in production, but ProductStore TN 1.0.0 has not been formally signed off. This documentation is not a security certification, legal opinion, or claim that every authenticated workflow has received production end-to-end testing.
 
-## Latest production deployment
+## Latest production application-code release
 
 - Storefront: <https://store.makelifeeasy.co.in>
-- Pages deployment: <https://71dd4328.productstoretn-mvp.pages.dev>
-- Source commit: `c268490` on `production`
+- Wrangler Pages deployment: <https://71dd4328.productstoretn-mvp.pages.dev>
+- Application source commit: `c268490` on `production`
+- Cloudflare also serves documentation-only follow-up commits from `production`; those commits do not change the deployed application assets or D1 schema.
 - Production D1 schema: migrations through `0029_category_tamil_labels.sql` are applied. This deployment required no database migration.
 - Automated Pages tests: **95 passed, 0 failed**. The production-configured build, JavaScript syntax checks, and `git diff --check` passed.
 - Live readiness returned `{"status":"ready","database":"ok"}`; the category endpoint returned eight active English/Tamil categories.
