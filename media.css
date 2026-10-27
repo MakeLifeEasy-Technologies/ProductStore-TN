@@ -784,6 +784,7 @@ html[lang=ta] .nav-link,html[lang=ta] .mobile-nav button{font-size:10px}
 .product-media-thumbnails button.active{border:2px solid var(--green)}
 .product-media-thumbnails img{width:100%;height:100%;object-fit:cover}
 .product-media-empty{display:grid;min-height:130px;place-items:center;margin:14px 0;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--muted);font-size:11px}
+.public-shop-media-note{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.45}
 :root[data-theme=dark] .product-media-empty,:root[data-theme=dark] .product-media-thumbnails button{background:#292e38;border-color:#414754;color:#d2dbea}
 @media(max-width:600px){.product-media-slide,.product-media-slide img,.product-media-slide video{min-height:165px}.product-media-thumbnails button{width:52px;height:52px}}
 .shop-carousel-controls{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}

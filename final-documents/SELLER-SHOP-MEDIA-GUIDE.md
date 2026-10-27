@@ -55,7 +55,7 @@ The public shop separates these media types:
 
 1. **Shop story videos** — a seller-curated, shop-level video carousel near the top of the public shop. These describe the business and are not tied to a product.
 2. **Shop photos** — a separate shop-level photo carousel below the videos. Its order is controlled by the seller.
-3. **Products and community content** — each product has its own carousel containing the listing image, extra product photos, and media from posts tagged to that product. Shoppable updates remain attached to their products; product videos are also presented as individual video tiles.
+3. **Products** — each product appears once in the shop listing. Selecting it opens a single carousel containing its listing image, extra product photos, and media from posts tagged to that product. Tagged posts are not repeated as separate public shop cards.
 
 ### Ordering and playback
 
@@ -66,9 +66,8 @@ The public shop separates these media types:
 ### Posts, product videos, and product media
 
 - A multi-photo community post remains one post with one caption and engagement counts; its photos are grouped together. Separate posts are never merged based on caption or product.
-- A video community post appears as an individual product-video tile. Two separate posts with matching captions remain separate until the owner removes one.
-- Extra product photos are grouped with their product rather than the shop-story gallery. Selecting a product opens a carousel of its listing image, all extra product photos, and all published photos/videos in posts tagged to that product. Product updates remain linked to the active product they describe.
-- Seller posts appear as **Shop update** on the public shop, regardless of the internal community post type.
+- Product-tagged photo/video posts are not repeated as separate shop cards. Selecting a product opens a carousel of its listing image, all extra product photos, and all published photos/videos in posts tagged to that product.
+- Extra product photos are grouped with their product rather than the shop-story gallery. Product updates remain linked to the active product they describe.
 
 ## What is currently editable
 
@@ -77,9 +76,9 @@ In **My Shop**, sellers can add shop photos/videos and product photos, edit gall
 ## Production acceptance criteria
 
 - Approved sellers can upload several independent shop photos/videos without associating them with products and can add multiple extra photos to each active product.
-- Selecting a product shows its main image, extra product-gallery photos, and all published attached or multi-photo/video post media tagged to that product in one navigable carousel.
+- Each product appears once in the public shop listing. Selecting it shows its main image, extra product-gallery photos, and all published attached or multi-photo/video post media tagged to that product in one navigable carousel; those posts do not appear again as shop-level cards.
 - Gallery ordering is saved independently for shop videos, shop photos, and each product's images.
-- Shop videos appear before shop photos; products remain grouped; photo posts remain one post; video posts remain individual product videos.
+- Shop videos appear before shop photos; products remain grouped and are not duplicated by product-tagged community posts.
 - The shop-photo carousel advances every three seconds by default and has pause/previous/next controls. Video playback is user-initiated and only one video plays at a time.
 - Sellers can edit captions/alternative text, replace, reorder, and delete their own gallery media and posts; server-side ownership checks protect all writes.
 - Identical uploads are detected by a SHA-256 digest and prompt before an additional copy is retained. Existing posts remain separate and are not silently merged.
