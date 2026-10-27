@@ -52,7 +52,7 @@ WHERE u.username = 'YOUR_UNIQUE_USERNAME' COLLATE NOCASE
   );
 ```
 
-Confirm one row was added and verify it by username. Never paste credentials into the application or chat. Sign out and sign back in so the session profile reflects the new role. Keep superadmins limited to trusted owners. The UI cannot grant or revoke superadmin. To revoke a superadmin, use the trusted operator process and preserve at least one owner. The full query and verification steps are in [SQLCOMMAND.MD](./SQLCOMMAND.MD).
+Confirm one row was added and verify it by username. Never paste credentials into the application or chat. Sign out and sign back in so the session profile reflects the new role. Keep superadmins limited to trusted owners. The UI cannot grant or revoke superadmin. To revoke a superadmin, use the trusted operator process and preserve at least one owner. The full query and verification steps are in [SQLCOMMAND.MD](SQLCOMMAND.MD).
 
 ## Known limits
 

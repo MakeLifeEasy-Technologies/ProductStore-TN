@@ -3,7 +3,7 @@
 **Scope:** Conceptual models of the currently implemented ProductStore TN web product.  
 **Status:** Living engineering documentation; diagrams are not generated from code and must be reviewed when behavior or schema changes.
 
-For user goals and acceptance criteria, see [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md). For runtime boundaries, see [End-to-end architecture](./END-TO-END-ARCHITECTURE.md).
+For user goals and acceptance criteria, see [Product features and user stories](../product/PRODUCT-FEATURES-AND-USER-STORIES.md). For runtime boundaries, see [End-to-end architecture](END-TO-END-ARCHITECTURE.md).
 
 ## 1. System context and use cases
 

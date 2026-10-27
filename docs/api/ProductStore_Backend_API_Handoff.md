@@ -3,11 +3,11 @@
 **Audience:** Python backend team
 **Purpose:** document the implemented local API MVP and the planned API contract for the remaining Product Store features. The MVP runs locally with Python and PostgreSQL; this is not a claim that checkout, payments, media upload, messaging, or rider workflows are implemented.
 
-For the Python service architecture, local PostgreSQL workflow, repository layout, VM deployment, scaling plan, and ordered implementation checklist, see [BACKEND_IMPLEMENTATION_GUIDE.md](./BACKEND_IMPLEMENTATION_GUIDE.md).
+For the Python service architecture, local PostgreSQL workflow, repository layout, VM deployment, scaling plan, and ordered implementation checklist, see [BACKEND_IMPLEMENTATION_GUIDE.md](../development/BACKEND_IMPLEMENTATION_GUIDE.md).
 
 The frontend is currently a UI preview. It has shopper, seller, rider, and API-issued admin views; a Tamil Nadu district picker; a local product discovery feed; seller plan cards; image/video product posts; profiles; follows; messages; and a preview bag. Checkout and delivery UI are represented as next-step flows. The frontend currently makes only a few placeholder API calls, listed in [Current frontend integration](#current-frontend-integration).
 
-The backend implementation, schema migrations, local seed data, and run instructions are in [`backend/`](./backend/README.md). The frontend integration table near the end distinguishes implemented calls from UI-only or planned features.
+The backend implementation, schema migrations, local seed data, and run instructions are in [`backend/`](../../backend/README.md). The frontend integration table near the end distinguishes implemented calls from UI-only or planned features.
 
 ---
 

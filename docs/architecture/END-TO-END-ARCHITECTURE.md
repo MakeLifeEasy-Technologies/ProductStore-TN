@@ -1,6 +1,6 @@
 # Product Store end-to-end architecture
 
-Product behavior and acceptance criteria are cataloged in [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md); the system's UML use-case, component, domain, sequence, and state models are in [UML system models](./UML-SYSTEM-MODELS.md).
+Product behavior and acceptance criteria are cataloged in [Product features and user stories](../product/PRODUCT-FEATURES-AND-USER-STORIES.md); the system's UML use-case, component, domain, sequence, and state models are in [UML system models](UML-SYSTEM-MODELS.md).
 
 ## Production request and data flow
 

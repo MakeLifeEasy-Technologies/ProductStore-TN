@@ -4,7 +4,7 @@
 **Document purpose:** Product behavior, role responsibilities, user stories, and acceptance criteria  
 **Status:** Current implementation reference; this is not a promise that every production workflow has been independently verified.
 
-Use this document with the [UML system models](./UML-SYSTEM-MODELS.md), [end-to-end architecture](./END-TO-END-ARCHITECTURE.md), [operator handover](./ProductStore-TN-Operator-FAQ-and-Release-Handover.md), and [feature/testing/security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). “Implemented” means the UI/API/schema contain the behavior; it does not imply a production end-to-end test with real accounts or data.
+Use this document with the [UML system models](../architecture/UML-SYSTEM-MODELS.md), [end-to-end architecture](../architecture/END-TO-END-ARCHITECTURE.md), [operator handover](../deployment/ProductStore-TN-Operator-FAQ-and-Release-Handover.md), and [feature/testing/security report](../testing/ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). “Implemented” means the UI/API/schema contain the behavior; it does not imply a production end-to-end test with real accounts or data.
 
 ## Product goal
 

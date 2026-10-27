@@ -4,9 +4,9 @@
 **Production branch:** `production`
 **Custom storefront:** https://store.makelifeeasy.co.in
 
-This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
+This is the practical handover for operating the current release. Read it together with [the feature, testing, and security report](../testing/ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md). A successful deployment does not mean every external integration is configured or independently security-certified.
 
-The latest production application-code deployment via Wrangler is commit `2be2982`, available at https://e7c32444.productstoretn-mvp.pages.dev. It adds a profile/My Shop reminder for approved sellers who have not added shop-level photos or videos, alongside the seller media workflow from commit `b898bb3`; migration `0031_seller_shop_media_galleries.sql` is applied. For a separate clean D1 launch and first-owner bootstrap, use [the D1 setup guide](./NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md).
+The latest production application-code deployment via Wrangler is commit `2be2982`, available at https://e7c32444.productstoretn-mvp.pages.dev. It adds a profile/My Shop reminder for approved sellers who have not added shop-level photos or videos, alongside the seller media workflow from commit `b898bb3`; migration `0031_seller_shop_media_galleries.sql` is applied. For a separate clean D1 launch and first-owner bootstrap, use [the D1 setup guide](NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md).
 
 ## Release status at handover
 
@@ -20,7 +20,7 @@ The supplied Sankar public shop currently has one product and two video posts. T
 
 The latest deployment was built with production Pages settings, passed JavaScript syntax checks, the full SQLite migration-chain check, and `git diff --check`, and passed **104 Pages tests**. Wrangler deployed commit `2be2982` to the `production` branch. Migration `0031_seller_shop_media_galleries.sql` was applied and Wrangler reported no migrations pending. The custom storefront and Pages deployment URL returned HTTP 200; both readiness endpoints returned `{"status":"ready","database":"ok"}`; and both public runtime configs showed the intended production flags. The public seller API returned one product, two video posts, and no gallery entries for the shop; the page rendered two reels and their media loaded. Desktop (1440px) and mobile (390px) widths had no horizontal overflow. The profile/My Shop reminder is present for sellers without shop media, but authenticated seller UI and upload workflows were not verified without an authorized seller account.
 
-Automated tests and anonymous storefront checks do not establish complete production verification. No authorized production test account was supplied, so seller gallery management, seller/admin workspaces, announcement campaign management, delivery-application review, checkout, order status notifications, and report moderation were not visually or end-to-end verified against authenticated production data. Actual email/phone OTP delivery is not validated; last-four-digit phone recovery is not implemented; Cloudflare usage reporting is not billing-grade and cannot change quotas. See [the security notes](./ZERO-TRUST-AND-SECURITY.md) and [the release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md).
+Automated tests and anonymous storefront checks do not establish complete production verification. No authorized production test account was supplied, so seller gallery management, seller/admin workspaces, announcement campaign management, delivery-application review, checkout, order status notifications, and report moderation were not visually or end-to-end verified against authenticated production data. Actual email/phone OTP delivery is not validated; last-four-digit phone recovery is not implemented; Cloudflare usage reporting is not billing-grade and cannot change quotas. See [the security notes](../security/ZERO-TRUST-AND-SECURITY.md) and [the release checklist](WORLDWIDE-RELEASE-CHECKLIST.md).
 
 ## Common questions
 
@@ -86,7 +86,7 @@ Signing out ends the Product Store session; it does not sign the user out of Goo
 
 ### How does the superadmin create and manage administrators?
 
-The superadmin profile has a **Create administrator** form for the person's name, username, and email. It creates an individual account, records the admin grant, and emails a verification link. After verification, the invited administrator uses **Forgot password** to set their own password. The **Active administrators** panel lists active and invited admin accounts and allows the superadmin to revoke regular admin access. For a clean database setup and the first superadmin bootstrap, follow [NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md](NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md) and run [superadmin_creation_sql_query.sql](../superadmin_creation_sql_query.sql) after the owner account is created and verified.
+The superadmin profile has a **Create administrator** form for the person's name, username, and email. It creates an individual account, records the admin grant, and emails a verification link. After verification, the invited administrator uses **Forgot password** to set their own password. The **Active administrators** panel lists active and invited admin accounts and allows the superadmin to revoke regular admin access. For a clean database setup and the first superadmin bootstrap, follow [NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md](NEW-D1-AND-FIRST-SUPERADMIN-SETUP.md) and run [superadmin_creation_sql_query.sql](../../superadmin_creation_sql_query.sql) after the owner account is created and verified.
 
 ### How do Innovate Score and Seller Score work?
 

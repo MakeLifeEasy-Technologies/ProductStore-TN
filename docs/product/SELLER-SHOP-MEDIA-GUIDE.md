@@ -87,4 +87,4 @@ In **My Shop**, sellers can add shop photos/videos and product photos, edit gall
 
 ## Related documentation
 
-See [product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md) for role behavior, [UML system models](./UML-SYSTEM-MODELS.md) for feature flows, and [Zero Trust and security](./ZERO-TRUST-AND-SECURITY.md) for upload and ownership controls.
+See [product features and user stories](PRODUCT-FEATURES-AND-USER-STORIES.md) for role behavior, [UML system models](../architecture/UML-SYSTEM-MODELS.md) for feature flows, and [Zero Trust and security](../security/ZERO-TRUST-AND-SECURITY.md) for upload and ownership controls.

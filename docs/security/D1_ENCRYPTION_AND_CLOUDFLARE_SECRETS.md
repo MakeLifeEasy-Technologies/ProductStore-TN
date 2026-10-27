@@ -10,7 +10,7 @@ Adding a Pages secret does **not** change D1's storage encryption keys or settin
 
 ## What the application currently does
 
-The production app uses Cloudflare Pages Functions and D1. The 1.0.0 release handover records username/password, email verification, email OTP sign-in, and password recovery as deployed; Google sign-in is disabled. Chat remains governed by the current feature flags and release handover. See [SECURITY_IMPLEMENTATION_DETAILS.md](./SECURITY_IMPLEMENTATION_DETAILS.md) for environment status and technical controls.
+The production app uses Cloudflare Pages Functions and D1. The 1.0.0 release handover records username/password, email verification, email OTP sign-in, and password recovery as deployed; Google sign-in is disabled. Chat remains governed by the current feature flags and release handover. See [SECURITY_IMPLEMENTATION_DETAILS.md](SECURITY_IMPLEMENTATION_DETAILS.md) for environment status and technical controls.
 
 ### Account names and passwords
 

@@ -26,8 +26,8 @@
 - Public usernames are user-selected, case-insensitively unique, and checked for availability during signup and profile editing; taken names offer an available suggestion. Existing accounts receive stable, editable handles. Handles distinguish profiles but do not prove identity or prevent impersonation on their own; verified email/phone and existing signup safeguards remain separate controls.
 - Seller signup creates a pending seller record after email verification. Sellers submit the full application (shop name/type, contact phone, address, district, delivery area, categories, business description, and policy acceptance). The admin queue only shows completed applications. Product listing and seller photo/video upload endpoints independently require an approved seller. Rejected applications can be corrected and resubmitted.
 - Email/password signup sends a six-digit email verification code. Sign-in is enabled only after OTP verification. Codes are stored as hashes, expire after 10 minutes, are single-use, and have request and attempt limits.
-- Phone-only buyer and seller signup/login with Twilio Verify SMS OTP is implemented locally. Options remain hidden unless the three Twilio production secrets are configured. Migration `0010_phone_accounts.sql` is pending production; see [PHONE_OTP_SETUP.md](./PHONE_OTP_SETUP.md). SMS has not been configured or delivery-tested.
-- Admin and superadmin roles are never self-selected during signup. Admins review completed seller applications; superadmins also manage employee admin access. The initial superadmin remains a one-time, verified-account bootstrap by a trusted operator. Product moderation, payment, and delivery operations pages are still outstanding. See [RBAC_ACCESS_GUIDE.md](./RBAC_ACCESS_GUIDE.md).
+- Phone-only buyer and seller signup/login with Twilio Verify SMS OTP is implemented locally. Options remain hidden unless the three Twilio production secrets are configured. Migration `0010_phone_accounts.sql` is pending production; see [PHONE_OTP_SETUP.md](../integrations/PHONE_OTP_SETUP.md). SMS has not been configured or delivery-tested.
+- Admin and superadmin roles are never self-selected during signup. Admins review completed seller applications; superadmins also manage employee admin access. The initial superadmin remains a one-time, verified-account bootstrap by a trusted operator. Product moderation, payment, and delivery operations pages are still outstanding. See [RBAC_ACCESS_GUIDE.md](../security/RBAC_ACCESS_GUIDE.md).
 - Browser-side encrypted chat scaffolding: users create a P-256 chat key in the browser, store only its passphrase-wrapped backup with the public key, and send AES-GCM ciphertext through D1-backed chat endpoints. The private key is held in memory after unlock and cleared on sign-out.
 
 Production migrations `0008_email_sign_in_codes.sql`, `0009_email_verification_otp.sql`, and `0015_unique_usernames.sql` have been applied. They support separate hashed OTP challenges for sign-in and signup email verification, plus case-insensitively unique user handles. The UI obtains the final order amount from the server response.
@@ -36,7 +36,7 @@ Production migrations `0008_email_sign_in_codes.sql`, `0009_email_verification_o
 
 This is a pilot implementation, not a complete production marketplace. The order write path needs concurrency and failure testing before public sales. The following systems also need implementation and operational setup:
 
-- Google Pay online checkout, server-side payment verification, refunds, reconciliation, and seller settlement. See [GOOGLE_PAY_ONLINE_CHECKOUT.md](./GOOGLE_PAY_ONLINE_CHECKOUT.md) for merchant prerequisites and the verification plan.
+- Google Pay online checkout, server-side payment verification, refunds, reconciliation, and seller settlement. See [GOOGLE_PAY_ONLINE_CHECKOUT.md](../integrations/GOOGLE_PAY_ONLINE_CHECKOUT.md) for merchant prerequisites and the verification plan.
 - Durable inventory reservations, cancellation/refund policies, tax and invoice rules, and seller payout records.
 - Address book, shipping rate/coverage, delivery partner integration, tracking, and proof of delivery.
 - Product moderation beyond seller application review and listing media checks.
@@ -80,4 +80,4 @@ Payment, mail, storage, and logistics integrations still require provider setup.
 
 These checks do not replace payment sandbox testing, live buyer/seller journey testing, full-data restore rehearsal, or operational/security review.
 
-An initial GitHub Actions quality workflow and disposable SQLite migration check have been added in this branch. The workflow will run after the changes are pushed; it has not run on GitHub yet. Operational setup and remaining external release gates are tracked in [LAUNCH_OPERATIONS_RUNBOOK.md](./LAUNCH_OPERATIONS_RUNBOOK.md).
+An initial GitHub Actions quality workflow and disposable SQLite migration check have been added in this branch. The workflow will run after the changes are pushed; it has not run on GitHub yet. Operational setup and remaining external release gates are tracked in [LAUNCH_OPERATIONS_RUNBOOK.md](../deployment/LAUNCH_OPERATIONS_RUNBOOK.md).

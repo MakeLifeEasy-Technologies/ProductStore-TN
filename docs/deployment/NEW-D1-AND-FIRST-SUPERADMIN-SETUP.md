@@ -2,7 +2,7 @@
 
 This guide creates a clean Product Store database without deleting the current production data. The current D1 remains available as a rollback copy until the replacement is verified. D1 is SQLite and has no `TRUNCATE` command; do not delete production rows or the `d1_migrations` table to simulate a reset.
 
-The companion file [superadmin_creation_sql_query.sql](../superadmin_creation_sql_query.sql) contains the verification query, first-superadmin grant, role-score cleanup, and an optional administrator list query. Run it only after the new database has all migrations and the owner account has verified their email.
+The companion file [superadmin_creation_sql_query.sql](../../superadmin_creation_sql_query.sql) contains the verification query, first-superadmin grant, role-score cleanup, and an optional administrator list query. Run it only after the new database has all migrations and the owner account has verified their email.
 
 ## 1. Keep a rollback copy
 
