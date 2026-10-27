@@ -1300,7 +1300,7 @@ async function publicCommunityProfile(db, viewer, userId) {
        OR (blocker_user_id = ? AND blocked_user_id = ?)`)
     .bind(viewerId, userId, userId, viewerId).first() : null;
   if (blocked) throw new HttpError(404, 'Profile was not found.');
-  const postResult = await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at,
+  const postResult = await db.prepare(`SELECT p.id, p.author_user_id AS author_id, p.post_type, p.body, p.created_at,
       p.attachment_media_id, p.attachment_video_id, product.id AS product_id, product.name AS product_name,
       product.media_url AS product_media_url,
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
@@ -3239,6 +3239,7 @@ async function communityFeed(db, auth, url) {
   const viewerId = auth?.user?.id || '';
   const followedSellersOnly = url.searchParams.get('following') === 'true';
   const shoppableOnly = url.searchParams.get('product_only') === 'true';
+  const innovateOnly = url.searchParams.get('innovate_only') === 'true';
   if (followedSellersOnly && !viewerId) throw new HttpError(401, 'Sign in to see updates from sellers you follow.');
   const sort = url.searchParams.get('sort') === 'featured' ? 'featured' : 'latest';
   const district = url.searchParams.get('district');
@@ -3306,6 +3307,18 @@ async function communityFeed(db, auth, url) {
       ))
       AND (? = 0 OR product.id IS NOT NULL)
       AND (NOT EXISTS (SELECT 1 FROM seller_members sm2 WHERE sm2.user_id = p.author_user_id AND sm2.role = 'owner' AND sm2.status = 'active') OR product.id IS NOT NULL)
+      AND (? = 0 OR (
+        u.account_type = 'buyer'
+        AND NOT EXISTS (
+          SELECT 1 FROM seller_members innovate_seller
+          WHERE innovate_seller.user_id = p.author_user_id AND innovate_seller.role = 'owner' AND innovate_seller.status = 'active'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM user_roles innovate_admin
+          WHERE innovate_admin.user_id = p.author_user_id AND innovate_admin.role_code IN ('admin', 'superadmin')
+            AND innovate_admin.revoked_at IS NULL
+        )
+      ))
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = ? AND b.blocked_user_id = p.author_user_id)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_user_id = p.author_user_id AND b.blocked_user_id = ?)
       AND (r.user_id IS NULL OR (
@@ -3315,7 +3328,7 @@ async function communityFeed(db, auth, url) {
     ORDER BY CASE WHEN ? = 'featured' THEN featured_score END DESC,
       feed_created_at DESC, p.id DESC LIMIT ?`)
     .bind(viewerId, viewerId, districtName, districtName, followedSellersOnly ? 1 : 0, viewerId, viewerId,
-      shoppableOnly ? 1 : 0, viewerId, viewerId, viewerId, viewerId, sort, queryLimit).all();
+      shoppableOnly ? 1 : 0, innovateOnly ? 1 : 0, viewerId, viewerId, viewerId, viewerId, sort, queryLimit).all();
   let items = results.results;
   if (sort === 'featured') {
     const authorCounts = new Map();

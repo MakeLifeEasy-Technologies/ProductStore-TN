@@ -57,6 +57,8 @@ function mockEnv({
   productGalleryRows = [],
   productPostRows = [],
   productPostPhotoRows = [],
+  publicCommunityUser = null,
+  publicCommunityPosts = [],
   discoverySellerRows = [],
   communityFeedRows = [],
 } = {}) {
@@ -80,6 +82,9 @@ function mockEnv({
             return passwordLoginUser;
           }
           if (sql.includes('FROM sellers s') && sql.includes('JOIN seller_members sm')) return publicSellerRow;
+          if (sql.includes('FROM users u LEFT JOIN districts d ON d.id = u.shopping_district_id')) {
+            return publicCommunityUser;
+          }
           if (sql.includes('SELECT p.id, p.seller_id, p.name, p.media_url, p.media_type') &&
               sql.includes('FROM products p JOIN sellers s')) return productMediaProduct;
           if (sql.includes('SELECT COUNT(*) AS total_count FROM followed_sellers')) return { total_count: sellerFollowerCount };
@@ -109,6 +114,9 @@ function mockEnv({
           if (sql.includes('FROM community_posts tagged_post')) return { results: productPostRows };
           if (sql.includes('FROM community_post_media pm JOIN community_media_assets a')) {
             return { results: productPostPhotoRows };
+          }
+          if (sql.includes("WHERE p.author_user_id = ? AND p.status = 'published'")) {
+            return { results: publicCommunityPosts };
           }
           if (sql.includes('FROM community_posts p')) return { results: communityFeedRows };
           if (sql.includes('FROM sellers s') && sql.includes('s.bio, s.avatar_media_id')) {
@@ -1391,14 +1399,62 @@ test('shopper follows are unavailable until community features are enabled', asy
 });
 
 test('community feed is public when enabled', async () => {
-  const env = mockEnv();
+  const calls = [];
+  const env = mockEnv({ calls });
   env.COMMUNITY_FEATURES_ENABLED = 'true';
   const response = await onRequest({
-    request: new Request('https://store.example/api/v1/community/feed'),
+    request: new Request('https://store.example/api/v1/community/feed?innovate_only=true'),
     env,
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { items: [] });
+  assert.equal(calls.some((sql) => sql.includes('innovate_seller.user_id = p.author_user_id') &&
+    sql.includes('u.account_type = \'buyer\'') && sql.includes('innovate_admin.role_code')), true);
+});
+
+test('public community profiles include author identity for owner-only UI checks', async () => {
+  const authorId = '00000000-0000-4000-8000-000000000051';
+  const postId = '00000000-0000-4000-8000-000000000052';
+  const env = mockEnv({
+    communityFeaturesEnabled: true,
+    publicCommunityUser: {
+      id: authorId,
+      username: 'local-maker',
+      display_name: 'Local Maker',
+      account_type: 'buyer',
+      bio: '',
+      innovate_score: 0,
+      district: 'Chennai',
+      follower_count: 0,
+      viewer_follows: 0,
+      seller_slug: null,
+      seller_score: 0,
+      is_superadmin: 0,
+      is_admin: 0,
+    },
+    publicCommunityPosts: [{
+      id: postId,
+      author_id: authorId,
+      post_type: 'idea',
+      body: 'A public contribution',
+      created_at: '2026-10-27T00:00:00Z',
+      attachment_media_id: null,
+      attachment_video_id: null,
+      product_id: null,
+      product_name: null,
+      product_media_url: null,
+      like_count: 0,
+      repost_count: 0,
+    }],
+  });
+  const response = await onRequest({
+    request: new Request(`https://store.example/api/v1/community/users/${authorId}`),
+    env,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.posts[0].author_id, authorId);
 });
 
 test('featured sellers are publicly discoverable with district validation', async () => {
