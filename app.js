@@ -395,7 +395,7 @@ import QRCode from 'qrcode';
       sellerScoreRules:'Seller Score: +3 per active product published in the last 30 days, plus +1 per like received on active products in the last 30 days.',
       innovateScoreContext:'Shopper community activity points from likes and reposts.',
       sellerScoreContext:'Recent publishing and likes activity; this is not a product quality or trust rating.',
-      productsVideos:'Products, videos & reels',
+      productsVideos:'Products & videos',
       sellerDeliveryUnset:'Delivery area not set',
     },
     ta: {
@@ -837,7 +837,7 @@ import QRCode from 'qrcode';
     'Leaderboards could not be loaded.':'தரவரிசையை ஏற்ற முடியவில்லை.',
     'Fresh from sellers you follow':'நீங்கள் பின்தொடரும் கடைகளின் புதிய பொருட்கள்',
     'No products have been published by this shop yet.':'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.',
-    'Products, videos & reels':'பொருட்கள், வீடியோக்கள் மற்றும் ரீல்கள்',
+    'Products & videos':'பொருட்கள் மற்றும் வீடியோக்கள்',
     'No public posts yet.':'பொதுப் பதிவுகள் இன்னும் இல்லை.',
     'Innovate Score':'புதுமை மதிப்பெண்','Innovate Score: +2 to the post author for each like; +2 to the shopper who reposts; +1 to the original author for each repost.':'புதுமை மதிப்பெண்: ஒவ்வொரு விருப்பத்திற்கும் பதிவிட்ட வாடிக்கையாளருக்கு +2; மறுபகிரும் வாடிக்கையாளருக்கு +2; ஒவ்வொரு மறுபகிர்வுக்கும் அசல் பதிவாளருக்கு +1.','Seller Score: +3 per active product published in the last 30 days, plus +1 per like received on active products in the last 30 days.':'விற்பனையாளர் மதிப்பெண்: கடந்த 30 நாட்களில் வெளியிட்ட ஒவ்வொரு செயலில் உள்ள பொருளுக்கும் +3; செயலில் உள்ள பொருட்களுக்கு கிடைக்கும் ஒவ்வொரு விருப்பத்திற்கும் +1.','Seller Score':'விற்பனையாளர் மதிப்பெண்','30-day activity':'30 நாள் செயல்பாடு','followers':'பின்தொடர்பவர்கள்','follower':'பின்தொடர்பவர்',
     'Sole proprietorship':'தனிநபர் உரிமையாளர் வணிகம்',
@@ -1073,7 +1073,7 @@ import QRCode from 'qrcode';
   const seed = { user:null, products:[], following:[], saved:[], savedProducts:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null, deliveryApplication:null, myShopMetrics:null, myShopProductOffset:0 };
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
-  let state = { ...seed, cart:savedCart, publicShop:null, publicShopCarouselTimer:null, sellerShopSetupUserId:null, sellerShopMediaReady:null, sellerShopSetupCheckPromise:null };
+  let state = { ...seed, cart:savedCart, publicShop:null, publicShopCarouselTimer:null, sellerShopSetupUserId:null, sellerShopMediaReady:null, sellerShopSetupCheckPromise:null, sellerGalleryIntent:null };
   let activeFieldHelpButton=null;
   let activeFieldHelpTooltip=null;
   state.homeSellerScope='district';
@@ -1879,6 +1879,13 @@ import QRCode from 'qrcode';
     if(post.attachment_media_url)return `<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(name)}" loading="lazy">`;
     return '';
   }
+  function shopProductVideoMarkup(post, sellerName) {
+    const body=String(post.body||'').trim();
+    const caption=body.length>110?`${body.slice(0,107).trimEnd()}…`:body;
+    const product=state.publicShop?.products?.find((item)=>item.id===post.product_id);
+    const owner=state.user?.role==='seller'&&state.user?.sellerStatus==='active'&&state.user?.sellerId===state.publicShop?.seller?.id;
+    return `<article class="shop-product-video-card">${communityPostMediaMarkup(post,sellerName)}<div class="shop-product-video-copy">${caption?`<p title="${escapeHtml(body)}">${escapeHtml(caption)}</p>`:''}${post.product_id?`<button class="shop-product-video-tag" data-action="product" data-id="${escapeHtml(post.product_id)}"><span>Product</span><b>${escapeHtml(post.product_name||product?.name||'View product')}</b>${product?`<span>${money(product.variant?.price_paise?product.variant.price_paise/100:product.price)}</span>`:''} ↗</button>`:''}<div class="shop-product-video-meta"><span>${escapeHtml(sellerName)}</span><span>${Number(post.like_count||0)} likes</span></div>${owner?`<div class="shop-product-video-owner-actions"><button class="text-button" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit description</button><button class="text-button archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Remove video</button></div>`:''}</div></article>`;
+  }
   function creatorPostMarkup(post, authorName=state.user?.name||'You') {
     return '<article class="creator-post-card"><div class="creator-post-media">'+(communityPostMediaMarkup(post,authorName)||'<span>✳</span>')+'</div><div class="creator-post-copy">'+(post.body?'<p>'+escapeHtml(post.body)+'</p>':'')+'<small>'+new Date(post.created_at).toLocaleDateString()+' · ♡ '+Number(post.like_count||0)+' · ↻ '+Number(post.repost_count||0)+'</small>'+(post.product_id?'<button class="idea-product" data-action="product" data-id="'+escapeHtml(post.product_id)+'"><span>'+escapeHtml(post.product_name||'Related product')+'</span><b>View product ↗</b></button>':'')+(post.author_id===state.user?.id?`<button class="text-link" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit caption</button><button class="text-link archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Delete post</button>`:'')+'</div></article>';
   }
@@ -1888,7 +1895,7 @@ import QRCode from 'qrcode';
       :product.image
         ?`<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">`
         :'<span>✳</span>';
-    return `<article class="creator-post-card seller-upload-card"><div class="creator-post-media">${media}</div><div class="creator-post-copy"><b>${escapeHtml(product.name)}</b><p>${escapeHtml(productCategoryLabel(product)||'Made in Tamil Nadu')} · ${money(product.price)}</p><small>${escapeHtml(product.sellerDistrict?districtLabel(product.sellerDistrict):state.user?.location||'Tamil Nadu')} · ${Number(product.availableQuantity||0)} in stock</small><small>Active shop listing</small><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit listing ↗</button>${Number(product.availableQuantity||0)>0?`<button class="button-dark product-update-button" data-action="product-update" data-id="${escapeHtml(product.id)}">Add photo / reel for this product</button>`:''}<button class="text-link archive-product-action" data-action="archive-product" data-id="${escapeHtml(product.id)}">Archive listing</button></div></article>`;
+    return `<article class="creator-post-card seller-upload-card"><div class="creator-post-media">${media}</div><div class="creator-post-copy"><b>${escapeHtml(product.name)}</b><p>${escapeHtml(productCategoryLabel(product)||'Made in Tamil Nadu')} · ${money(product.price)}</p><small>${escapeHtml(product.sellerDistrict?districtLabel(product.sellerDistrict):state.user?.location||'Tamil Nadu')} · ${Number(product.availableQuantity||0)} in stock</small><small>Active shop listing</small><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit listing ↗</button>${Number(product.availableQuantity||0)>0?`<button class="button-dark product-update-button" data-action="product-update" data-id="${escapeHtml(product.id)}">Add photos / video update</button>`:''}<button class="text-link archive-product-action" data-action="archive-product" data-id="${escapeHtml(product.id)}">Archive listing</button></div></article>`;
   }
   function communityPostMarkup(post) {
     const canEngage=Boolean(state.user?.emailVerified);
@@ -2716,7 +2723,8 @@ import QRCode from 'qrcode';
     const shopVideos=(data.gallery||[]).filter((item)=>item.media_kind==='shop_video');
     const shopPhotos=(data.gallery||[]).filter((item)=>item.media_kind==='shop_photo');
     const shopUpdates=(data.posts||[]).filter((post)=>!post.attachment_video_url);
-    const reels=(data.posts||[]).filter((post)=>post.attachment_video_url);
+    const productVideos=(data.posts||[]).filter((post)=>post.attachment_video_url);
+    const shopOwner=state.user?.role==='seller'&&state.user?.sellerStatus==='active'&&state.user?.sellerId===seller.id;
     const delivery=seller.delivery_over_30?text('delivery30Plus'):seller.delivery_radius_km?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
     const map=data.map_url?`<a class="text-link" href="${escapeHtml(data.map_url)}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:'';
     const message=seller.contact_enabled?`<button class="button-dark" data-action="message-maker" data-id="${escapeHtml(seller.id)}">${text('messageSeller')} <span>↗</span></button>`:'';
@@ -2734,11 +2742,11 @@ import QRCode from 'qrcode';
       </div>
       ${publicShopCarouselMarkup(shopVideos,'shop_video','Shop videos')}
       ${publicShopCarouselMarkup(shopPhotos,'shop_photo','Shop photos',true)}
-      <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>${text('productsVideos')}</h2></div><button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div>
+      <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>Products</h2></div><div class="shop-listing-actions">${shopOwner?'<button class="shop-media-add-button" type="button" data-action="seller-add-product-media" aria-label="Add product photos or videos"><span aria-hidden="true">＋</span> Add media</button>':''}<button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div></div>
         <div class="product-grid">${products.map(productCard).join('')||`<p class="faint">${currentLanguage==='ta'?'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.':'This shop is getting ready to publish its first products.'}</p>`}</div>
       </section>
       ${shopUpdates.length?`<section class="public-shop-updates"><div class="section-heading"><div><div class="eyebrow plain">FROM THE SHOP</div><h2>Shop updates</h2></div></div><div class="shop-post-carousel">${shopUpdates.map(communityPostMarkup).join('')}</div></section>`:''}
-      ${reels.length?`<section class="public-shop-reels"><div class="section-heading"><div><div class="eyebrow plain">WATCH</div><h2>Reels</h2></div></div><div class="shop-reels-grid">${reels.map(communityPostMarkup).join('')}</div></section>`:''}
+      ${productVideos.length?`<section class="public-shop-reels"><div class="section-heading"><div><div class="eyebrow plain">WATCH</div><h2>Product videos</h2></div></div><div class="shop-reels-grid">${productVideos.map((post)=>shopProductVideoMarkup(post,seller.display_name||'Shop')).join('')}</div></section>`:''}
     </article>`;
     startShopPhotoCarouselTimer();
   }
@@ -2809,6 +2817,27 @@ import QRCode from 'qrcode';
   }
   function productItemsFor(items, productId) {
     return items.filter((item)=>item.product_id===productId);
+  }
+  function sellerMediaProducts() {
+    const publicProducts=(state.publicShop?.products||[]).map(adaptApiProduct);
+    return [...new Map([...publicProducts,...state.products]
+      .filter((product)=>product.sellerId===state.user?.sellerId&&Number(product.availableQuantity)>0)
+      .map((product)=>[product.id,product])).values()];
+  }
+  function openSellerProductMediaOptions() {
+    if(state.user?.role!=='seller'||state.user?.sellerStatus!=='active')return;
+    const products=sellerMediaProducts();
+    if(!products.length){toast('Add an active, in-stock product before adding product photos or videos.');renderPage('my-shop');return;}
+    showModal(`<div class="modal-kicker">PRODUCT MEDIA</div><h2 id="modalTitle">Add photos or a product video.</h2><p>Choose the product first. Product photos appear in its gallery; a product video is published as a shoppable update linked to that product.</p><form class="modal-form seller-product-media-form" id="sellerProductMediaForm"><div class="field"><label for="sellerProductMediaProduct">Product (required)</label><select id="sellerProductMediaProduct" name="product_id" required><option value="">Choose a product</option>${products.map((product)=>`<option value="${escapeHtml(product.id)}">${escapeHtml(product.name)}</option>`).join('')}</select></div><div class="seller-product-media-actions"><button type="button" class="button-dark" data-action="seller-product-media-choice" data-mode="photos">＋ Add product photos</button><button type="button" class="text-button" data-action="seller-product-media-choice" data-mode="post">＋ Create product update / video</button></div></form>`);
+  }
+  function focusProductGalleryUpload(productId) {
+    const form=$('#sellerGalleryUploadForm');
+    if(!form)return;
+    form.elements.media_kind.value='product_photo';
+    form.querySelector('.seller-gallery-product-select')?.classList.remove('hidden');
+    form.elements.product_id.value=productId;
+    form.scrollIntoView({behavior:'smooth',block:'center'});
+    form.elements.files.focus({preventScroll:true});
   }
   async function exportShopOrders() {
     const orders=await fetchAllSellerPages('/seller/orders');
@@ -2911,14 +2940,20 @@ import QRCode from 'qrcode';
     state.products=[...products,...state.products.filter((item)=>!products.some((product)=>product.id===item.id))];
     const taggableProducts=products.filter((product)=>Number(product.availableQuantity||0)>0);
     const posts=inventoryItems.posts||sellerData.posts||[];
+    state.myShopPosts=posts;
     state.myShopGallery=galleryResponse.items||[];
     state.sellerShopSetupUserId=state.user.id;
     state.sellerShopMediaReady=state.myShopGallery.some((item)=>item.media_kind==='shop_photo'||item.media_kind==='shop_video');
-    const postCards=posts.map((post)=>`<article class="seller-post-manage-card"><div class="seller-post-manage-media">${communityPostMediaMarkup(post,seller.display_name||'Shop')}</div><div class="seller-post-manage-body"><p>${escapeHtml(post.body||'Shop update')}</p><small>${new Date(post.created_at).toLocaleDateString()} · ♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</small>${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}"><span>${escapeHtml(post.product_name||'Tagged product')}</span><b>View product ↗</b></button>`:''}<form class="seller-post-tag-form" data-id="${escapeHtml(post.id)}"><label>Product tag<select name="product_id"><option value="">No product tag</option>${taggableProducts.map((product)=>`<option value="${escapeHtml(product.id)}" ${product.id===post.product_id?'selected':''}>${escapeHtml(product.name)}</option>`).join('')}</select></label><button class="text-link">Save tag</button></form><div class="seller-gallery-item-actions"><button type="button" class="text-button" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit caption</button><button type="button" class="text-button archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Delete post</button></div></div></article>`).join('');
+    const postCards=posts.map((post)=>`<article class="seller-post-manage-card"><div class="seller-post-manage-media">${communityPostMediaMarkup(post,seller.display_name||'Shop')}</div><div class="seller-post-manage-body"><p>${escapeHtml(post.body||'Shop update')}</p><small>${new Date(post.created_at).toLocaleDateString()} · ♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</small>${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}"><span>${escapeHtml(post.product_name||'Tagged product')}</span><b>View product ↗</b></button>`:''}<form class="seller-post-tag-form" data-id="${escapeHtml(post.id)}"><label>Product tag<select name="product_id" required><option value="">Choose product (required)</option>${taggableProducts.map((product)=>`<option value="${escapeHtml(product.id)}" ${product.id===post.product_id?'selected':''}>${escapeHtml(product.name)}</option>`).join('')}</select></label><button class="text-link">Save tag</button></form><div class="seller-gallery-item-actions"><button type="button" class="text-button" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit description</button><button type="button" class="text-button archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Remove video/post</button></div></div></article>`).join('');
     const recentOrders=(ordersResponse.items||[]).slice(0,5);
     const deliveryLabel=seller.delivery_over_30?text('delivery30Plus'):Number(seller.delivery_radius_km||0)?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
-    target.innerHTML=`<header class="my-shop-hero"><div><span class="eyebrow">PRIVATE SELLER WORKSPACE</span><h1>${escapeHtml(seller.display_name||'My Shop')}</h1><p>Shop performance, products, orders, customer delivery settings, and share tools in one place.</p></div><div class="my-shop-actions"><button class="button-dark" data-action="add-product">+ Add product</button><button class="text-link" data-action="share-shop">Share shop ↗</button><button class="text-link" data-action="seller-profile" data-id="${escapeHtml(seller.slug||'')}">View public shop ↗</button></div></header><section class="my-shop-dashboard"><div class="my-shop-dashboard-heading"><div><span class="eyebrow">SHOP OVERVIEW</span><h2>Your shop at a glance</h2></div><small>Live account and order data</small></div><div class="my-shop-stats"><article><small>ACTIVE PRODUCTS</small><b>${Number(productSummary.total||0)}</b><span>${Number(productSummary.low_stock||0)} low stock · ${Number(productSummary.out_of_stock||0)} out of stock</span></article><article><small>ALL ORDERS</small><b>${Number(orderSummary.total_orders||0)}</b><span>${Number(orderSummary.placed_orders||0)} need your attention</span></article><article><small>IN PROGRESS</small><b>${Number(orderSummary.in_progress_orders||0)}</b><span>${Number(orderSummary.delivered_orders||0)} delivered</span></article><button type="button" class="my-shop-followers-card" data-action="seller-followers" data-id="${escapeHtml(seller.slug||'')}" aria-label="View shop followers"><small>SHOP FOLLOWERS</small><b>${Number(seller.follower_count||0)}</b></button></div><p class="my-shop-data-note">Order totals are account-wide. Product inventory and orders are securely loaded for your shop only.</p></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Recent orders</h2><p class="faint">Latest ${Math.min(5,Number(orderSummary.total_orders||0))} of ${Number(orderSummary.total_orders||0)} total orders.</p></div><button class="text-link" data-action="view-orders" data-mode="seller">Manage all orders ↗</button></div>${recentOrders.length?`<div class="my-shop-recent-orders">${recentOrders.map((order)=>`<article><div><b>${escapeHtml(order.order_number)}</b><small>${new Date(order.created_at).toLocaleString()} · ${(order.items||[]).length} item(s)</small></div><span class="profile-role-tag">${escapeHtml(orderStatusLabel(order.status))}</span><strong>${money(Number(order.total_paise||0)/100)}</strong></article>`).join('')}</div>`:'<p class="faint">No orders yet. New customer orders will appear here.</p>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Products</h2><p class="faint">Manage listings, prices, stock, and visibility.</p></div><button class="text-link" data-action="add-product">+ Add product</button></div><div class="creator-post-grid seller-upload-grid">${products.map(sellerUploadMarkup).join('')||'<p class="faint">Your first product will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Shop updates</h2><p class="faint">Manage product tags on your published photos and reels.</p></div><span class="faint">${posts.length} published</span></div><div class="seller-post-manage-list">${postCards||'<p class="faint">Your published shop posts and reels will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Delivery &amp; contact</h2><p class="faint">Current self-delivery area: ${escapeHtml(deliveryLabel)} · shopper messages ${seller.contact_enabled?'on':'off'}.</p></div></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup({delivery_radius_km:seller.delivery_radius_km,delivery_over_30:seller.delivery_over_30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><form class="seller-contact-form" id="sellerContactForm"><label class="seller-policy-check"><input type="checkbox" name="contact_enabled" ${seller.contact_enabled?'checked':''}><span>${text('allowShopperMessages')}</span></label><button class="button-dark form-button" type="submit">${text('saveContactPreference')} <span>↗</span></button></form></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Download shop records</h2><p class="faint">Export complete order and product history as CSV, or download a snapshot of your shop metrics.</p></div></div><div class="my-shop-export-actions"><button class="text-button" data-action="export-shop-orders">Download all orders CSV</button><button class="text-button" data-action="export-shop-products">Download products CSV</button><button class="text-button" data-action="export-shop-metrics">Download shop metrics CSV</button></div><p class="my-shop-data-note">Order CSVs include delivery contact and address details required to fulfil orders. Store downloaded files securely and share them only with people who need them.</p></section><section class="dashboard-section"><div class="dashboard-section-head"><h2>Shop operations</h2><button class="text-link" data-action="view-orders" data-mode="seller">Manage orders ↗</button></div><p class="faint">Update order status, respond to customer orders, check your followers, or share your public storefront.</p></section>`;
+    target.innerHTML=`<header class="my-shop-hero"><div><span class="eyebrow">PRIVATE SELLER WORKSPACE</span><h1>${escapeHtml(seller.display_name||'My Shop')}</h1><p>Shop performance, products, orders, customer delivery settings, and share tools in one place.</p></div><div class="my-shop-actions"><button class="button-dark" data-action="add-product">+ Add product</button><button class="text-link" data-action="share-shop">Share shop ↗</button><button class="text-link" data-action="seller-profile" data-id="${escapeHtml(seller.slug||'')}">View public shop ↗</button></div></header><section class="my-shop-dashboard"><div class="my-shop-dashboard-heading"><div><span class="eyebrow">SHOP OVERVIEW</span><h2>Your shop at a glance</h2></div><small>Live account and order data</small></div><div class="my-shop-stats"><article><small>ACTIVE PRODUCTS</small><b>${Number(productSummary.total||0)}</b><span>${Number(productSummary.low_stock||0)} low stock · ${Number(productSummary.out_of_stock||0)} out of stock</span></article><article><small>ALL ORDERS</small><b>${Number(orderSummary.total_orders||0)}</b><span>${Number(orderSummary.placed_orders||0)} need your attention</span></article><article><small>IN PROGRESS</small><b>${Number(orderSummary.in_progress_orders||0)}</b><span>${Number(orderSummary.delivered_orders||0)} delivered</span></article><button type="button" class="my-shop-followers-card" data-action="seller-followers" data-id="${escapeHtml(seller.slug||'')}" aria-label="View shop followers"><small>SHOP FOLLOWERS</small><b>${Number(seller.follower_count||0)}</b></button></div><p class="my-shop-data-note">Order totals are account-wide. Product inventory and orders are securely loaded for your shop only.</p></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Recent orders</h2><p class="faint">Latest ${Math.min(5,Number(orderSummary.total_orders||0))} of ${Number(orderSummary.total_orders||0)} total orders.</p></div><button class="text-link" data-action="view-orders" data-mode="seller">Manage all orders ↗</button></div>${recentOrders.length?`<div class="my-shop-recent-orders">${recentOrders.map((order)=>`<article><div><b>${escapeHtml(order.order_number)}</b><small>${new Date(order.created_at).toLocaleString()} · ${(order.items||[]).length} item(s)</small></div><span class="profile-role-tag">${escapeHtml(orderStatusLabel(order.status))}</span><strong>${money(Number(order.total_paise||0)/100)}</strong></article>`).join('')}</div>`:'<p class="faint">No orders yet. New customer orders will appear here.</p>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Products</h2><p class="faint">Manage listings, prices, stock, and visibility.</p></div><button class="text-link" data-action="add-product">+ Add product</button></div><div class="creator-post-grid seller-upload-grid">${products.map(sellerUploadMarkup).join('')||'<p class="faint">Your first product will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Shop updates</h2><p class="faint">Manage product-tagged photos and videos.</p></div><button class="shop-media-add-button" type="button" data-action="seller-add-product-media" aria-label="Add product photos or videos"><span aria-hidden="true">＋</span> Add media</button><span class="faint">${posts.length} published</span></div><div class="seller-post-manage-list">${postCards||'<p class="faint">Your published shop updates will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Delivery &amp; contact</h2><p class="faint">Current self-delivery area: ${escapeHtml(deliveryLabel)} · shopper messages ${seller.contact_enabled?'on':'off'}.</p></div></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup({delivery_radius_km:seller.delivery_radius_km,delivery_over_30:seller.delivery_over_30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><form class="seller-contact-form" id="sellerContactForm"><label class="seller-policy-check"><input type="checkbox" name="contact_enabled" ${seller.contact_enabled?'checked':''}><span>${text('allowShopperMessages')}</span></label><button class="button-dark form-button" type="submit">${text('saveContactPreference')} <span>↗</span></button></form></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Download shop records</h2><p class="faint">Export complete order and product history as CSV, or download a snapshot of your shop metrics.</p></div></div><div class="my-shop-export-actions"><button class="text-button" data-action="export-shop-orders">Download all orders CSV</button><button class="text-button" data-action="export-shop-products">Download products CSV</button><button class="text-button" data-action="export-shop-metrics">Download shop metrics CSV</button></div><p class="my-shop-data-note">Order CSVs include delivery contact and address details required to fulfil orders. Store downloaded files securely and share them only with people who need them.</p></section><section class="dashboard-section"><div class="dashboard-section-head"><h2>Shop operations</h2><button class="text-link" data-action="view-orders" data-mode="seller">Manage orders ↗</button></div><p class="faint">Update order status, respond to customer orders, check your followers, or share your public storefront.</p></section>`;
     target.querySelector('.dashboard-section')?.insertAdjacentHTML('beforebegin',sellerGalleryManagerMarkup(state.myShopGallery,products));
+    if(state.sellerGalleryIntent){
+      const {productId}=state.sellerGalleryIntent;
+      state.sellerGalleryIntent=null;
+      focusProductGalleryUpload(productId);
+    }
     target.querySelector('.my-shop-actions')?.insertAdjacentHTML('afterbegin','<button class="text-button" data-action="edit-shop-profile">Edit shop profile</button>');
     if(!state.sellerShopMediaReady)target.querySelector('.my-shop-hero')?.insertAdjacentHTML('afterend',sellerShopSetupReminderMarkup());
     const productSection=[...target.querySelectorAll('.dashboard-section')].find((section)=>section.querySelector('.seller-upload-grid'));
@@ -3464,7 +3499,11 @@ import QRCode from 'qrcode';
   function inventoryModal(id) {
     const product=state.products.find((item)=>item.id===id);
     if(!product||state.user?.sellerId!==product.sellerId){toast('You can only edit your own products.');return;}
-    showModal(`<div class="modal-kicker">SELLER INVENTORY</div><h2 id="modalTitle">Edit product</h2><form class="modal-form" id="inventoryForm" data-id="${escapeHtml(product.id)}"><div class="field"><label>Product name</label><input name="name" minlength="2" maxlength="160" required value="${escapeHtml(product.name)}"></div><div class="field"><label>Description</label><textarea name="description" maxlength="5000">${escapeHtml(product.description||'')}</textarea></div><div class="field"><label>Price (₹)</label><input name="price" type="number" min="0.01" step="0.01" required value="${product.price}"></div><div class="field"><label>Available quantity (${escapeHtml(product.unit||'units')})</label><input name="quantity" type="number" min="0" max="10000000" required value="${product.availableQuantity??0}"></div><button class="button-dark form-button">Save product <span>↗</span></button></form>`);
+    const galleryItems=productItemsFor(state.myShopGallery||[],product.id);
+    const galleryMarkup=galleryItems.length?`<div class="inventory-product-gallery">${galleryItems.map((item)=>`<article><img src="${escapeHtml(item.media_url)}" alt="${escapeHtml(item.alt_text||`${product.name} additional photo`)}"><div><span>${escapeHtml(item.caption||product.name)}</span><button type="button" class="text-button archive-product-action" data-action="seller-gallery-delete" data-id="${escapeHtml(item.id)}" data-product-id="${escapeHtml(product.id)}">Remove photo</button></div></article>`).join('')}</div>`:'<p class="faint">No extra product photos yet. The listing’s main photo is separate.</p>';
+    const linkedPosts=(state.myShopPosts||[]).filter((post)=>post.product_id===product.id);
+    const linkedPostMarkup=linkedPosts.length?linkedPosts.map((post)=>`<article class="inventory-product-post">${communityPostMediaMarkup(post,product.name)||'<span class="faint">Text update</span>'}<div><p>${escapeHtml(post.body||'Product update')}</p><button type="button" class="text-button archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Remove update and its media</button></div></article>`).join(''):'<p class="faint">No product videos or updates are linked to this listing.</p>';
+    showModal(`<div class="modal-kicker">SELLER INVENTORY</div><h2 id="modalTitle">Edit product</h2><form class="modal-form" id="inventoryForm" data-id="${escapeHtml(product.id)}"><div class="field"><label>Product name</label><input name="name" minlength="2" maxlength="160" required value="${escapeHtml(product.name)}"></div><div class="field"><label>Description</label><textarea name="description" maxlength="5000">${escapeHtml(product.description||'')}</textarea></div><div class="field"><label>Price (₹)</label><input name="price" type="number" min="0.01" step="0.01" required value="${product.price}"></div><div class="field"><label>Available quantity (${escapeHtml(product.unit||'units')})</label><input name="quantity" type="number" min="0" max="10000000" required value="${product.availableQuantity??0}"></div><button class="button-dark form-button">Save product <span>↗</span></button></form><section class="inventory-media-editor"><h3>Extra product photos</h3><p class="faint">Add several photos or remove a single photo here. These stay grouped with ${escapeHtml(product.name)}; the listing’s main photo is managed separately.</p>${galleryMarkup}<form class="inventory-gallery-add-form" data-product-id="${escapeHtml(product.id)}"><label>Add photos<input type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple required></label><button class="text-button">Upload photos</button></form><h3>Product videos and updates</h3><p class="faint">Remove a linked update here to remove its post and attached media from your shop.</p><div class="inventory-product-posts">${linkedPostMarkup}</div></section>`);
   }
   function positionFieldHelp() {
     if(!activeFieldHelpButton||!activeFieldHelpTooltip)return;
@@ -3627,7 +3666,12 @@ import QRCode from 'qrcode';
     if(action==='seller-gallery-delete'){
       if(!window.confirm('Delete this gallery item? It will disappear from your public shop.'))return;
       const result=await apiRequest(`/seller/gallery/${encodeURIComponent(id)}`,{method:'DELETE',body:'{}'});
-      if(result){toast('Gallery item deleted.');renderPage('my-shop');}
+      if(result){
+        state.myShopGallery=(state.myShopGallery||[]).filter((item)=>item.id!==id);
+        toast('Gallery item deleted.');
+        if(button.dataset.productId)inventoryModal(button.dataset.productId);
+        else renderPage('my-shop');
+      }
       return;
     }
     if(action==='seller-gallery-order'){
@@ -3656,9 +3700,10 @@ import QRCode from 'qrcode';
       const result=await apiRequest(`/community/posts/${encodeURIComponent(id)}`,{method:'DELETE',body:'{}'});
       if(result){
         closeModal();toast('Post deleted.');
-        if(state.publicShop?.sellerSlug)openSellerProfile(state.publicShop.sellerSlug,{pushHistory:false});
-        else if(document.querySelector('.page-view:not(.hidden)')?.id==='view-ideas')renderCommunity();
-        else if(document.querySelector('.page-view:not(.hidden)')?.id==='view-profile')renderPage('profile');
+        const currentView=document.querySelector('.page-view:not(.hidden)')?.id;
+        if(currentView==='view-shop'&&state.publicShop?.sellerSlug)openSellerProfile(state.publicShop.sellerSlug,{pushHistory:false});
+        else if(currentView==='view-ideas')renderCommunity();
+        else if(currentView==='view-profile')renderPage('profile');
         else renderPage('my-shop');
       }
       return;
@@ -3761,6 +3806,20 @@ import QRCode from 'qrcode';
     if(action==='open-server-chat'){apiRequest('/conversations',{}, {silent:true}).then((result)=>{const conversation=result?.items?.find((item)=>item.id===id);if(conversation)openServerConversation(conversation);});return;}
     if(action==='start-server-chat'){startServerConversation(id);return;}
     if(action==='remove-cart-item'){const index=state.cart.indexOf(id);if(index>=0)state.cart.splice(index,1);persist();$('#cartCount').textContent=state.cart.length;openCart();return;}
+    if(action==='seller-add-product-media'){openSellerProductMediaOptions();return;}
+    if(action==='seller-product-media-choice'){
+      const form=$('#sellerProductMediaForm');
+      const productId=String(form?.elements.product_id.value||'');
+      if(!productId){form?.elements.product_id.reportValidity();return;}
+      const product=sellerMediaProducts().find((item)=>item.id===productId);
+      if(product)state.products=[product,...state.products.filter((item)=>item.id!==product.id)];
+      closeModal();
+      if(button.dataset.mode==='photos'){
+        state.sellerGalleryIntent={productId};
+        renderPage('my-shop');
+      }else openInnovateComposer(productId);
+      return;
+    }
     if(action==='edit-inventory'){inventoryModal(id);return;}
     if(action==='archive-product'){
       const product=state.products.find((item)=>item.id===id);
@@ -3878,6 +3937,26 @@ import QRCode from 'qrcode';
         }
       }
       renderPage('my-shop');
+    }
+    else if(form.matches('.inventory-gallery-add-form')){
+      const productId=form.dataset.productId;
+      const files=[...form.elements.files.files];
+      if(!files.length){toast('Choose at least one product photo.');return;}
+      if(files.length>10){toast('Upload up to 10 photos at a time.');return;}
+      if(files.some((file)=>!file.type.startsWith('image/'))){toast('Choose photo files for this product gallery.');return;}
+      for(const file of files){
+        const result=await submitSellerGalleryFile(file,'product_photo',productId,'','');
+        if(!result)break;
+        if(result.duplicate_existing&&!window.confirm('A matching file is already in your shop media. Keep this additional copy?')){
+          await apiRequest(`/seller/gallery/${encodeURIComponent(result.id)}`,{method:'DELETE',body:'{}'},{silent:true});
+          continue;
+        }
+        state.myShopGallery=[...(state.myShopGallery||[]),{
+          id:result.id,media_asset_id:result.media_asset_id,media_kind:'product_photo',product_id:productId,
+          caption:result.caption,alt_text:result.alt_text,media_type:result.media_type,media_url:result.media_url,
+        }];
+      }
+      inventoryModal(productId);
     }
     else if(form.matches('.seller-gallery-replace-form')){
       const file=form.elements.file.files[0];

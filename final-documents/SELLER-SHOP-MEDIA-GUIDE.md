@@ -18,9 +18,9 @@ The likely explanation is that the video was selected and submitted twice. The s
 > 3. In **Shop media**, choose **Shop videos** to add more than one shop-introduction video, or choose **Shop photos** for photos of your shop, products being made, packaging, or your team. These shop-level items do not need a product tag. Select MP4/WebM for videos (up to 40 MB each) or JPEG/PNG/WebP for photos (up to 10 MB each), add an optional caption, then choose **Upload selected media**.
 > 4. To add extra photos to a listing, choose **Product photos**, select the correct active product, choose its photos, and upload. The product photos stay grouped with that product; they are not added to the shop-story gallery.
 > 5. Review the **Shop videos**, **Shop photos**, and **Product photo galleries** sections in My Shop. Use **Save details** to edit a caption or image description, **Move up/Move down** to set the order, **Replace** to change a file, and **Delete** to remove an item. Exact matching uploads prompt before an additional copy is kept.
-> 6. Your older product updates and reels are not automatically moved into the new shop galleries. In **Shop updates**, compare the two older videos with the same caption and product tag. They are separate posts, so choose **Delete post** on the unwanted copy. **Edit caption** changes only its text; it does not replace the video. If you want a clean replacement, upload the chosen video under **Shop videos**, verify it on the public shop, then delete the old post you do not want.
-> 7. To publish a new product update or reel, go to **Products** in My Shop and select **Add photo / reel for this product** on the relevant active product. Add one caption and either up to five photos or one video, then choose **Publish product update**. Product updates must link to an active product.
-> 8. Select **View public shop** and check the result. Shop videos appear first, shop photos next, products after them, then shop updates and individual reels. Shop photos advance every three seconds; shoppers can pause or move between them. Videos do not autoplay.
+> 6. Your older product updates and videos are not automatically moved into the new shop galleries. In **Shop updates**, compare the two older videos with the same caption and product tag. They are separate posts, so choose **Remove video/post** on the unwanted copy. **Edit description** changes only its text; it does not replace the video.
+> 7. To add product media, open the public shop and select **＋ Add media**, or select **Add photos / video update** on a product in My Shop. Choose the product first so every new item is linked to it. Product photos go in that listing's image gallery; a product video/update can contain up to five photos or one video. The product editor also shows extra photos and linked updates, with an individual remove action for each item.
+> 8. Select **View public shop** and check the result. Shop videos appear first, shop photos next, products after them, then shop updates and individual product videos. Shop photos advance every three seconds; shoppers can pause or move between them. Videos do not autoplay.
 >
 > Upload only media you have the right to publish. Do not include passwords, verification codes, customer contact details, or private information. The upload checks file type and size but does not scan for malware or inappropriate content.
 
@@ -30,7 +30,7 @@ Do not send passwords, customer details, or private account information to anyon
 
 - A shop or product gallery accepts multiple uploads per batch, subject to the seller media quota. Shop photos/product photos accept JPEG, PNG, or WebP up to 10 MB per file; shop videos accept MP4 or WebM up to 40 MB per file.
 - Seller posts require a link to one of the seller's active products. They are not independent shop-profile media.
-- A community post can contain up to 5 photos as one captioned carousel, or one video as an individual reel. A post with a repeated photo/video triggers a duplicate confirmation.
+- A community post can contain up to 5 photos as one captioned carousel, or one individual video. A post with a repeated photo/video triggers a duplicate confirmation.
 - Shop videos and shop photos are separate seller-managed galleries; shop photos auto-advance every three seconds with pause and navigation controls. Video playback is user-initiated.
 - My Shop supports gallery captions/alternative text, replacement, deletion, and independent ordering by gallery. Shop updates support caption editing, product-tag editing, and deletion.
 - Product listings can have additional seller-managed photos, shown together as a product gallery.
@@ -53,7 +53,7 @@ The public shop separates these media types:
 
 1. **Shop story videos** — a seller-curated, shop-level video carousel near the top of the public shop. These describe the business and are not tied to a product.
 2. **Shop photos** — a separate shop-level photo carousel below the videos. Its order is controlled by the seller.
-3. **Products and community content** — each product has its own grouped image gallery; shoppable updates remain attached to their products; reels are presented as individual video tiles in a side-by-side grid.
+3. **Products and community content** — each product has its own grouped image gallery; shoppable updates remain attached to their products; product videos are presented as individual video tiles.
 
 ### Ordering and playback
 
@@ -61,21 +61,21 @@ The public shop separates these media types:
 - Shop photos advance every three seconds, with previous/next and pause controls. Reduced-motion preferences are respected, and the timer pauses while the page is hidden, the carousel is hovered/focused, or the seller navigates away.
 - Shop videos do not autoplay; only one video plays at a time.
 
-### Posts, reels, and product media
+### Posts, product videos, and product media
 
 - A multi-photo community post remains one post with one caption and engagement counts; its photos are grouped together. Separate posts are never merged based on caption or product.
-- A video community post appears as an individual reel tile. Two separate posts with matching captions remain separate until the owner deletes one.
+- A video community post appears as an individual product-video tile. Two separate posts with matching captions remain separate until the owner removes one.
 - Extra product photos are grouped with their product rather than the shop-story gallery. Product updates remain linked to the active product they describe.
 
 ## What is currently editable
 
-In **My Shop**, sellers can add shop photos/videos and product photos, edit gallery captions and image descriptions, change item order, replace a file, and delete a gallery item. The same dashboard lists product-linked shop updates and reels, where sellers can edit the caption, change the product tag, or delete the post. There is no separate administrator moderation queue for gallery media, no unpublish action, and no public-shop preview inside the editor; use **View public shop** to verify the result after saving.
+In **My Shop**, sellers can add shop photos/videos and product photos, edit gallery captions and image descriptions, change item order, replace a file, and delete a gallery item. Product editors list the product's extra photos and linked updates, with individual remove actions. The dashboard also lists product-linked updates, where sellers can edit the description or remove a post. There is no separate administrator moderation queue for gallery media, no unpublish action, and no public-shop preview inside the editor; use **View public shop** to verify the result after saving.
 
 ## Production acceptance criteria
 
 - Approved sellers can upload several independent shop photos/videos without associating them with products and can add multiple extra photos to each active product.
 - Gallery ordering is saved independently for shop videos, shop photos, and each product's images.
-- Shop videos appear before shop photos; products remain grouped; photo posts remain one post; video posts remain individual reels.
+- Shop videos appear before shop photos; products remain grouped; photo posts remain one post; video posts remain individual product videos.
 - The shop-photo carousel advances every three seconds by default and has pause/previous/next controls. Video playback is user-initiated and only one video plays at a time.
 - Sellers can edit captions/alternative text, replace, reorder, and delete their own gallery media and posts; server-side ownership checks protect all writes.
 - Identical uploads are detected by a SHA-256 digest and prompt before an additional copy is retained. Existing posts remain separate and are not silently merged.
