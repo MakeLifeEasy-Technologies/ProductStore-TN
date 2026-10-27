@@ -48,6 +48,7 @@ import QRCode from 'qrcode';
       welcomeTitle:'Discover local.<br><em>Support local.</em>',
       welcomeDescription:'Find something made nearby, or bring your shop online.',
       welcomeExplore:'I’m here to shop',
+      welcomeContinueGuest:'Continue without signing in',
       welcomeSeller:'I have a shop',
       welcomeExistingAccount:'Already have an account?',
       welcomeHowItWorks:'How it works',
@@ -449,6 +450,7 @@ import QRCode from 'qrcode';
       welcomeTitle:'உள்ளூரைக் கண்டறியுங்கள்.<br><em>உள்ளூரை ஆதரியுங்கள்.</em>',
       welcomeDescription:'அருகில் உருவான பொருட்களைப் பாருங்கள் அல்லது உங்கள் கடையை இணையத்தில் தொடங்குங்கள்.',
       welcomeExplore:'பொருட்கள் வாங்க வந்துள்ளேன்',
+      welcomeContinueGuest:'உள்நுழையாமல் தொடருங்கள்',
       welcomeSeller:'எனக்கு ஒரு கடை உள்ளது',
       welcomeExistingAccount:'ஏற்கெனவே கணக்கு உள்ளதா?',
       welcomeHowItWorks:'எப்படிச் செயல்படுகிறது',
@@ -1231,7 +1233,7 @@ import QRCode from 'qrcode';
     welcomeSet('#shopperStepOne',text('shopperStepOne'));
     welcomeSet('#shopperStepTwo',text('shopperStepTwo'));
     welcomeSet('#shopperStepThree',text('shopperStepThree'));
-    welcomeSet('#welcomeExploreButton',`${text('welcomeExplore')} <span>↘</span>`,true);
+    welcomeSet('#welcomeExploreButton',`${text('welcomeContinueGuest')} <span>↘</span>`,true);
     welcomeSet('#sellerPathKicker',text('sellerPathKicker'));
     welcomeSet('#sellerPathTitle',text('sellerPathTitle'));
     welcomeSet('#sellerPathDescription',text('sellerPathDescription'));
