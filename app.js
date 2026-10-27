@@ -2792,6 +2792,7 @@ import QRCode from 'qrcode';
     const products=(data.products||[]).map(adaptApiProduct);
     const shopVideos=(data.gallery||[]).filter((item)=>item.media_kind==='shop_video');
     const shopPhotos=(data.gallery||[]).filter((item)=>item.media_kind==='shop_photo');
+    const productVideos=(data.posts||[]).filter((post)=>post.attachment_video_url);
     const shopOwner=state.user?.role==='seller'&&state.user?.sellerStatus==='active'&&state.user?.sellerId===seller.id;
     const delivery=seller.delivery_over_30?text('delivery30Plus'):seller.delivery_radius_km?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
     const map=data.map_url?`<a class="text-link" href="${escapeHtml(data.map_url)}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:'';
@@ -2810,9 +2811,10 @@ import QRCode from 'qrcode';
       </div>
       ${publicShopCarouselMarkup(shopVideos,'shop_video','Shop videos')}
       ${publicShopCarouselMarkup(shopPhotos,'shop_photo','Shop photos',true)}
-      <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>Products</h2><p class="public-shop-media-note">${currentLanguage==='ta'?'பொருளின் கூடுதல் புகைப்படங்களும் வீடியோக்களும் View details-இல் ஒன்றாகக் காட்டப்படும்.':'Product photos and videos are grouped under View details.'}</p></div><div class="shop-listing-actions">${shopOwner?'<button class="shop-media-add-button" type="button" data-action="seller-add-product-media" aria-label="Add product photos or videos"><span aria-hidden="true">＋</span> Add media</button>':''}<button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div></div>
+      <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>Products</h2><p class="public-shop-media-note">${currentLanguage==='ta'?'பொருளின் கூடுதல் புகைப்படங்களும் வீடியோக்களும் View details-இலும் ஒன்றாகக் காட்டப்படும்.':'Product photos and videos are also grouped under View details.'}</p></div><div class="shop-listing-actions">${shopOwner?'<button class="shop-media-add-button" type="button" data-action="seller-add-product-media" aria-label="Add product photos or videos"><span aria-hidden="true">＋</span> Add media</button>':''}<button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div></div>
         <div class="product-grid">${products.map(productCard).join('')||`<p class="faint">${currentLanguage==='ta'?'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.':'This shop is getting ready to publish its first products.'}</p>`}</div>
       </section>
+      ${productVideos.length?`<section class="public-shop-reels"><div class="section-heading"><div><div class="eyebrow plain">WATCH</div><h2>Product videos</h2></div></div><div class="shop-reels-grid">${productVideos.map((post)=>shopProductVideoMarkup(post,seller.display_name||'Shop')).join('')}</div></section>`:''}
     </article>`;
     startShopPhotoCarouselTimer();
   }
