@@ -733,6 +733,12 @@ html[lang=ta] .nav-link,html[lang=ta] .mobile-nav button{font-size:10px}
 @media(max-width:650px){.community-head-actions{width:100%}.community-head{align-items:flex-start;flex-direction:column}.innovate-timeline{padding:0}.innovate-timeline .community-filters{padding:12px}}
 .dashboard-overview .dashboard-section-head{gap:12px}
 .dashboard-overview .dashboard-section-head>span{flex:none;color:var(--muted);font-size:10px}
+.seller-shop-setup-reminder{display:flex;align-items:center;justify-content:space-between;gap:18px;border-color:#d3bd85;background:#fff9e9}
+.seller-shop-setup-reminder h3{margin:0 0 7px;font:22px var(--serif)}
+.seller-shop-setup-reminder p{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.55}
+.seller-shop-setup-reminder .button-dark{flex:none}
+:root[data-theme=dark] .seller-shop-setup-reminder{background:#302c20;border-color:#665832}
+@media(max-width:650px){.seller-shop-setup-reminder{align-items:stretch;flex-direction:column}.seller-shop-setup-reminder .button-dark{width:100%}}
 .dashboard-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:15px}
 .dashboard-metric{display:flex;min-width:0;min-height:72px;flex-direction:column;justify-content:space-between;gap:9px;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
 .dashboard-metric b{overflow-wrap:anywhere;color:var(--green-dark);font:24px/1.1 var(--serif)}

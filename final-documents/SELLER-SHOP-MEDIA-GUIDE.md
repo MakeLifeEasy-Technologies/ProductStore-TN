@@ -9,17 +9,20 @@ The public page at `https://store.makelifeeasy.co.in/#shop/sankar-587d306b` show
 
 The likely explanation is that the video was selected and submitted twice. The seller should compare the clips in the two cards and decide which one to keep. The application now warns when an identical media file is uploaded again, but the existing posts remain separate until the seller removes the unwanted one.
 
-## Instructions for the seller today
+## Detailed instructions to send to the seller
 
-You can send the following to the seller:
-
-> Open the Product Store and sign in to the approved account that owns your shop. In **My Shop**, use **Shop media** to add shop videos, shop photos, or extra photos for a product. Choose the correct gallery first; select a product when adding product photos. You can add several files at a time, write a caption, and then upload them.
+> **Please update your public shop media**
 >
-> To change a gallery item, use **Save details** to edit its caption or image description, **Move up/Move down** to set its order, **Replace** to change its file, or **Delete** to remove it. Exact duplicate files prompt before they are kept.
+> 1. Sign in to Product Store with the approved seller account that owns your shop.
+> 2. Open **My profile** and select **My Shop** (or use the seller-workspace navigation). If your shop has no shop-level photo or video yet, you will see a **Give your shop its own story** reminder. Select **Open My Shop media**.
+> 3. In **Shop media**, choose **Shop videos** to add more than one shop-introduction video, or choose **Shop photos** for photos of your shop, products being made, packaging, or your team. These shop-level items do not need a product tag. Select MP4/WebM for videos (up to 40 MB each) or JPEG/PNG/WebP for photos (up to 10 MB each), add an optional caption, then choose **Upload selected media**.
+> 4. To add extra photos to a listing, choose **Product photos**, select the correct active product, choose its photos, and upload. The product photos stay grouped with that product; they are not added to the shop-story gallery.
+> 5. Review the **Shop videos**, **Shop photos**, and **Product photo galleries** sections in My Shop. Use **Save details** to edit a caption or image description, **Move up/Move down** to set the order, **Replace** to change a file, and **Delete** to remove an item. Exact matching uploads prompt before an additional copy is kept.
+> 6. Your older product updates and reels are not automatically moved into the new shop galleries. In **Shop updates**, compare the two older videos with the same caption and product tag. They are separate posts, so choose **Delete post** on the unwanted copy. **Edit caption** changes only its text; it does not replace the video. If you want a clean replacement, upload the chosen video under **Shop videos**, verify it on the public shop, then delete the old post you do not want.
+> 7. To publish a new product update or reel, go to **Products** in My Shop and select **Add photo / reel for this product** on the relevant active product. Add one caption and either up to five photos or one video, then choose **Publish product update**. Product updates must link to an active product.
+> 8. Select **View public shop** and check the result. Shop videos appear first, shop photos next, products after them, then shop updates and individual reels. Shop photos advance every three seconds; shoppers can pause or move between them. Videos do not autoplay.
 >
-> For an update or reel, open **My Shop** and choose a product update action for the relevant active product. Select up to five photos for one captioned photo post, or select one video for one reel. Seller updates remain linked to one of your active products. In **Shop updates**, use **Edit caption** or **Delete post** to correct an earlier post. Deleting a post also deletes its attached media when no other post uses it.
->
-> The shop page shows shop videos, then shop photos, then products, followed by updates and individual reels. Shop photos advance automatically every three seconds; shoppers can pause or move between them. Videos do not autoplay.
+> Upload only media you have the right to publish. Do not include passwords, verification codes, customer contact details, or private information. The upload checks file type and size but does not scan for malware or inappropriate content.
 
 Do not send passwords, customer details, or private account information to anyone offering upload help.
 
@@ -31,41 +34,42 @@ Do not send passwords, customer details, or private account information to anyon
 - Shop videos and shop photos are separate seller-managed galleries; shop photos auto-advance every three seconds with pause and navigation controls. Video playback is user-initiated.
 - My Shop supports gallery captions/alternative text, replacement, deletion, and independent ordering by gallery. Shop updates support caption editing, product-tag editing, and deletion.
 - Product listings can have additional seller-managed photos, shown together as a product gallery.
+- The shop setup reminder appears for an approved seller until at least one shop-level photo or video has been added. Product photos alone do not clear that reminder.
 
-## Implemented public shop experience
+## Upload safety and moderation limits
 
-Keep three kinds of media distinct so shoppers understand what they are viewing:
+The server—not the browser's batch selector—enforces seller ownership, active seller status, supported MIME type and file signature, per-file byte limits, an hourly upload rate limit, and the configured per-seller media quota. Exact-file SHA-256 matching warns about a duplicate; it is not malware detection.
+
+Uploaded media is not automatically scanned for malware, unsafe content, or copyright concerns, and new gallery media is not held for administrator approval. Until a scanner/review workflow is deliberately selected and implemented:
+
+- Sellers should upload only files from sources they trust and review each item on their public shop after upload.
+- If a file is suspicious or was uploaded by mistake, the owning seller should remove it from **My Shop**. Do not open an unexpected downloaded file on an operator device.
+- Report a suspicious community post through its **Report** action. Shop-gallery items do not currently have a public report or administrator review queue; contact the marketplace operator at `info@makelifeeasy.co.in` with the shop link and item description.
+- Before expanding uploads to a larger seller base, choose and test either an administrator-review quarantine or a privacy-reviewed scanning provider. External scanning would transmit seller media to that provider and requires a documented data-handling decision, credentials, failure/retry behavior, and a moderation queue.
+
+## Current public shop experience
+
+The public shop separates these media types:
 
 1. **Shop story videos** — a seller-curated, shop-level video carousel near the top of the public shop. These describe the business and are not tied to a product.
 2. **Shop photos** — a separate shop-level photo carousel below the videos. Its order is controlled by the seller.
 3. **Products and community content** — each product has its own grouped image gallery; shoppable updates remain attached to their products; reels are presented as individual video tiles in a side-by-side grid.
 
-### Ordering and motion
+### Ordering and playback
 
-- Give the seller explicit ordering controls in My Shop (move earlier/later, with drag-and-drop only as an optional convenience) and a clear **Save order** action. Keep independent orderings for shop videos, shop photos, and each product's images.
-- Use a three-second automatic advance for **photo** slides, with visible previous/next controls, a pause control, and reduced-motion support. Pause while the carousel is hovered, focused, or outside the viewport.
-- Do not automatically start videos with sound. Prefer a poster with a play button and user-initiated playback; pause other videos when one starts. If video slides advance automatically, use a duration that respects the video's length rather than cutting clips off after three seconds.
-- Keep keyboard focus, touch swipe, captions, and accessible slide position labels. On phones, use full-width swipeable carousels and a two-column reels grid that collapses gracefully on narrow screens.
+- Sellers use **Move up/Move down** controls in My Shop. The selected order is saved immediately for shop videos, shop photos, or an individual product gallery.
+- Shop photos advance every three seconds, with previous/next and pause controls. Reduced-motion preferences are respected, and the timer pauses while the page is hidden, the carousel is hovered/focused, or the seller navigates away.
+- Shop videos do not autoplay; only one video plays at a time.
 
 ### Posts, reels, and product media
 
-- Treat an uploaded multi-photo post as one post with one caption and one set of likes/reposts; show its photos together in a swipeable carousel. Do not merge unrelated posts after publication: their captions, dates, product links, and engagement are separate.
-- Treat a video post as one reel and show it as its own tile in the reels grid. Opening a tile should show the video and its caption without turning multiple reels into one video stream.
-- Keep product images grouped within their product card/detail view, not mixed into the shop-story carousel. A product update can link to the product but should remain clearly identified as a shoppable post.
-- On the public shop, use distinct headings such as **Our shop**, **Products**, **Shop updates**, and **Reels**. Avoid showing the same update in multiple sections unless the duplication is clearly intentional and labeled.
+- A multi-photo community post remains one post with one caption and engagement counts; its photos are grouped together. Separate posts are never merged based on caption or product.
+- A video community post appears as an individual reel tile. Two separate posts with matching captions remain separate until the owner deletes one.
+- Extra product photos are grouped with their product rather than the shop-story gallery. Product updates remain linked to the active product they describe.
 
-## Implemented seller editing workflow
+## What is currently editable
 
-The **Shop media** area in My Shop provides:
-
-- Separate tabs for **Shop videos**, **Shop photos**, **Product photos**, **Posts**, and **Reels**.
-- Multi-file upload with previews, clear file type/size limits, captions/alt text, optional product association only where appropriate, and a visible upload-progress/error state.
-- A list/grid that shows whether an item is published, its current order, and where it appears publicly.
-- Edit caption/alt text, replace media, reorder, unpublish, and delete actions with a confirmation step. Explain when deleting a media item also removes it from a post or product gallery.
-- A duplicate-upload warning when the exact same file is selected again. Allow the seller to cancel or continue intentionally; do not silently discard a valid upload.
-- A preview of the public shop before saving, plus clear success/error feedback.
-
-Store shop-level media as seller-owned assets with an explicit media category and sort order rather than forcing it into a product-linked community post. Keep ownership checks on every write, enforce upload quotas and file validation server-side, and make list ordering deterministic. Product galleries should be associated with the product; post/reel media should remain associated with the post.
+In **My Shop**, sellers can add shop photos/videos and product photos, edit gallery captions and image descriptions, change item order, replace a file, and delete a gallery item. The same dashboard lists product-linked shop updates and reels, where sellers can edit the caption, change the product tag, or delete the post. There is no separate administrator moderation queue for gallery media, no unpublish action, and no public-shop preview inside the editor; use **View public shop** to verify the result after saving.
 
 ## Production acceptance criteria
 
@@ -76,7 +80,7 @@ Store shop-level media as seller-owned assets with an explicit media category an
 - Sellers can edit captions/alternative text, replace, reorder, and delete their own gallery media and posts; server-side ownership checks protect all writes.
 - Identical uploads are detected by a SHA-256 digest and prompt before an additional copy is retained. Existing posts remain separate and are not silently merged.
 - Migration `0031_seller_shop_media_galleries.sql` adds the gallery mappings, photo-post mappings, and duplicate-detection hashes without deleting or rewriting existing media.
-- Desktop/phone layout, reduced motion, upload validation, gallery authorization, and multi-photo post behavior are covered by automated checks; production browser verification should still confirm authenticated seller controls using an authorized account.
+- Focused API tests cover gallery ordering/authorization and multi-photo post ownership/order. Production public-shop rendering was checked on desktop and phone, but the authenticated seller editor and upload flow still require verification with an authorized seller account.
 
 ## Related documentation
 

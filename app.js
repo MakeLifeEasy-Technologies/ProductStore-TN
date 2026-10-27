@@ -373,6 +373,10 @@ import QRCode from 'qrcode';
       profileChecklistComplete:'Your profile basics are complete.',
       profileChecklistLater:'Later',
       profileChecklistReview:'Review profile',
+      shopSetupReminderTitle:'Give your shop its own story.',
+      shopSetupReminderBody:'Add at least one shop-level photo or video in My Shop. This reminder clears after your first shop photo or video; product photos do not replace shop-level media.',
+      shopSetupReminderPosts:'Your earlier product updates and reels stay separate. Edit or remove an unwanted duplicate in Shop updates.',
+      shopSetupReminderAction:'Open My Shop media',
       shopShareTitle:'Share your shop',
       shopShareIntro:'One link for your customers.',
       shopCopyLink:'Copy shop link',
@@ -759,6 +763,10 @@ import QRCode from 'qrcode';
       profileChecklistComplete:'உங்கள் சுயவிவரத்தின் அடிப்படை விவரங்கள் முடிந்துவிட்டன.',
       profileChecklistLater:'பிறகு',
       profileChecklistReview:'சுயவிவரத்தைப் பாருங்கள்',
+      shopSetupReminderTitle:'உங்கள் கடைக்கென ஒரு கதையை உருவாக்குங்கள்.',
+      shopSetupReminderBody:'My Shop பகுதியில் கடைக்கான ஒரு புகைப்படம் அல்லது காணொளியையாவது சேர்க்கவும். முதல் கடைப் புகைப்படம் அல்லது காணொளியைச் சேர்த்ததும் இந்த நினைவூட்டல் மறையும்; பொருளின் புகைப்படம் மட்டும் இதற்குப் பதிலாகாது.',
+      shopSetupReminderPosts:'முந்தைய பொருள் புதுப்பிப்புகளும் ரீல்களும் தனித்தனியாகவே இருக்கும். தேவையற்ற நகல் பதிவை Shop updates பகுதியில் திருத்தவும் அல்லது நீக்கவும்.',
+      shopSetupReminderAction:'My Shop மீடியாவைத் திறக்கவும்',
       shopShareTitle:'கடையைப் பகிருங்கள்',
       shopShareIntro:'வாடிக்கையாளர்களுக்கான ஒரே இணைப்பு.',
       shopCopyLink:'கடை இணைப்பை நகலெடு',
@@ -1065,7 +1073,7 @@ import QRCode from 'qrcode';
   const seed = { user:null, products:[], following:[], saved:[], savedProducts:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null, deliveryApplication:null, myShopMetrics:null, myShopProductOffset:0 };
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
-  let state = { ...seed, cart:savedCart, publicShop:null, publicShopCarouselTimer:null };
+  let state = { ...seed, cart:savedCart, publicShop:null, publicShopCarouselTimer:null, sellerShopSetupUserId:null, sellerShopMediaReady:null, sellerShopSetupCheckPromise:null };
   let activeFieldHelpButton=null;
   let activeFieldHelpTooltip=null;
   state.homeSellerScope='district';
@@ -2203,6 +2211,10 @@ import QRCode from 'qrcode';
     if(page==='shop')renderPublicShop();
     if(page==='my-shop')renderMyShop();
     if(page==='profile'){section.innerHTML=profilePage();if(state.user&&!['admin','superadmin'].includes(state.user.role)&&!profileBasicsComplete(state.user))section.insertAdjacentHTML('afterbegin',`<section class="dashboard-section onboarding-profile-reminder">${profileChecklistMarkup(state.user)}<button class="button-dark" data-action="resume-onboarding">${text('accountSetupResume')} <span>↗</span></button></section>`);const profileHeading=section.querySelector('.profile-header h1');if(state.user?.username&&profileHeading)profileHeading.insertAdjacentHTML('afterend',`<p class="profile-handle">@${escapeHtml(state.user.username)}</p>`);if(['admin','superadmin'].includes(state.user?.role)&&API_BASE_URL){renderAdminSellers();renderAdminDeliveryApplications();renderAdminCommunityReports();renderAdminCategories();}if(state.user?.role==='superadmin'&&API_BASE_URL){renderAdminUsers($('#adminUserSearchForm [name="query"]')?.value);renderActiveAdmins();}if(state.user&&!state.user.emailVerified&&!GOOGLE_ONLY_AUTH)section.insertAdjacentHTML('afterbegin','<div class="empty-state" style="margin-bottom:18px;padding:18px"><b>Verify your email</b><p>Check your inbox for a verification link.</p><button class="text-button" data-action="resend-verification">Resend verification email</button></div>');}
+    if(page==='profile'&&state.user?.role==='seller'&&state.user?.sellerStatus==='active'){
+      if(state.sellerShopSetupUserId!==state.user.id||state.sellerShopMediaReady!==true)section.insertAdjacentHTML('afterbegin',sellerShopSetupReminderMarkup());
+      void checkSellerShopSetupStatus(state.user.id);
+    }
     if(page==='profile'&&['buyer','shopper'].includes(state.user?.role)&&!state.user?.sellerId){
       section.querySelector('.shopper-conversion-guide')?.remove();
       section.querySelector('[data-action="upgrade-seller"]')?.remove();
@@ -2480,6 +2492,31 @@ import QRCode from 'qrcode';
   }
   function profileBasicsComplete(user=state.user) {
     return profileBasicsCompletion(user).complete;
+  }
+  function sellerShopSetupReminderMarkup() {
+    return `<section class="dashboard-section seller-shop-setup-reminder"><div><h3>${text('shopSetupReminderTitle')}</h3><p>${text('shopSetupReminderBody')}</p><p>${text('shopSetupReminderPosts')}</p></div><button class="button-dark" data-page="my-shop">${text('shopSetupReminderAction')} <span>↗</span></button></section>`;
+  }
+  function clearSellerShopSetupStatus() {
+    state.sellerShopSetupUserId=null;
+    state.sellerShopMediaReady=null;
+    state.sellerShopSetupCheckPromise=null;
+  }
+  async function checkSellerShopSetupStatus(userId) {
+    if(!API_BASE_URL||state.user?.id!==userId||state.user?.role!=='seller'||state.user?.sellerStatus!=='active')return;
+    if(state.sellerShopSetupUserId===userId&&state.sellerShopMediaReady!==null)return;
+    if(state.sellerShopSetupCheckPromise){
+      await state.sellerShopSetupCheckPromise;
+      if(state.user?.id!==userId||state.sellerShopSetupUserId===userId&&state.sellerShopMediaReady!==null)return;
+    }
+    const request=apiRequest('/seller/gallery');
+    state.sellerShopSetupCheckPromise=request;
+    const result=await request;
+    if(state.sellerShopSetupCheckPromise===request)state.sellerShopSetupCheckPromise=null;
+    if(!result||state.user?.id!==userId)return;
+    state.sellerShopSetupUserId=userId;
+    state.sellerShopMediaReady=(result.items||[]).some((item)=>item.media_kind==='shop_photo'||item.media_kind==='shop_video');
+    const profile=$('#view-profile');
+    if(profile&&!profile.classList.contains('hidden'))renderPage('profile');
   }
   function profileChecklistMarkup(user=state.user) {
     const progress=profileBasicsCompletion(user);
@@ -2875,12 +2912,15 @@ import QRCode from 'qrcode';
     const taggableProducts=products.filter((product)=>Number(product.availableQuantity||0)>0);
     const posts=inventoryItems.posts||sellerData.posts||[];
     state.myShopGallery=galleryResponse.items||[];
+    state.sellerShopSetupUserId=state.user.id;
+    state.sellerShopMediaReady=state.myShopGallery.some((item)=>item.media_kind==='shop_photo'||item.media_kind==='shop_video');
     const postCards=posts.map((post)=>`<article class="seller-post-manage-card"><div class="seller-post-manage-media">${communityPostMediaMarkup(post,seller.display_name||'Shop')}</div><div class="seller-post-manage-body"><p>${escapeHtml(post.body||'Shop update')}</p><small>${new Date(post.created_at).toLocaleDateString()} · ♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</small>${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}"><span>${escapeHtml(post.product_name||'Tagged product')}</span><b>View product ↗</b></button>`:''}<form class="seller-post-tag-form" data-id="${escapeHtml(post.id)}"><label>Product tag<select name="product_id"><option value="">No product tag</option>${taggableProducts.map((product)=>`<option value="${escapeHtml(product.id)}" ${product.id===post.product_id?'selected':''}>${escapeHtml(product.name)}</option>`).join('')}</select></label><button class="text-link">Save tag</button></form><div class="seller-gallery-item-actions"><button type="button" class="text-button" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit caption</button><button type="button" class="text-button archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Delete post</button></div></div></article>`).join('');
     const recentOrders=(ordersResponse.items||[]).slice(0,5);
     const deliveryLabel=seller.delivery_over_30?text('delivery30Plus'):Number(seller.delivery_radius_km||0)?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
     target.innerHTML=`<header class="my-shop-hero"><div><span class="eyebrow">PRIVATE SELLER WORKSPACE</span><h1>${escapeHtml(seller.display_name||'My Shop')}</h1><p>Shop performance, products, orders, customer delivery settings, and share tools in one place.</p></div><div class="my-shop-actions"><button class="button-dark" data-action="add-product">+ Add product</button><button class="text-link" data-action="share-shop">Share shop ↗</button><button class="text-link" data-action="seller-profile" data-id="${escapeHtml(seller.slug||'')}">View public shop ↗</button></div></header><section class="my-shop-dashboard"><div class="my-shop-dashboard-heading"><div><span class="eyebrow">SHOP OVERVIEW</span><h2>Your shop at a glance</h2></div><small>Live account and order data</small></div><div class="my-shop-stats"><article><small>ACTIVE PRODUCTS</small><b>${Number(productSummary.total||0)}</b><span>${Number(productSummary.low_stock||0)} low stock · ${Number(productSummary.out_of_stock||0)} out of stock</span></article><article><small>ALL ORDERS</small><b>${Number(orderSummary.total_orders||0)}</b><span>${Number(orderSummary.placed_orders||0)} need your attention</span></article><article><small>IN PROGRESS</small><b>${Number(orderSummary.in_progress_orders||0)}</b><span>${Number(orderSummary.delivered_orders||0)} delivered</span></article><button type="button" class="my-shop-followers-card" data-action="seller-followers" data-id="${escapeHtml(seller.slug||'')}" aria-label="View shop followers"><small>SHOP FOLLOWERS</small><b>${Number(seller.follower_count||0)}</b></button></div><p class="my-shop-data-note">Order totals are account-wide. Product inventory and orders are securely loaded for your shop only.</p></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Recent orders</h2><p class="faint">Latest ${Math.min(5,Number(orderSummary.total_orders||0))} of ${Number(orderSummary.total_orders||0)} total orders.</p></div><button class="text-link" data-action="view-orders" data-mode="seller">Manage all orders ↗</button></div>${recentOrders.length?`<div class="my-shop-recent-orders">${recentOrders.map((order)=>`<article><div><b>${escapeHtml(order.order_number)}</b><small>${new Date(order.created_at).toLocaleString()} · ${(order.items||[]).length} item(s)</small></div><span class="profile-role-tag">${escapeHtml(orderStatusLabel(order.status))}</span><strong>${money(Number(order.total_paise||0)/100)}</strong></article>`).join('')}</div>`:'<p class="faint">No orders yet. New customer orders will appear here.</p>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Products</h2><p class="faint">Manage listings, prices, stock, and visibility.</p></div><button class="text-link" data-action="add-product">+ Add product</button></div><div class="creator-post-grid seller-upload-grid">${products.map(sellerUploadMarkup).join('')||'<p class="faint">Your first product will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Shop updates</h2><p class="faint">Manage product tags on your published photos and reels.</p></div><span class="faint">${posts.length} published</span></div><div class="seller-post-manage-list">${postCards||'<p class="faint">Your published shop posts and reels will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Delivery &amp; contact</h2><p class="faint">Current self-delivery area: ${escapeHtml(deliveryLabel)} · shopper messages ${seller.contact_enabled?'on':'off'}.</p></div></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup({delivery_radius_km:seller.delivery_radius_km,delivery_over_30:seller.delivery_over_30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><form class="seller-contact-form" id="sellerContactForm"><label class="seller-policy-check"><input type="checkbox" name="contact_enabled" ${seller.contact_enabled?'checked':''}><span>${text('allowShopperMessages')}</span></label><button class="button-dark form-button" type="submit">${text('saveContactPreference')} <span>↗</span></button></form></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Download shop records</h2><p class="faint">Export complete order and product history as CSV, or download a snapshot of your shop metrics.</p></div></div><div class="my-shop-export-actions"><button class="text-button" data-action="export-shop-orders">Download all orders CSV</button><button class="text-button" data-action="export-shop-products">Download products CSV</button><button class="text-button" data-action="export-shop-metrics">Download shop metrics CSV</button></div><p class="my-shop-data-note">Order CSVs include delivery contact and address details required to fulfil orders. Store downloaded files securely and share them only with people who need them.</p></section><section class="dashboard-section"><div class="dashboard-section-head"><h2>Shop operations</h2><button class="text-link" data-action="view-orders" data-mode="seller">Manage orders ↗</button></div><p class="faint">Update order status, respond to customer orders, check your followers, or share your public storefront.</p></section>`;
     target.querySelector('.dashboard-section')?.insertAdjacentHTML('beforebegin',sellerGalleryManagerMarkup(state.myShopGallery,products));
     target.querySelector('.my-shop-actions')?.insertAdjacentHTML('afterbegin','<button class="text-button" data-action="edit-shop-profile">Edit shop profile</button>');
+    if(!state.sellerShopMediaReady)target.querySelector('.my-shop-hero')?.insertAdjacentHTML('afterend',sellerShopSetupReminderMarkup());
     const productSection=[...target.querySelectorAll('.dashboard-section')].find((section)=>section.querySelector('.seller-upload-grid'));
     const productOffset=Math.max(0,Number(state.myShopProductOffset)||0);
     if(productSection&&Number(productSummary.total||0)>100){
@@ -3203,7 +3243,7 @@ import QRCode from 'qrcode';
     if(API_BASE_URL){const result=await apiRequest('/auth/logout',{method:'POST',body:'{}'});if(result===null)return;}
     window.google?.accounts?.id?.disableAutoSelect();
     clearInterval(notificationPollingTimer);notificationPollingTimer=null;updateNotificationBadge(0);
-    closeAccountMenu();csrfToken=null;state.user=null;state.sellerApplication=null;state.myShopMetrics=null;accountSetupDraft=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();$('#onboardingReminder')?.classList.add('hidden');closeModal();renderPage('profile');toast('You’re signed out.');
+    closeAccountMenu();csrfToken=null;state.user=null;state.sellerApplication=null;state.myShopMetrics=null;clearSellerShopSetupStatus();accountSetupDraft=null;state.saved=[];state.following=[];state.likedProducts=[];persist();syncUser();$('#onboardingReminder')?.classList.add('hidden');closeModal();renderPage('profile');toast('You’re signed out.');
   }
   function syncLocation() {
     const label=`${districtLabel(state.district)}, ${currentLanguage==='ta'?'தமிழ்நாடு':'Tamil Nadu'}`;
@@ -4087,7 +4127,7 @@ import QRCode from 'qrcode';
     }
     else if(form.id==='verificationResendForm'){const values=Object.fromEntries(new FormData(form));const result=await apiRequest('/auth/verify-email/resend',{method:'POST',body:JSON.stringify(values)});if(result)emailVerificationOtpModal(values.email);}
     else if(form.id==='passwordResetRequestForm'){const result=await apiRequest('/auth/password-reset/request',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(result){closeModal();toast(result.message);}}
-    else if(form.id==='passwordResetConfirmForm'){const result=await apiRequest('/auth/password-reset/confirm',{method:'POST',body:JSON.stringify({token:form.dataset.token,new_password:new FormData(form).get('new_password')})});if(result){csrfToken=null;state.user=null;persist();syncUser();renderPage('profile');closeModal();toast(result.message);authModal('login');}}
+    else if(form.id==='passwordResetConfirmForm'){const result=await apiRequest('/auth/password-reset/confirm',{method:'POST',body:JSON.stringify({token:form.dataset.token,new_password:new FormData(form).get('new_password')})});if(result){csrfToken=null;state.user=null;clearSellerShopSetupStatus();persist();syncUser();renderPage('profile');closeModal();toast(result.message);authModal('login');}}
     else if(form.id==='productForm')await submitProduct(form);
     else if(form.id==='inventoryForm'){
       const values=Object.fromEntries(new FormData(form));

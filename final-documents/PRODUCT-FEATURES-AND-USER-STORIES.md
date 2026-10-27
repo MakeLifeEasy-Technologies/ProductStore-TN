@@ -102,6 +102,8 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
   - Acceptance: sellers can upload, caption, replace, reorder, and delete owned media; shop videos/photos do not require product association; product photos require an active product from the seller's shop; the public shop shows videos, then photos, then products.
 - **SELL-07 — Publish and correct updates.** As an approved seller, I want multi-photo posts to stay together and reels to remain individual so shoppers can browse content clearly and I can fix mistakes.
   - Acceptance: one post supports up to 5 photos or one video; photos are ordered within a post; duplicate assets prompt before a copy is retained; owners can edit captions and delete their posts and attached unused media; reels render as individual tiles.
+- **SELL-08 — Finish shop media setup.** As an approved seller, I want a reminder beside my profile setup and in My Shop until I add shop-level media.
+  - Acceptance: the reminder is shown to active sellers without a shop photo/video, links directly to My Shop media, and clears after the first shop-level photo or video is saved; product photos alone do not clear it.
 
 ### F. Orders, messages, and notifications
 
