@@ -4,11 +4,12 @@ Internal engineering reference for maintainers. This document records implementa
 
 ## Deployment status
 
-- Verified 2026-10-27: the latest production Pages deployment is commit `f41214a`; the production sign-in flow uses username/password and email codes, and Google sign-in is disabled.
+- Verified 2026-10-27: the latest production Pages deployment is commit `f41214a`; the production sign-in flow uses username/password and email codes, and Google sign-in is disabled. Security hardening commit `face544` is deployed to the `feature/security-hardening` Preview only, not Production.
 - Wrangler's remote D1 migration check reported no migrations to apply; the repository contains migrations through `0031_seller_shop_media_galleries.sql`.
 - Wrangler confirmed production secret names for Cloudflare API access, personal-data/phone encryption, email, and Twilio. Secret values, strength, rotation, and provider account permissions were not inspected. Real mailbox and phone delivery still require operator-controlled end-to-end checks.
 - Wrangler confirmed public `r2.dev` access is disabled and no custom domain is attached to the production media bucket. The architecture handover identifies the separate Python backend as an undeployed scaffold; infrastructure outside this repository has not been independently inventoried.
-- The live storefront currently has `X-Content-Type-Options` and `Referrer-Policy`; CSP, HSTS, and frame protection are absent from its response. Security headers added in this checkout have not yet been deployed.
+- The live storefront currently has `X-Content-Type-Options` and `Referrer-Policy`; CSP, HSTS, and frame protection are absent from its response. The Preview deployment returns CSP, HSTS, frame protection, MIME-sniffing protection, a referrer policy, and Permissions Policy.
+- Preview D1 migrations `0014`–`0031` were applied with operator approval after the Preview deployment exposed a stale schema. Wrangler confirms no Preview migrations remain. No Production migration was applied.
 - Seller signup creates a pending seller record. The seller must submit the complete application, then an administrator must approve it before product creation or seller product-media uploads are allowed. The Pages API enforces the approval check independently of the UI.
 
 ## Authentication and account security
@@ -45,4 +46,4 @@ Internal engineering reference for maintainers. This document records implementa
 - `scripts/verify_d1_migrations.py` applies all seven migrations to an in-memory SQLite database and checks the expected tables.
 - The production schema was rehearsed with all migrations. A temporary D1 export was restored into isolated in-memory SQLite; `PRAGMA integrity_check` returned `ok`, then the temporary export was deleted.
 - Production and Preview health checks returned 200. Preview chat correctly returned 401 for an anonymous key request. Production chat returned 404 because it is not deployed.
-- GitHub Actions was configured, but a prior workflow run did not start when GitHub reported an account billing/spending-limit block. The workflow now includes Python backend tests, lint, dependency auditing, and npm dependency auditing; do not claim remote CI passed until a successful run is visible.
+- GitHub Actions was configured, but a prior workflow run did not start when GitHub reported an account billing/spending-limit block. The workflow now includes Python backend tests, lint, dependency auditing, and npm dependency auditing. Current run status could not be verified because GitHub CLI/MCP access to this repository is unavailable; do not claim remote CI passed until a successful run is visible.
