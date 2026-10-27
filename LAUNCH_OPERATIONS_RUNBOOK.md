@@ -2,17 +2,19 @@
 
 ## Current production state
 
-- The 1.0.0 handover records the Pages release as deployed, with readiness, catalog, and account sign-in endpoints returning HTTP 200. Check the handover before each release because the live environment can change independently of this checkout.
-- Production D1 migrations through `0026_account_email_encryption.sql` are recorded as applied. Confirm migration state and the target database before applying future migrations.
-- The deployed sign-in flow uses username/password, email verification codes, email one-time sign-in codes, and email password recovery. Google sign-in is disabled. Real mailbox delivery still needs an operator-controlled end-to-end check.
+- Verified 2026-10-27: the latest production Pages deployment is commit `f41214a`; the live readiness endpoint returned HTTP 200. Recheck the live environment before each release because it can change independently of this checkout.
+- Wrangler's remote D1 migration check reported no migrations to apply; the repository contains migrations through `0031_seller_shop_media_galleries.sql`. Confirm the target database before applying future migrations.
+- The deployed sign-in flow uses username/password, email verification codes, email one-time sign-in codes, and email password recovery. Google sign-in is disabled. Secret names for the configured email and data-protection services are present in the Pages production environment; secret values were not inspected, and real mailbox delivery still needs an operator-controlled end-to-end check.
+- The production R2 bucket has public `r2.dev` access disabled and no R2 custom domain attached, as verified with Wrangler on 2026-10-27.
+- The architecture handover identifies the Python backend as an undeployed scaffold; infrastructure outside this repository was not independently inventoried.
+- The live storefront response was checked before the security-header changes in this checkout: `X-Content-Type-Options` and `Referrer-Policy` were present, but CSP, HSTS, and frame protection were not. The header changes in this checkout have not yet been deployed.
 - Seller accounts remain pending until an administrator approves a completed application. Product listings and seller product media uploads require an active approved seller record at the API.
 - The production catalog currently has no published products, according to the latest operator handover.
 - Initial launch preference: one free seller plan, with sellers managing packing and delivery themselves. The current workspace UI removes paid plan placeholders; subscription billing and commission charges stay disabled until their terms are set.
-- The Cloudflare Pages production secret list is empty. Email/password signup therefore remains unavailable in production; Google sign-in continues to work.
 
 ## Before deploying a release
 
-1. Run `npm run test:pages`, `npm run build:pages`, and `python scripts/verify_d1_migrations.py` in CI.
+1. Require the GitHub Quality checks to pass: `npm audit --omit=dev`, Pages tests/build/syntax/migration verification, and the backend job's locked sync, PostgreSQL migrations/seed, tests, Ruff, and `uv audit --locked`.
 2. Deploy the same reviewed commit to Preview. Use synthetic accounts and products there.
 3. Verify buyer and seller journeys, negative authorization cases, order inventory reservation/cancellation, email verification/recovery (if enabled), and any provider sandbox flows.
 4. Take note of the D1 Time Travel bookmark immediately before any production migration. Review schema changes and rehearse them against a production-schema export first.

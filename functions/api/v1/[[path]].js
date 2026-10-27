@@ -4563,11 +4563,27 @@ async function handleRequest(request, env) {
 }
 
 export async function onRequest({ request, env }) {
+  let response;
   try {
-    return await handleRequest(request, env);
+    response = await handleRequest(request, env);
   } catch (error) {
-    if (error instanceof HttpError) return fail(error.status, error.message);
-    console.error('Product Store API request failed', error);
-    return fail(500, 'The marketplace service could not complete that request.');
+    if (error instanceof HttpError) {
+      response = fail(error.status, error.message);
+    } else {
+      console.error('Product Store API request failed', error);
+      response = fail(500, 'The marketplace service could not complete that request.');
+    }
   }
+  const headers = new Headers(response.headers);
+  headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+  headers.set('x-content-type-options', 'nosniff');
+  headers.set('x-frame-options', 'DENY');
+  if (new URL(request.url).protocol === 'https:') {
+    headers.set('strict-transport-security', 'max-age=31536000');
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }

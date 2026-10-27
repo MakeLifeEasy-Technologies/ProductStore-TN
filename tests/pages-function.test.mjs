@@ -1565,6 +1565,19 @@ test('community leaderboards provide active seller and shopper follow state', as
   assert.equal(auth.calls.some((call) => call.sql.includes('community_user_follows')), true);
 });
 
+test('API responses include security headers', async () => {
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/health/live'),
+    env: {},
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('x-frame-options'), 'DENY');
+  assert.equal(response.headers.get('strict-transport-security'), 'max-age=31536000');
+});
+
 test('buyers can read and send messages in an existing seller chat without following the seller', async () => {
   const getAuth = authenticatedEnv({ accountType: 'buyer', followsSeller: false });
   const getSession = await sessionCookie('unfollowed-chat-read');

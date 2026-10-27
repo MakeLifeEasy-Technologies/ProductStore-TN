@@ -4,9 +4,11 @@ Internal engineering reference for maintainers. This document records implementa
 
 ## Deployment status
 
-- The 1.0.0 release handover records username/password, email OTP sign-in, email verification, and password recovery as deployed. Google sign-in is disabled in both the UI and API. Confirm the live deployment and environment settings before acting on this snapshot.
-- Production D1 migrations through `0026_account_email_encryption.sql` are recorded as applied.
-- The release handover records `RESEND_API_KEY` as configured by secret name and `AUTH_EMAIL_FROM` as the verified sender. Secret values were not inspected, and real mailbox delivery still requires an operator-controlled end-to-end check.
+- Verified 2026-10-27: the latest production Pages deployment is commit `f41214a`; the production sign-in flow uses username/password and email codes, and Google sign-in is disabled.
+- Wrangler's remote D1 migration check reported no migrations to apply; the repository contains migrations through `0031_seller_shop_media_galleries.sql`.
+- Wrangler confirmed production secret names for Cloudflare API access, personal-data/phone encryption, email, and Twilio. Secret values, strength, rotation, and provider account permissions were not inspected. Real mailbox and phone delivery still require operator-controlled end-to-end checks.
+- Wrangler confirmed public `r2.dev` access is disabled and no custom domain is attached to the production media bucket. The architecture handover identifies the separate Python backend as an undeployed scaffold; infrastructure outside this repository has not been independently inventoried.
+- The live storefront currently has `X-Content-Type-Options` and `Referrer-Policy`; CSP, HSTS, and frame protection are absent from its response. Security headers added in this checkout have not yet been deployed.
 - Seller signup creates a pending seller record. The seller must submit the complete application, then an administrator must approve it before product creation or seller product-media uploads are allowed. The Pages API enforces the approval check independently of the UI.
 
 ## Authentication and account security
@@ -35,7 +37,7 @@ Internal engineering reference for maintainers. This document records implementa
 
 - Public signup cannot grant admin or superadmin privileges. Admin review requires a trusted D1 role assignment. Superadmin grants are manual and currently expose the same seller-review tools as admin.
 - Seller order APIs check active seller approval and owner membership. Buyer order APIs scope reads and cancellations to the signed-in buyer. Admin seller decisions require administrator authorization and CSRF validation.
-- Current rate limits primarily protect authentication endpoints. Seller/product reporting, buyer/seller blocking, operational audit logs, broad moderation queues, and incident-response exercises remain outstanding.
+- Current rate limits primarily protect authentication endpoints. Seller/product reporting, buyer/seller blocking, comprehensive operational audit logging, alert delivery, broad moderation queues, and incident-response exercises remain outstanding.
 
 ## Verification record
 
@@ -43,4 +45,4 @@ Internal engineering reference for maintainers. This document records implementa
 - `scripts/verify_d1_migrations.py` applies all seven migrations to an in-memory SQLite database and checks the expected tables.
 - The production schema was rehearsed with all migrations. A temporary D1 export was restored into isolated in-memory SQLite; `PRAGMA integrity_check` returned `ok`, then the temporary export was deleted.
 - Production and Preview health checks returned 200. Preview chat correctly returned 401 for an anonymous key request. Production chat returned 404 because it is not deployed.
-- GitHub Actions was configured, but its workflow run did not start when GitHub reported an account billing/spending-limit block. Do not claim the remote CI workflow passed until a successful run is visible.
+- GitHub Actions was configured, but a prior workflow run did not start when GitHub reported an account billing/spending-limit block. The workflow now includes Python backend tests, lint, dependency auditing, and npm dependency auditing; do not claim remote CI passed until a successful run is visible.

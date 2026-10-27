@@ -6,7 +6,7 @@ import { buildSync } from 'esbuild';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const output = join(root, 'dist');
-const files = ['index.html', 'app.js', 'styles.css', 'media.css', 'landing.css', 'favicon.svg'];
+const files = ['index.html', 'app.js', 'styles.css', 'media.css', 'landing.css', 'favicon.svg', '_headers'];
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });

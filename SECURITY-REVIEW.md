@@ -1,4 +1,4 @@
-# Security review: public profile post controls
+# ProductStore TN security review
 
 **Reviewed:** 2026-10-27
 **Scope:** Public community profiles, Innovate feed, public seller shops, and the post edit/delete API paths. This was a focused review of the reported issue, not a full application security audit.
@@ -54,25 +54,31 @@ Marketplace messages are stored in readable form by the service and are not end-
 
 ### Not verified
 
-- Deployed Cloudflare secret values, their strength or rotation, and Cloudflare account access policies.
-- The exact production revision, active bindings, applied database migrations, database permissions, and backup/recovery configuration.
-- Whether the separate Python backend is deployed or reachable in production.
-- Dependency versions against a current external vulnerability advisory database.
+- Deployed Cloudflare secret values, their strength or rotation, and Cloudflare account access policies. Secret names are present in the production Pages environment; values were not accessed.
+- Database permissions and backup/recovery configuration.
+- Whether any infrastructure outside the repository separately deploys or exposes the Python backend. Repository architecture documentation identifies it as an undeployed scaffold.
 - A complete live test of every endpoint, role boundary, and browser-rendering path.
 
-Tracked-file and reachable-history checks did not identify committed environment files or credential-shaped secrets. Secret values were not printed or inspected.
+Tracked-file and reachable-history checks did not identify committed environment files or credential-shaped secrets. Secret values were not printed or inspected. Wrangler identified the latest production Pages deployment as commit `f41214a`, reported no D1 migrations to apply, and confirmed the production R2 bucket's public `r2.dev` access is disabled with no custom domain attached.
 
 ### Validation and recommended follow-up
 
-The review reported that `npm run test:pages` passed. Before treating the service as production-assured, verify Cloudflare secrets and access controls in the Cloudflare dashboard, confirm production migrations and backups, and run dependency advisory checks and an authorized deployment-level security assessment.
+The review reported that `npm run test:pages` passed. `npm audit --omit=dev` reported no production npm advisories; `uv audit --locked` reported no known vulnerabilities in 51 backend packages. Before treating the service as production-assured, verify Cloudflare secret rotation and account access policies, database permissions and backups, and run an authorized deployment-level security assessment.
 
 ## CVE and runtime follow-up
 
 **Reviewed:** 2026-10-27
 
-- `npm audit --omit=dev` completed with **0 reported production dependency vulnerabilities**. A separate local/offline audit reported zero advisories across 120 lockfile dependency entries. These results reflect advisory data available to those checks and are not a guarantee against newly published or unindexed vulnerabilities.
+- `npm audit --omit=dev` completed with **0 reported production dependency vulnerabilities**. `uv audit --locked` reported no known vulnerabilities in 51 backend packages. Advisory checks reflect the data available at review time and are not a guarantee against newly published or unindexed vulnerabilities.
 - The repository configures Node.js 22 for build tooling. The Pages Functions deployment is not configured as a Node.js server runtime; production runtime behavior still depends on the deployed Cloudflare configuration.
-- The separate Python backend has a locked dependency tree, but a current online vulnerability audit could not be completed. Its production deployment and exposure are also unverified.
+- The repository architecture documentation identifies the separate Python backend as an undeployed scaffold. Infrastructure outside the repository was not independently inventoried.
 - No PHP source or Composer manifest, `php2shell` reference, or eMudhra/emSigner integration was identified in the repository. The term “php2shell” did not identify a specific CVE in the checks performed. eMudhra emSigner advisories are product/version-specific; repository inspection alone cannot establish exposure to those advisories.
 
-No confirmed Node.js RCE or dependency CVE affecting the reviewed repository was identified. This is a limited assessment, not a declaration that the production service is immune to CVEs. To assess a particular “php2shell” issue, provide its exact CVE or advisory identifier. If the deployed service uses emSigner outside this repository, verify its product version and vendor patches separately.
+No confirmed Node.js RCE or dependency CVE affecting the reviewed repository was identified. A live storefront response check found `X-Content-Type-Options` and `Referrer-Policy`, but no CSP, HSTS, or frame protection; repository changes now add these headers to static Pages assets and API responses, but have not been deployed. This is a limited assessment, not a declaration that the production service is immune to CVEs. To assess a particular “php2shell” issue, provide its exact CVE or advisory identifier. If the deployed service uses emSigner outside this repository, verify its product version and vendor patches separately.
+
+## Follow-up hardening in this checkout
+
+- Pages static assets now receive a Content Security Policy, HSTS, frame protection, MIME-sniffing protection, a referrer policy, and a restrictive Permissions Policy. API responses receive HSTS on HTTPS and the applicable response headers.
+- CI now audits production npm dependencies and runs the locked Python backend tests, Ruff, and `uv audit`.
+- These changes are not deployed. Comprehensive operational audit logging, external alert delivery, database/backup access policy, secret rotation review, and a full authorized live security assessment remain open.
+- Verification in this checkout: Pages tests **108 passed, 0 failed**; production npm audit **0 reported vulnerabilities**; `uv audit --locked` **no known vulnerabilities in 51 packages**; backend Ruff passed. The backend test suite could not be completed locally because no PostgreSQL server is available; CI now provisions PostgreSQL and runs migrations and seed data before those tests. The local Pages preview parsed the header rule and rendered the guest flow without CSP violations.
