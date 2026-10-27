@@ -1070,7 +1070,7 @@ import QRCode from 'qrcode';
     { id:'maker-wallflower', name:'Wallflower Studio', type:'Wall art & stickers', place:'Chennai', initials:'WS', color:'terracotta', note:'Make blank walls feel like yours' },
     { id:'maker-frame', name:'Frame by Frame', type:'Tamil cinema fan art', place:'Chennai', initials:'FF', color:'sage', note:'Original fan-made graphic stickers' },
   ];
-  const seed = { user:null, products:[], following:[], saved:[], savedProducts:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null, deliveryApplication:null, myShopMetrics:null, myShopProductOffset:0 };
+  const seed = { user:null, products:[], following:[], saved:[], savedProducts:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null, deliveryApplication:null, myShopMetrics:null };
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
   let state = { ...seed, cart:savedCart, publicShop:null, publicShopCarouselTimer:null, sellerShopSetupUserId:null, sellerShopMediaReady:null, sellerShopSetupCheckPromise:null, sellerGalleryIntent:null };
@@ -1896,6 +1896,35 @@ import QRCode from 'qrcode';
         ?`<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">`
         :'<span>✳</span>';
     return `<article class="creator-post-card seller-upload-card"><div class="creator-post-media">${media}</div><div class="creator-post-copy"><b>${escapeHtml(product.name)}</b><p>${escapeHtml(productCategoryLabel(product)||'Made in Tamil Nadu')} · ${money(product.price)}</p><small>${escapeHtml(product.sellerDistrict?districtLabel(product.sellerDistrict):state.user?.location||'Tamil Nadu')} · ${Number(product.availableQuantity||0)} in stock</small><small>Active shop listing</small><button class="text-link" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit listing ↗</button>${Number(product.availableQuantity||0)>0?`<button class="button-dark product-update-button" data-action="product-update" data-id="${escapeHtml(product.id)}">Add photos / video update</button>`:''}<button class="text-link archive-product-action" data-action="archive-product" data-id="${escapeHtml(product.id)}">Archive listing</button></div></article>`;
+  }
+  function sellerProductManagerMarkup(products) {
+    const rows=products.map((product)=>{
+      const searchable=`${product.name} ${product.category||''} ${product.type||''}`.toLocaleLowerCase();
+      const thumbnail=product.image
+        ?product.mediaType==='video'
+          ?`<video src="${escapeHtml(product.image)}" muted playsinline preload="metadata" aria-hidden="true"></video>`
+          :`<img src="${escapeHtml(product.image)}" alt="" loading="lazy">`
+        :'<span aria-hidden="true">✳</span>';
+      return `<article class="seller-product-manager-row" data-product-search="${escapeHtml(searchable)}"><div class="seller-product-manager-thumbnail">${thumbnail}</div><div class="seller-product-manager-info"><b>${escapeHtml(product.name)}</b><span>${money(product.price)} · ${Number(product.availableQuantity||0)} in stock</span></div><div class="seller-product-manager-actions"><button type="button" class="text-button" data-action="edit-inventory" data-id="${escapeHtml(product.id)}">Edit listing</button>${Number(product.availableQuantity||0)>0?`<button type="button" class="text-button" data-action="product-update" data-id="${escapeHtml(product.id)}">Add media</button>`:''}</div></article>`;
+    }).join('');
+    showModal(`<div class="modal-kicker">SELLER INVENTORY</div><h2 id="modalTitle">My products · ${products.length}</h2><p>Search your listings, then edit product details or manage its photos and updates.</p><div class="field seller-product-manager-search"><label for="sellerProductSearch">Search products</label><input id="sellerProductSearch" type="search" placeholder="Search by product name or category" autocomplete="off"></div><p class="seller-product-manager-count" id="sellerProductManagerCount" aria-live="polite">${products.length} product${products.length===1?'':'s'}</p><div class="seller-product-manager-list" id="sellerProductManagerList">${rows||'<p class="faint">You have not added any products yet.</p>'}</div><p class="seller-product-manager-empty hidden" id="sellerProductManagerEmpty">No products match your search.</p>`);
+    $('#sellerProductSearch')?.focus();
+  }
+  async function openSellerProductManager() {
+    if(state.user?.role!=='seller'||state.user?.sellerStatus!=='active')return;
+    let products;
+    if(API_BASE_URL){
+      const items=await fetchAllSellerPages('/seller/products');
+      if(!items)return;
+      products=items.map(adaptApiProduct);
+    }else{
+      products=state.products.filter((product)=>product.sellerId===state.user.sellerId);
+    }
+    if(state.user?.role!=='seller'||state.user?.sellerStatus!=='active')return;
+    products=products.filter((product)=>product.sellerId===state.user.sellerId);
+    state.myShopProducts=products;
+    state.products=[...products,...state.products.filter((item)=>!products.some((product)=>product.id===item.id))];
+    sellerProductManagerMarkup(products);
   }
   function communityPostMarkup(post) {
     const canEngage=Boolean(state.user?.emailVerified);
@@ -2791,7 +2820,11 @@ import QRCode from 'qrcode';
     while(true){
       const response=await apiRequest(`${path}?limit=100&offset=${offset}`,{}, {silent:true});
       if(!response){
-        toast(path==='/seller/orders'?'The complete order export could not be loaded. Please try again.':'The complete product export could not be loaded. Please try again.');
+        toast(path==='/seller/orders'
+          ?'The complete order export could not be loaded. Please try again.'
+          :path==='/seller/products'
+            ?'Your product list could not be loaded. Please try again.'
+            :'The complete product export could not be loaded. Please try again.');
         return null;
       }
       items.push(...(response.items||[]));
@@ -2915,10 +2948,9 @@ import QRCode from 'qrcode';
         target.innerHTML='<div class="empty-state"><h2>Your shop details are unavailable.</h2><p>Refresh your account and try again. Seller tools remain protected.</p><button class="button-dark" data-page="my-shop">Try again</button></div>';
         return;
       }
-      const productOffset=Math.max(0,Number(state.myShopProductOffset)||0);
       [sellerData,inventoryItems,ordersResponse,galleryResponse]=await Promise.all([
         apiRequest(`/sellers/${encodeURIComponent(state.user.sellerSlug)}`,{}, {silent:true}),
-        apiRequest(`/seller/products?limit=100&offset=${productOffset}`,{}, {silent:true}),
+        apiRequest('/seller/products?limit=100&offset=0',{}, {silent:true}),
         apiRequest('/seller/orders?limit=100&offset=0',{}, {silent:true}),
         apiRequest('/seller/gallery',{}, {silent:true}),
       ]);
@@ -2934,6 +2966,7 @@ import QRCode from 'qrcode';
     }
     const seller=sellerData.seller;
     const products=(inventoryItems.items||[]).map(adaptApiProduct);
+    state.myShopProducts=products;
     const productSummary=inventoryItems.summary||{total:Number(inventoryItems.total||products.length),low_stock:0,out_of_stock:0};
     const orderSummary=ordersResponse.summary||{total_orders:Number(ordersResponse.total||0),placed_orders:0,in_progress_orders:0,delivered_orders:0,cancelled_orders:0};
     state.myShopMetrics={seller,productSummary,orderSummary};
@@ -2957,10 +2990,15 @@ import QRCode from 'qrcode';
     target.querySelector('.my-shop-actions')?.insertAdjacentHTML('afterbegin','<button class="text-button" data-action="edit-shop-profile">Edit shop profile</button>');
     if(!state.sellerShopMediaReady)target.querySelector('.my-shop-hero')?.insertAdjacentHTML('afterend',sellerShopSetupReminderMarkup());
     const productSection=[...target.querySelectorAll('.dashboard-section')].find((section)=>section.querySelector('.seller-upload-grid'));
-    const productOffset=Math.max(0,Number(state.myShopProductOffset)||0);
-    if(productSection&&Number(productSummary.total||0)>100){
-      const end=Math.min(productOffset+products.length,Number(productSummary.total||0));
-      productSection.insertAdjacentHTML('beforeend',`<nav class="leaderboard-pagination" aria-label="Shop product pages"><button type="button" class="text-button" data-action="seller-products-page" data-offset="${Math.max(0,productOffset-100)}" ${productOffset===0?'disabled':''}>Previous</button><span>Products ${productOffset+1}–${end} of ${Number(productSummary.total)}</span><button type="button" class="text-button" data-action="seller-products-page" data-offset="${inventoryItems.next_offset??productOffset}" ${inventoryItems.next_offset===null?'disabled':''}>Next</button></nav>`);
+    if(productSection){
+      const count=Number(productSummary.total||0);
+      const heading=productSection.querySelector('.dashboard-section-head h2');
+      if(heading)heading.textContent=`My products · ${count}`;
+      productSection.querySelector('.dashboard-section-head [data-action="add-product"]')?.remove();
+      productSection.querySelector('.seller-upload-grid')?.replaceWith(Object.assign(document.createElement('div'),{
+        className:'my-shop-products-summary',
+        innerHTML:`<p><span>Find a product to update its listing, stock, photos, or videos.</span></p><button type="button" class="button-dark" data-action="manage-shop-products">Manage products <span>↗</span></button>`,
+      }));
     }
   }
   async function renderMyShop() {
@@ -3574,6 +3612,7 @@ import QRCode from 'qrcode';
     if(button.dataset.page&&button.dataset.action!=='close-modal'){event.preventDefault();const page=button.dataset.page;$('#mobileMoreMenu')?.classList.add('hidden');$('#mobileMoreMenu')?.removeAttribute('style');$('#mobileMoreButton')?.setAttribute('aria-expanded','false');renderPage(page);window.scrollTo({top:0,behavior:'smooth'});return;}
     const id=button.dataset.id;
     if(action==='retry-explore-sellers'){scheduleExploreSellers();return;}
+    if(action==='manage-shop-products'){await openSellerProductManager();return;}
     if(action==='welcome-account-settings'){closeModal();openAccountSettings();return;}
     if(action==='innovate-compose'){openInnovateComposer();return;}
     if(action==='product-update'){openInnovateComposer(id);return;}
@@ -3735,13 +3774,6 @@ import QRCode from 'qrcode';
     if(action==='export-shop-orders'){await exportShopOrders();return;}
     if(action==='export-shop-products'){await exportShopProducts();return;}
     if(action==='seller-order-page'){await openOrders(button.dataset.mode==='seller',Number(button.dataset.offset));return;}
-    if(action==='seller-products-page'){
-      const offset=Number(button.dataset.offset);
-      if(!Number.isSafeInteger(offset)||offset<0){toast('That product page is unavailable.');return;}
-      state.myShopProductOffset=offset;
-      renderPage('my-shop');
-      return;
-    }
     if(action==='export-shop-metrics'){
       if(state.myShopMetrics)exportShopMetrics(state.myShopMetrics.seller,state.myShopMetrics.productSummary,state.myShopMetrics.orderSummary);
       else toast('Open My Shop and wait for the dashboard to load before exporting metrics.');
@@ -3878,6 +3910,19 @@ import QRCode from 'qrcode';
   document.addEventListener('input',(event)=>{
     if(event.target.id==='exploreSearch'){state.exploreQuery=event.target.value;$('#searchInput').value=state.exploreQuery;renderExploreResults();}
     if(event.target.id==='adminCategorySearch')renderAdminCategoryList();
+    if(event.target.id==='sellerProductSearch'){
+      const query=event.target.value.trim().toLocaleLowerCase();
+      const rows=[...($('#sellerProductManagerList')?.querySelectorAll('[data-product-search]')||[])];
+      let visible=0;
+      rows.forEach((row)=>{
+        const matches=row.dataset.productSearch.includes(query);
+        row.hidden=!matches;
+        if(matches)visible+=1;
+      });
+      const count=$('#sellerProductManagerCount');
+      if(count)count.textContent=`${visible} product${visible===1?'':'s'}`;
+      $('#sellerProductManagerEmpty')?.classList.toggle('hidden',visible>0||!query||rows.length===0);
+    }
     const deliveryForm=event.target.closest('.delivery-settings-form,#sellerApplicationForm');
     if(deliveryForm){
       const checkbox=deliveryForm.querySelector('[name="delivery_over_30"]');
