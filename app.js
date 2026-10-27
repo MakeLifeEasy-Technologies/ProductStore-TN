@@ -3367,7 +3367,17 @@ import QRCode from 'qrcode';
     state.products=[...state.products.filter((product)=>product.id!==item.id),adaptApiProduct(item)];
     productDetails(item.id);
   }
-  function addCart(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Marketplace services are not configured.');return;}const item=state.products.find((product)=>product.id===id);if(!item)return;state.cart.push(id);persist();$('#cartCount').textContent=state.cart.length;closeModal();toast(`${item.name} added to your bag.`); }
+  function addCart(id) {
+    if(!PREVIEW_MODE&&!API_BASE_URL){toast('Marketplace services are not configured.');return;}
+    if(API_BASE_URL&&!state.user){authModal('login','buyer');return;}
+    if(API_BASE_URL&&!['buyer','shopper'].includes(state.user?.role)){
+      toast('The shopping bag is available to shopper accounts.');
+      return;
+    }
+    const item=state.products.find((product)=>product.id===id);
+    if(!item)return;
+    state.cart.push(id);persist();$('#cartCount').textContent=state.cart.length;closeModal();toast(`${item.name} added to your bag.`);
+  }
   function openCart() {
     const items=state.cart.map((id)=>state.products.find((product)=>product.id===id)).filter(Boolean);
     if(!items.length){showModal('<div class="modal-kicker">PRODUCT STORE</div><h2 id="modalTitle">Your bag is empty.</h2><p>Find something local and add it to your bag.</p><button class="button-dark" data-action="close-modal">Keep looking <span>↗</span></button>');return;}
