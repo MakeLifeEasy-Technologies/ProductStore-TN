@@ -1,6 +1,6 @@
 # ProductStore TN 1.0.0 — secure deployment guide
 
-**Status:** The production pilot is deployed at https://store.makelifeeasy.co.in. Latest Pages deployment: https://57b3b7d5.productstoretn-mvp.pages.dev, source commit `edc8784` on `production`. ProductStore TN 1.0.0 has not been formally signed off. Production D1 migrations through `0030_announcements_and_delivery_applications.sql` are applied; Wrangler reports no pending migrations.
+**Status:** The production pilot is deployed at https://store.makelifeeasy.co.in. Latest Pages deployment: https://e7c32444.productstoretn-mvp.pages.dev, source commit `2be2982` on `production`. ProductStore TN 1.0.0 has not been formally signed off. Production D1 migrations through `0031_seller_shop_media_galleries.sql` are applied; Wrangler reports no pending migrations.
 
 Do not send secret values through chat, email, source control, screenshots, or this document. Enter secrets only in Cloudflare's encrypted Pages secret settings. Keep a secure offline/password-manager backup of encryption keys before encrypting production data.
 
@@ -44,7 +44,7 @@ The preview Pages environment had no secrets at the last check. Configure a sepa
 
 ## 4. Apply D1 migrations
 
-Take/verify a database backup and review the migration plan before applying anything. Production migrations through `0029_category_tamil_labels.sql` were applied previously. Migration `0030_announcements_and_delivery_applications.sql` adds announcement campaign lifecycle fields and delivery-work application storage. Earlier migration `0026` adds encrypted account-email fields and a unique keyed-lookup index. Preview migration state must be checked independently before any changes; do not assume it matches production.
+Take/verify a database backup and review the migration plan before applying anything. Production migrations through `0030_announcements_and_delivery_applications.sql` were applied previously. Migration `0031_seller_shop_media_galleries.sql` adds seller gallery mappings, ordered multi-photo post mappings, and exact-file hashes used for duplicate warnings. Earlier migration `0026` adds encrypted account-email fields and a unique keyed-lookup index. Preview migration state must be checked independently before any changes; do not assume it matches production.
 
 From the repository root, inspect the production plan:
 
@@ -58,7 +58,7 @@ Apply the production migrations:
 npx wrangler d1 migrations apply productstoretn-production --remote --env production
 ```
 
-Confirm Wrangler reports no migrations to apply and that production migrations through `0030_announcements_and_delivery_applications.sql` are applied. Do not manually edit the migration history table or rerun schema statements outside Wrangler.
+Confirm Wrangler reports no migrations to apply and that production migrations through `0031_seller_shop_media_galleries.sql` are applied. Do not manually edit the migration history table or rerun schema statements outside Wrangler.
 
 ## 5. Build and deploy the production Pages project
 

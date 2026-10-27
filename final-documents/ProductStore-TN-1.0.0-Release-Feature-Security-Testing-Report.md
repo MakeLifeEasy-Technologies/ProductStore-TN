@@ -2,22 +2,22 @@
 
 **Product:** MakeLifeEasy Product Store for Tamil Nadu
 **Target release:** 1.0.0 (formal sign-off pending)
-**Report date:** 26 October 2026
-**Production database migrations:** applied through `0030_announcements_and_delivery_applications.sql`
+**Report date:** 27 October 2026
+**Production database migrations:** applied through `0031_seller_shop_media_galleries.sql`
 **Production branch:** `production`
 **Production storefront:** https://store.makelifeeasy.co.in
 **Release commit:** `051fd5d` (historical)
-**Latest application-code commit:** `edc8784`
-**Wrangler application deployment:** https://57b3b7d5.productstoretn-mvp.pages.dev
+**Latest application-code commit:** `2be2982`
+**Wrangler application deployment:** https://e7c32444.productstoretn-mvp.pages.dev
 **Production configuration:** email authentication (Google sign-in disabled); checkout enabled with cash on delivery only; community features and seller video uploads enabled.
 
 This document describes the release behavior and the checks performed. It is an engineering release record, not a legal opinion, independent security audit, penetration-test report, or certification.
 
-### Current production pilot update — 26 October 2026
+### Current production pilot update — 27 October 2026
 
-ProductStore TN remains a production pilot; version 1.0.0 has not been formally signed off. Commit `edc8784` adds shopper-only saved picks, delivery-work applications and admin review, announcement expiry/tracking/disable controls, and notifications to active administrators and superadministrators for community reports; it also updates feature/user-story, architecture, and UML documentation. Migration `0030_announcements_and_delivery_applications.sql` is applied to production.
+ProductStore TN remains a production pilot; version 1.0.0 has not been formally signed off. Commit `b898bb3` adds seller-owned shop/product galleries, multi-photo posts, separate reel presentation, caption editing/deletion, and exact-duplicate upload warnings. Commit `2be2982` adds a profile/My Shop setup reminder for approved sellers with no shop-level photo or video. Migration `0031_seller_shop_media_galleries.sql` is applied to production.
 
-Validation for this update: **98 Pages tests passed, 0 failed**; the production-configured Pages build, JavaScript syntax checks, all-30-migration verifier, and `git diff --check` passed. The custom storefront and Pages deployment returned HTTP 200; both live readiness endpoints returned `{"status":"ready","database":"ok"}`; the category endpoint returned eight active English/Tamil categories; and the catalog and featured sellers returned no items. Visual spot checks covered the How it works guide at desktop and 360px in English and Tamil, including shopper/seller switching and slide navigation; the live welcome page at 360px had no horizontal overflow. No authorized test accounts were available, so authenticated role workspaces, seller pagination data, delivery-application review, campaign management, flyer printing, checkout/order notifications, and report moderation were not validated end to end against production. Protected application endpoints returned 401 for anonymous access as expected. The documented product roles, stories, and UML models are in [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md) and [UML system models](./UML-SYSTEM-MODELS.md).
+Validation for this update: **104 Pages tests passed, 0 failed**; the production-configured Pages build, JavaScript syntax checks, complete SQLite migration-chain check, and `git diff --check` passed. Production migration 0031 applied, and Wrangler reported no migrations pending. The custom storefront and Pages deployment returned HTTP 200 and both live readiness endpoints returned `{"status":"ready","database":"ok"}`; their runtime configs showed the expected production feature flags. The public Sankar shop API returned one product and two existing video posts; the public shop showed them as individual reels. The shop gallery API returned no gallery items for this seller, so no existing media was altered. Browser checks at 1440px and 390px found no horizontal overflow, and both public video elements loaded. The shop setup reminder is wired for approved sellers who lack shop-level media, but could not be browser-tested with an authenticated seller. Gallery management and other authenticated flows were not verified because no authorized seller test account was available. Uploads are server-validated but not automatically malware/content scanned; the [seller media guide](./SELLER-SHOP-MEDIA-GUIDE.md) documents the selected document-only policy and current mitigation steps. These results do not constitute formal 1.0.0 sign-off or an independent security audit. The product roles, stories, and UML models are in [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md) and [UML system models](./UML-SYSTEM-MODELS.md).
 
 ## Release summary
 
@@ -55,11 +55,18 @@ ProductStore TN brings local sellers and shoppers together through product disco
 
 ### Innovate public posts
 
-- Signed-in, email-verified shoppers and sellers can publish text posts with one optional photo or video.
+- Signed-in, email-verified shoppers and sellers can publish text posts with up to five photos or one video. Seller updates must link to an active product they own.
 - Public feed and public profiles can be read without signing in. Shopper profiles are public; there is no private-shopper-profile setting.
 - Public profile content is limited to the profile fields returned by the public API (username, display name, optional bio, and selected district), public posts, and their engagement counts. Email, phone number, delivery address, and order history are not included in that public response.
 - Reports are available to signed-in users. Administrators can review reports and hide posts. Blocking hides the other account from the blocking viewer's community views; it does not make an already-public post private.
 - The profile grid can display up to 50 published posts. Each tile shows the post media or text, date, likes, and reposts.
+
+### Seller shop media
+
+- Approved sellers can manage separate shop-video and shop-photo galleries and add extra photos to active products. Shop videos appear first, shop photos next, followed by products, shop updates, and individual video reels.
+- Shop photos advance every three seconds with pause/previous/next controls; video playback is user-initiated. Sellers can edit captions and image descriptions, replace files, reorder items, and delete their own gallery media.
+- A new shop-setup reminder appears beside the profile setup reminder and in My Shop until the seller adds at least one shop-level photo or video. Existing product updates are not moved automatically.
+- Upload handling enforces ownership, allowed file types and signatures, per-file size, rate limits, and configured per-seller quotas. Exact-file duplicate warnings are not malware detection. Uploads are not automatically scanned for malware or inappropriate content, and gallery items do not wait for admin approval; see the [seller media guide](./SELLER-SHOP-MEDIA-GUIDE.md) for the current safe-use procedure and options before expanding the pilot.
 
 ### Featured and regional Innovate feeds
 
@@ -122,7 +129,7 @@ The existing account signup caps remain 50 total accounts (up to 40 shoppers and
 
 ## Historical baseline verification record
 
-The records in this section describe earlier release checks and are retained for audit history. The **Current production pilot update — 26 October 2026** at the top of this report is authoritative for the latest deployment, test count, and verification limits.
+The records in this section describe earlier release checks and are retained for audit history. The **Current production pilot update — 27 October 2026** at the top of this report is authoritative for the latest deployment, test count, and verification limits.
 
 | Check | Result |
 |---|---|
@@ -168,7 +175,7 @@ The latest follow-up is deployed at the URL shown above:
 
 **OAuth verification note:** an earlier browser check on `https://store.makelifeeasy.co.in` returned “The given origin is not allowed for the given client ID.” The operator later confirmed a successful Google sign-in on production. Retest after OAuth/client changes; the Pages preview origin may remain unauthorized unless separately configured.
 
-Production currently has **no products and no active seller listings**. The public-shop API and local QR generation have been tested, but there has not been a real production seller page or QR scan to validate end to end.
+At the 23 October follow-up recorded here, production had **no products and no active seller listings**. The current public Sankar seller page and its available listing are verified in the 27 October production update at the top of this report.
 
 Historical follow-up verification: **76 tests passed, 0 failed** at that earlier point; the current deployment's 95-test result is recorded at the top of this report.
 
