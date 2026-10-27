@@ -1065,7 +1065,7 @@ import QRCode from 'qrcode';
   const seed = { user:null, products:[], following:[], saved:[], savedProducts:[], likedProducts:[], cart:[], conversations:[], selectedCategory:'All', search:'', exploreQuery:'', exploreDistrict:'all', exploreCategory:'All', district:'Chennai', roleView:null, deliveryApplication:null, myShopMetrics:null, myShopProductOffset:0 };
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
-  let state = { ...seed, cart:savedCart, publicShop:null };
+  let state = { ...seed, cart:savedCart, publicShop:null, publicShopCarouselTimer:null };
   let activeFieldHelpButton=null;
   let activeFieldHelpTooltip=null;
   state.homeSellerScope='district';
@@ -1608,7 +1608,8 @@ import QRCode from 'qrcode';
     const delivery=product.deliveryOver30?text('delivery30Plus'):product.deliveryRadiusKm?text('deliveryKm').replace('{km}',product.deliveryRadiusKm):text('deliveryZero');
     const canSave=!state.user||['buyer','shopper'].includes(state.user.role);
     const media = product.mediaType === 'video' ? `<video src="${escapeHtml(product.image)}" muted playsinline loop autoplay preload="metadata" aria-label="Video of ${escapeHtml(product.name)}"></video><span class="video-indicator">▶</span>` : `<img src="${escapeHtml(product.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80')}" alt="${escapeHtml(product.name)}" loading="lazy">`;
-    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || localizedCategory || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${(PREVIEW_MODE||API_BASE_URL)&&canSave?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug||'')}" ${product.sellerSlug?'':'disabled'}>${escapeHtml(maker.name)}</button></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(localizedCategory||'Made in Tamil Nadu')}${product.sellerDistrict?` · ${escapeHtml(districtLabel(product.sellerDistrict))}`:''}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div><small class="product-delivery ${product.deliveryOver30?'extended-delivery-badge':''}">${escapeHtml(delivery)}</small>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
+    const gallery=product.gallery?.length?`<div class="product-gallery-strip" aria-label="More photos of ${escapeHtml(product.name)}">${product.gallery.map((photo,index)=>`<button type="button" data-action="product-gallery-image" data-id="${escapeHtml(product.id)}" data-url="${escapeHtml(photo.media_url)}" aria-label="Show product photo ${index+1}"><img src="${escapeHtml(photo.media_url)}" alt="${escapeHtml(photo.alt_text||`${product.name}, photo ${index+1}`)}" loading="lazy"></button>`).join('')}</div>`:'';
+    return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || localizedCategory || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${(PREVIEW_MODE||API_BASE_URL)&&canSave?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div>${gallery}<div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug||'')}" ${product.sellerSlug?'':'disabled'}>${escapeHtml(maker.name)}</button></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(localizedCategory||'Made in Tamil Nadu')}${product.sellerDistrict?` · ${escapeHtml(districtLabel(product.sellerDistrict))}`:''}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div><small class="product-delivery ${product.deliveryOver30?'extended-delivery-badge':''}">${escapeHtml(delivery)}</small>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
   }
   function renderHomeGrid() {
     const products = filteredProducts().sort((a,b)=>{
@@ -1866,11 +1867,12 @@ import QRCode from 'qrcode';
   }
   function communityPostMediaMarkup(post, name) {
     if(post.attachment_video_url)return `<video class="idea-photo" src="${escapeHtml(post.attachment_video_url)}" controls playsinline preload="metadata" aria-label="Video shared by ${escapeHtml(name)}"></video>`;
+    if(post.photos?.length)return `<div class="community-photo-gallery" aria-label="${post.photos.length} photos shared by ${escapeHtml(name)}">${post.photos.map((photo,index)=>`<img class="idea-photo" src="${escapeHtml(photo.media_url)}" alt="${escapeHtml(photo.alt_text||`Photo ${index+1} shared by ${name}`)}" loading="lazy">`).join('')}</div>`;
     if(post.attachment_media_url)return `<img class="idea-photo" src="${escapeHtml(post.attachment_media_url)}" alt="Photo shared by ${escapeHtml(name)}" loading="lazy">`;
     return '';
   }
   function creatorPostMarkup(post, authorName=state.user?.name||'You') {
-    return '<article class="creator-post-card"><div class="creator-post-media">'+(communityPostMediaMarkup(post,authorName)||'<span>✳</span>')+'</div><div class="creator-post-copy">'+(post.body?'<p>'+escapeHtml(post.body)+'</p>':'')+'<small>'+new Date(post.created_at).toLocaleDateString()+' · ♡ '+Number(post.like_count||0)+' · ↻ '+Number(post.repost_count||0)+'</small>'+(post.product_id?'<button class="idea-product" data-action="product" data-id="'+escapeHtml(post.product_id)+'"><span>'+escapeHtml(post.product_name||'Related product')+'</span><b>View product ↗</b></button>':'')+'</div></article>';
+    return '<article class="creator-post-card"><div class="creator-post-media">'+(communityPostMediaMarkup(post,authorName)||'<span>✳</span>')+'</div><div class="creator-post-copy">'+(post.body?'<p>'+escapeHtml(post.body)+'</p>':'')+'<small>'+new Date(post.created_at).toLocaleDateString()+' · ♡ '+Number(post.like_count||0)+' · ↻ '+Number(post.repost_count||0)+'</small>'+(post.product_id?'<button class="idea-product" data-action="product" data-id="'+escapeHtml(post.product_id)+'"><span>'+escapeHtml(post.product_name||'Related product')+'</span><b>View product ↗</b></button>':'')+(post.author_id===state.user?.id?`<button class="text-link" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit caption</button><button class="text-link archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Delete post</button>`:'')+'</div></article>';
   }
   function sellerUploadMarkup(product) {
     const media=product.mediaType==='video'
@@ -1907,7 +1909,7 @@ import QRCode from 'qrcode';
       '<label class="visually-hidden" for="communityPostText">Write your contribution</label><textarea id="communityPostText" name="body" maxlength="1200" placeholder="'+(seller?'Tell shoppers about this product':'What would you like to share with Tamil Nadu?')+'"></textarea>',
       '<label><span>Contribution type</span><select name="post_type"><option value="idea">Idea</option><option value="product_suggestion">Product suggestion</option><option value="update">'+(seller?'Product update':'Community update')+'</option></select></label>',
       seller?'<input type="hidden" name="product_id" value="'+escapeHtml(productId)+'"><p class="seller-shoppable-hint">Product: '+escapeHtml(products.find((item)=>item.id===productId)?.name||'')+'</p>':'<label class="community-product-tag"><span>Related product (optional)</span><select name="product_id"><option value="">No product tag</option>'+options+'</select></label>',
-      '<label class="idea-photo-picker"><span>Photo or video</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-label="Attach a photo or video"></label>',
+      '<label class="idea-photo-picker"><span>Photos (select up to 5) or one video</span><input name="files" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple aria-label="Attach up to five photos or one video"></label>',
       '<small class="media-cap-note">'+text('communityMediaLimit')+' Posts and media are public.</small>',
       '<button class="button-dark" type="submit">'+(seller?'Publish product update':'Share contribution')+' <span>↗</span></button></form>',
     ].join(''));
@@ -2166,6 +2168,7 @@ import QRCode from 'qrcode';
     if(['admin','superadmin'].includes(state.user?.role)&&page!=='profile')page='profile';
     if(page==='my-shop'&&state.user&&!['buyer','shopper','seller'].includes(state.user.role))page='profile';
     if(page==='saved'&&state.user&&!['buyer','shopper'].includes(state.user.role))page='profile';
+    if(page!=='shop'){clearInterval(state.publicShopCarouselTimer);state.publicShopCarouselTimer=null;}
     closeFieldHelp();
     closeAccountMenu();
     const titles={home:'Discover',shop:'Shop profile','my-shop':'My Shop',explore:'Explore',ideas:'Ideas',following:'Following',messages:'Messages',profile:'My profile',saved:'Saved picks',plans:'Seller plans',careers:'Deliver with us'};
@@ -2607,7 +2610,7 @@ import QRCode from 'qrcode';
   }
   function adaptApiProduct(item) {
     const typeByCode={food:'Food',textiles:'Textiles',home:'Home',fresh:'Fresh',bike:'Bike',beauty:'Beauty','wall-art':'Wall art','fan-art':'Fan art'};
-    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,sellerSlug:item.seller.slug,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,deliveryRadiusKm:Number(item.seller.delivery_radius_km||0),deliveryOver30:item.seller.delivery_over_30===true,sellerContactEnabled:item.seller.contact_enabled===true,followerCount:Number(item.seller.follower_count||0),name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,categoryNameTa:item.category.name_ta||'',image:item.media_url||'',mediaType:item.media_type,description:item.description,createdAt:item.created_at||'',rating:'New',likeCount:Number(item.like_count||0),liked:false};
+    return {id:item.id,variantId:item.variant.id,availableQuantity:item.variant.available_quantity,sellerId:item.seller.id,sellerSlug:item.seller.slug,seller:item.seller.display_name,sellerDistrict:item.seller.district||'',sellerAvatarUrl:item.seller.avatar_url||null,deliveryRadiusKm:Number(item.seller.delivery_radius_km||0),deliveryOver30:item.seller.delivery_over_30===true,sellerContactEnabled:item.seller.contact_enabled===true,followerCount:Number(item.seller.follower_count||0),name:item.name,price:item.variant.price_paise/100,oldPrice:item.variant.compare_at_price_paise?item.variant.compare_at_price_paise/100:null,unit:item.variant.unit_label,type:typeByCode[item.category.code]||'All',categoryCode:item.category.code,category:item.category.name,categoryNameTa:item.category.name_ta||'',image:item.media_url||'',mediaType:item.media_type,description:item.description,createdAt:item.created_at||'',rating:'New',likeCount:Number(item.like_count||0),liked:false,gallery:item.gallery||[]};
   }
   async function openSellerProfile(slug,{pushHistory=true}={}) {
     if(!slug||!API_BASE_URL)return;
@@ -2629,9 +2632,39 @@ import QRCode from 'qrcode';
     renderPublicShop();
     window.scrollTo({top:0,behavior:'smooth'});
   }
+  function publicShopCarouselMarkup(items, kind, title, autoAdvance=false) {
+    if(!items.length)return '';
+    const slides=items.map((item,index)=>`<article class="shop-media-slide ${index===0?'active':''}" data-shop-slide="${kind}" aria-hidden="${index!==0}">${item.media_type==='video'?`<video src="${escapeHtml(item.media_url)}" controls muted playsinline preload="metadata" aria-label="${escapeHtml(item.alt_text||title)}"></video>`:`<img src="${escapeHtml(item.media_url)}" alt="${escapeHtml(item.alt_text||title)}" loading="${index===0?'eager':'lazy'}">`}${item.caption?`<p>${escapeHtml(item.caption)}</p>`:''}</article>`).join('');
+    return `<section class="public-shop-media-section"><div class="section-heading"><div><div class="eyebrow plain">OUR SHOP</div><h2>${title}</h2></div><div class="shop-carousel-controls"><button type="button" class="text-button" data-action="shop-carousel-prev" data-carousel="${kind}" aria-label="Previous ${title}">←</button><span data-carousel-position="${kind}">1 / ${items.length}</span><button type="button" class="text-button" data-action="shop-carousel-next" data-carousel="${kind}" aria-label="Next ${title}">→</button>${autoAdvance?`<button type="button" class="text-button" data-action="shop-carousel-pause" data-carousel="${kind}" aria-pressed="false">Pause</button>`:''}</div></div><div class="shop-media-carousel" data-shop-carousel="${kind}" ${autoAdvance?'data-auto-advance="true"':''}>${slides}</div></section>`;
+  }
+  function setShopCarouselSlide(carousel, nextIndex) {
+    const slides=[...carousel.querySelectorAll('.shop-media-slide')];
+    if(!slides.length)return;
+    const index=(nextIndex+slides.length)%slides.length;
+    slides.forEach((slide,slideIndex)=>{
+      slide.classList.toggle('active',slideIndex===index);
+      slide.setAttribute('aria-hidden',String(slideIndex!==index));
+      const video=slide.querySelector('video');
+      if(video&&slideIndex!==index)video.pause();
+    });
+    const position=carousel.parentElement.querySelector(`[data-carousel-position="${carousel.dataset.shopCarousel}"]`);
+    if(position)position.textContent=`${index+1} / ${slides.length}`;
+    carousel.dataset.activeIndex=String(index);
+  }
+  function startShopPhotoCarouselTimer() {
+    clearInterval(state.publicShopCarouselTimer);
+    const carousel=$('#view-shop [data-shop-carousel="shop_photo"][data-auto-advance="true"]');
+    if(!carousel||carousel.querySelectorAll('.shop-media-slide').length<2||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    state.publicShopCarouselTimer=setInterval(()=>{
+      if(document.hidden||carousel.matches(':hover,:focus-within')||carousel.dataset.autoPaused==='true')return;
+      const index=Number(carousel.dataset.activeIndex||0);
+      setShopCarouselSlide(carousel,index+1);
+    },3000);
+  }
   function renderPublicShop() {
     const target=$('#view-shop');
     if(!target)return;
+    clearInterval(state.publicShopCarouselTimer);
     const data=state.publicShop;
     if(!data){
       target.innerHTML=`<div class="public-shop-loading"><span class="eyebrow">${text('profileRoleSeller')}</span><h1>${text('shopPageTitle')}</h1><p class="faint">Loading shop…</p></div>`;
@@ -2643,6 +2676,10 @@ import QRCode from 'qrcode';
     }
     const {seller}=data;
     const products=(data.products||[]).map(adaptApiProduct);
+    const shopVideos=(data.gallery||[]).filter((item)=>item.media_kind==='shop_video');
+    const shopPhotos=(data.gallery||[]).filter((item)=>item.media_kind==='shop_photo');
+    const shopUpdates=(data.posts||[]).filter((post)=>!post.attachment_video_url);
+    const reels=(data.posts||[]).filter((post)=>post.attachment_video_url);
     const delivery=seller.delivery_over_30?text('delivery30Plus'):seller.delivery_radius_km?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
     const map=data.map_url?`<a class="text-link" href="${escapeHtml(data.map_url)}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:'';
     const message=seller.contact_enabled?`<button class="button-dark" data-action="message-maker" data-id="${escapeHtml(seller.id)}">${text('messageSeller')} <span>↗</span></button>`:'';
@@ -2658,11 +2695,15 @@ import QRCode from 'qrcode';
         <div class="profile-actions"><button class="button-dark" data-action="shop-products">${text('shopBrowse')} <span>↓</span></button>${follow}${message}${map}</div>
         <p class="public-shop-note">${text('shopDeliveryNote')}</p>
       </div>
-      ${(data.posts||[]).length?`<section class="public-shop-updates"><div class="section-heading"><div><div class="eyebrow plain">FROM THE SHOP</div><h2>Photos, stories &amp; reels</h2></div></div><div class="idea-feed">${data.posts.map(communityPostMarkup).join('')}</div></section>`:''}
+      ${publicShopCarouselMarkup(shopVideos,'shop_video','Shop videos')}
+      ${publicShopCarouselMarkup(shopPhotos,'shop_photo','Shop photos',true)}
       <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>${text('productsVideos')}</h2></div><button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div>
         <div class="product-grid">${products.map(productCard).join('')||`<p class="faint">${currentLanguage==='ta'?'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.':'This shop is getting ready to publish its first products.'}</p>`}</div>
       </section>
+      ${shopUpdates.length?`<section class="public-shop-updates"><div class="section-heading"><div><div class="eyebrow plain">FROM THE SHOP</div><h2>Shop updates</h2></div></div><div class="shop-post-carousel">${shopUpdates.map(communityPostMarkup).join('')}</div></section>`:''}
+      ${reels.length?`<section class="public-shop-reels"><div class="section-heading"><div><div class="eyebrow plain">WATCH</div><h2>Reels</h2></div></div><div class="shop-reels-grid">${reels.map(communityPostMarkup).join('')}</div></section>`:''}
     </article>`;
+    startShopPhotoCarouselTimer();
   }
   function sellerApplicationWorkspaceMarkup(user) {
     const application=state.sellerApplication;
@@ -2716,6 +2757,21 @@ import QRCode from 'qrcode';
       }
       offset=response.next_offset;
     }
+  }
+  function sellerGalleryManagerMarkup(items, products) {
+    const shopItems=items.filter((item)=>item.media_kind==='shop_video'||item.media_kind==='shop_photo');
+    const productGalleryItems=items.filter((item)=>item.media_kind==='product_photo');
+    const card=(item,groupItems)=>`<article class="seller-gallery-item" data-gallery-item="${escapeHtml(item.id)}"><div class="seller-gallery-preview">${item.media_type==='video'?`<video src="${escapeHtml(item.media_url)}" controls muted playsinline preload="metadata"></video>`:`<img src="${escapeHtml(item.media_url)}" alt="${escapeHtml(item.alt_text||'Shop gallery photo')}" loading="lazy">`}</div><div class="seller-gallery-tools"><b>${item.media_kind==='shop_video'?'Shop video':item.media_kind==='shop_photo'?'Shop photo':escapeHtml(item.product_name||'Product photo')}</b><form class="seller-gallery-alt-form" data-id="${escapeHtml(item.id)}"><label>Caption<input name="caption" maxlength="300" value="${escapeHtml(item.caption||'')}" placeholder="Caption shown to shoppers"></label><label>Image description<input name="alt_text" maxlength="200" value="${escapeHtml(item.alt_text||'')}" placeholder="Describe this image"></label><button class="text-link">Save details</button></form><div class="seller-gallery-item-actions"><button type="button" class="text-button" data-action="seller-gallery-order" data-id="${escapeHtml(item.id)}" data-direction="-1" aria-label="Move earlier" ${groupItems[0]?.id===item.id?'disabled':''}>Move up ↑</button><button type="button" class="text-button" data-action="seller-gallery-order" data-id="${escapeHtml(item.id)}" data-direction="1" aria-label="Move later" ${groupItems.at(-1)?.id===item.id?'disabled':''}>Move down ↓</button><button type="button" class="text-button archive-product-action" data-action="seller-gallery-delete" data-id="${escapeHtml(item.id)}">Delete</button></div><form class="seller-gallery-replace-form" data-id="${escapeHtml(item.id)}"><label>Replace file<input type="file" name="file" accept="${item.media_type==='video'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp'}" required></label><button class="text-link">Replace</button></form></div></article>`;
+    const shopPhotos=shopItems.filter((item)=>item.media_kind==='shop_photo');
+    const shopVideos=shopItems.filter((item)=>item.media_kind==='shop_video');
+    const productsMarkup=products.map((product)=>{
+      const productItems=productItemsFor(productGalleryItems,product.id);
+      return `<section class="seller-gallery-product-group"><h3>${escapeHtml(product.name)}</h3><div class="seller-gallery-grid">${productItems.map((item)=>card(item,productItems)).join('')||'<p class="faint">No additional product photos yet.</p>'}</div></section>`;
+    }).join('');
+    return `<section class="dashboard-section seller-gallery-manager"><div class="dashboard-section-head"><div><h2>Shop media</h2><p class="faint">Upload shop photos and videos, add product images, edit captions and descriptions, replace files, and control display order. Photos advance every three seconds on the public shop; videos only play when a shopper presses play.</p></div></div><form class="seller-gallery-upload-form" id="sellerGalleryUploadForm"><label>Gallery<select name="media_kind"><option value="shop_video">Shop videos</option><option value="shop_photo">Shop photos</option><option value="product_photo">Product photos</option></select></label><label class="seller-gallery-product-select hidden">Product<select name="product_id"><option value="">Select a product</option>${products.map((product)=>`<option value="${escapeHtml(product.id)}">${escapeHtml(product.name)}</option>`).join('')}</select></label><label>Caption<input name="caption" maxlength="300" placeholder="Optional caption for shoppers"></label><label>Choose files<input type="file" name="files" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple required></label><small>Photos: JPEG, PNG or WebP up to 10 MB each. Videos: MP4 or WebM up to 40 MB each. Uploading the same file again will trigger a duplicate confirmation.</small><button class="button-dark" type="submit">Upload selected media</button></form><div class="seller-gallery-group"><h3>Shop videos · ${shopVideos.length}</h3><div class="seller-gallery-grid">${shopVideos.map((item)=>card(item,shopVideos)).join('')||'<p class="faint">Add a shop video to introduce your business.</p>'}</div></div><div class="seller-gallery-group"><h3>Shop photos · ${shopPhotos.length}</h3><div class="seller-gallery-grid">${shopPhotos.map((item)=>card(item,shopPhotos)).join('')||'<p class="faint">Add shop photos to tell shoppers about your business.</p>'}</div></div><div class="seller-gallery-group"><h3>Product photo galleries</h3>${productsMarkup||'<p class="faint">Publish a product before adding its extra photos.</p>'}</div></section>`;
+  }
+  function productItemsFor(items, productId) {
+    return items.filter((item)=>item.product_id===productId);
   }
   async function exportShopOrders() {
     const orders=await fetchAllSellerPages('/seller/orders');
@@ -2787,19 +2843,20 @@ import QRCode from 'qrcode';
       return;
     }
     target.innerHTML='<div class="public-shop-loading"><span class="eyebrow">SELLER WORKSPACE</span><h1>My Shop</h1><p class="faint">Loading your shop dashboard…</p></div>';
-    let sellerData,inventoryItems,ordersResponse;
+    let sellerData,inventoryItems,ordersResponse,galleryResponse;
     if(API_BASE_URL){
       if(!state.user.sellerSlug){
         target.innerHTML='<div class="empty-state"><h2>Your shop details are unavailable.</h2><p>Refresh your account and try again. Seller tools remain protected.</p><button class="button-dark" data-page="my-shop">Try again</button></div>';
         return;
       }
       const productOffset=Math.max(0,Number(state.myShopProductOffset)||0);
-      [sellerData,inventoryItems,ordersResponse]=await Promise.all([
+      [sellerData,inventoryItems,ordersResponse,galleryResponse]=await Promise.all([
         apiRequest(`/sellers/${encodeURIComponent(state.user.sellerSlug)}`,{}, {silent:true}),
         apiRequest(`/seller/products?limit=100&offset=${productOffset}`,{}, {silent:true}),
         apiRequest('/seller/orders?limit=100&offset=0',{}, {silent:true}),
+        apiRequest('/seller/gallery',{}, {silent:true}),
       ]);
-      if(!sellerData?.seller||!inventoryItems||!ordersResponse){
+      if(!sellerData?.seller||!inventoryItems||!ordersResponse||!galleryResponse){
         target.innerHTML='<div class="empty-state"><h2>Your shop dashboard could not be loaded.</h2><p>Please check your connection and try again. Your products and orders have not been changed.</p><button class="button-dark" data-page="my-shop">Retry <span>↻</span></button></div>';
         return;
       }
@@ -2807,6 +2864,7 @@ import QRCode from 'qrcode';
       sellerData={seller:{display_name:state.user.storeName||state.user.name,slug:state.user.sellerSlug,follower_count:state.user.followerCount,seller_score:state.user.sellerScore,delivery_radius_km:state.user.deliveryRadiusKm,delivery_over_30:state.user.deliveryOver30,contact_enabled:state.user.contactEnabled},products:state.products.filter((item)=>item.sellerId===(state.user.sellerId||state.user.id)),posts:[]};
       inventoryItems={items:sellerData.products,posts:[],total:sellerData.products.length,summary:{total:sellerData.products.length,low_stock:0,out_of_stock:0}};
       ordersResponse={items:[],total:0,summary:{total_orders:0,placed_orders:0,in_progress_orders:0,delivered_orders:0,cancelled_orders:0}};
+      galleryResponse={items:[]};
     }
     const seller=sellerData.seller;
     const products=(inventoryItems.items||[]).map(adaptApiProduct);
@@ -2816,10 +2874,12 @@ import QRCode from 'qrcode';
     state.products=[...products,...state.products.filter((item)=>!products.some((product)=>product.id===item.id))];
     const taggableProducts=products.filter((product)=>Number(product.availableQuantity||0)>0);
     const posts=inventoryItems.posts||sellerData.posts||[];
-    const postCards=posts.map((post)=>`<article class="seller-post-manage-card"><div class="seller-post-manage-media">${communityPostMediaMarkup(post,seller.display_name||'Shop')}</div><div class="seller-post-manage-body"><p>${escapeHtml(post.body||'Shop update')}</p><small>${new Date(post.created_at).toLocaleDateString()} · ♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</small>${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}"><span>${escapeHtml(post.product_name||'Tagged product')}</span><b>View product ↗</b></button>`:''}<form class="seller-post-tag-form" data-id="${escapeHtml(post.id)}"><label>Product tag<select name="product_id"><option value="">No product tag</option>${taggableProducts.map((product)=>`<option value="${escapeHtml(product.id)}" ${product.id===post.product_id?'selected':''}>${escapeHtml(product.name)}</option>`).join('')}</select></label><button class="text-link">Save tag</button></form></div></article>`).join('');
+    state.myShopGallery=galleryResponse.items||[];
+    const postCards=posts.map((post)=>`<article class="seller-post-manage-card"><div class="seller-post-manage-media">${communityPostMediaMarkup(post,seller.display_name||'Shop')}</div><div class="seller-post-manage-body"><p>${escapeHtml(post.body||'Shop update')}</p><small>${new Date(post.created_at).toLocaleDateString()} · ♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</small>${post.product_id?`<button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}"><span>${escapeHtml(post.product_name||'Tagged product')}</span><b>View product ↗</b></button>`:''}<form class="seller-post-tag-form" data-id="${escapeHtml(post.id)}"><label>Product tag<select name="product_id"><option value="">No product tag</option>${taggableProducts.map((product)=>`<option value="${escapeHtml(product.id)}" ${product.id===post.product_id?'selected':''}>${escapeHtml(product.name)}</option>`).join('')}</select></label><button class="text-link">Save tag</button></form><div class="seller-gallery-item-actions"><button type="button" class="text-button" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit caption</button><button type="button" class="text-button archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Delete post</button></div></div></article>`).join('');
     const recentOrders=(ordersResponse.items||[]).slice(0,5);
     const deliveryLabel=seller.delivery_over_30?text('delivery30Plus'):Number(seller.delivery_radius_km||0)?text('deliveryKm').replace('{km}',seller.delivery_radius_km):text('deliveryZero');
     target.innerHTML=`<header class="my-shop-hero"><div><span class="eyebrow">PRIVATE SELLER WORKSPACE</span><h1>${escapeHtml(seller.display_name||'My Shop')}</h1><p>Shop performance, products, orders, customer delivery settings, and share tools in one place.</p></div><div class="my-shop-actions"><button class="button-dark" data-action="add-product">+ Add product</button><button class="text-link" data-action="share-shop">Share shop ↗</button><button class="text-link" data-action="seller-profile" data-id="${escapeHtml(seller.slug||'')}">View public shop ↗</button></div></header><section class="my-shop-dashboard"><div class="my-shop-dashboard-heading"><div><span class="eyebrow">SHOP OVERVIEW</span><h2>Your shop at a glance</h2></div><small>Live account and order data</small></div><div class="my-shop-stats"><article><small>ACTIVE PRODUCTS</small><b>${Number(productSummary.total||0)}</b><span>${Number(productSummary.low_stock||0)} low stock · ${Number(productSummary.out_of_stock||0)} out of stock</span></article><article><small>ALL ORDERS</small><b>${Number(orderSummary.total_orders||0)}</b><span>${Number(orderSummary.placed_orders||0)} need your attention</span></article><article><small>IN PROGRESS</small><b>${Number(orderSummary.in_progress_orders||0)}</b><span>${Number(orderSummary.delivered_orders||0)} delivered</span></article><button type="button" class="my-shop-followers-card" data-action="seller-followers" data-id="${escapeHtml(seller.slug||'')}" aria-label="View shop followers"><small>SHOP FOLLOWERS</small><b>${Number(seller.follower_count||0)}</b></button></div><p class="my-shop-data-note">Order totals are account-wide. Product inventory and orders are securely loaded for your shop only.</p></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Recent orders</h2><p class="faint">Latest ${Math.min(5,Number(orderSummary.total_orders||0))} of ${Number(orderSummary.total_orders||0)} total orders.</p></div><button class="text-link" data-action="view-orders" data-mode="seller">Manage all orders ↗</button></div>${recentOrders.length?`<div class="my-shop-recent-orders">${recentOrders.map((order)=>`<article><div><b>${escapeHtml(order.order_number)}</b><small>${new Date(order.created_at).toLocaleString()} · ${(order.items||[]).length} item(s)</small></div><span class="profile-role-tag">${escapeHtml(orderStatusLabel(order.status))}</span><strong>${money(Number(order.total_paise||0)/100)}</strong></article>`).join('')}</div>`:'<p class="faint">No orders yet. New customer orders will appear here.</p>'}</section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Products</h2><p class="faint">Manage listings, prices, stock, and visibility.</p></div><button class="text-link" data-action="add-product">+ Add product</button></div><div class="creator-post-grid seller-upload-grid">${products.map(sellerUploadMarkup).join('')||'<p class="faint">Your first product will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Shop updates</h2><p class="faint">Manage product tags on your published photos and reels.</p></div><span class="faint">${posts.length} published</span></div><div class="seller-post-manage-list">${postCards||'<p class="faint">Your published shop posts and reels will appear here.</p>'}</div></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Delivery &amp; contact</h2><p class="faint">Current self-delivery area: ${escapeHtml(deliveryLabel)} · shopper messages ${seller.contact_enabled?'on':'off'}.</p></div></div><form class="delivery-settings-form" id="sellerDeliveryForm">${deliverySettingsMarkup({delivery_radius_km:seller.delivery_radius_km,delivery_over_30:seller.delivery_over_30})}<button class="button-dark form-button" type="submit">Save delivery area <span>↗</span></button></form><form class="seller-contact-form" id="sellerContactForm"><label class="seller-policy-check"><input type="checkbox" name="contact_enabled" ${seller.contact_enabled?'checked':''}><span>${text('allowShopperMessages')}</span></label><button class="button-dark form-button" type="submit">${text('saveContactPreference')} <span>↗</span></button></form></section><section class="dashboard-section"><div class="dashboard-section-head"><div><h2>Download shop records</h2><p class="faint">Export complete order and product history as CSV, or download a snapshot of your shop metrics.</p></div></div><div class="my-shop-export-actions"><button class="text-button" data-action="export-shop-orders">Download all orders CSV</button><button class="text-button" data-action="export-shop-products">Download products CSV</button><button class="text-button" data-action="export-shop-metrics">Download shop metrics CSV</button></div><p class="my-shop-data-note">Order CSVs include delivery contact and address details required to fulfil orders. Store downloaded files securely and share them only with people who need them.</p></section><section class="dashboard-section"><div class="dashboard-section-head"><h2>Shop operations</h2><button class="text-link" data-action="view-orders" data-mode="seller">Manage orders ↗</button></div><p class="faint">Update order status, respond to customer orders, check your followers, or share your public storefront.</p></section>`;
+    target.querySelector('.dashboard-section')?.insertAdjacentHTML('beforebegin',sellerGalleryManagerMarkup(state.myShopGallery,products));
     target.querySelector('.my-shop-actions')?.insertAdjacentHTML('afterbegin','<button class="text-button" data-action="edit-shop-profile">Edit shop profile</button>');
     const productSection=[...target.querySelectorAll('.dashboard-section')].find((section)=>section.querySelector('.seller-upload-grid'));
     const productOffset=Math.max(0,Number(state.myShopProductOffset)||0);
@@ -3503,6 +3563,66 @@ import QRCode from 'qrcode';
       await openOrders(state.user?.role==='seller');
       return;
     }
+    if(action==='shop-carousel-next'||action==='shop-carousel-prev'){
+      const carousel=$(`#view-shop [data-shop-carousel="${button.dataset.carousel}"]`);
+      if(carousel)setShopCarouselSlide(carousel,Number(carousel.dataset.activeIndex||0)+(action==='shop-carousel-next'?1:-1));
+      return;
+    }
+    if(action==='shop-carousel-pause'){
+      const carousel=$(`#view-shop [data-shop-carousel="${button.dataset.carousel}"]`);
+      if(carousel){
+        const paused=button.getAttribute('aria-pressed')==='true';
+        carousel.dataset.autoPaused=String(!paused);
+        button.setAttribute('aria-pressed',String(!paused));
+        button.textContent=paused?'Pause':'Resume';
+      }
+      return;
+    }
+    if(action==='product-gallery-image'){
+      const card=button.closest('.product-card');
+      const image=card?.querySelector('.product-photo img');
+      if(image)image.src=button.dataset.url;
+      return;
+    }
+    if(action==='seller-gallery-delete'){
+      if(!window.confirm('Delete this gallery item? It will disappear from your public shop.'))return;
+      const result=await apiRequest(`/seller/gallery/${encodeURIComponent(id)}`,{method:'DELETE',body:'{}'});
+      if(result){toast('Gallery item deleted.');renderPage('my-shop');}
+      return;
+    }
+    if(action==='seller-gallery-order'){
+      const item=state.myShopGallery?.find((entry)=>entry.id===id);
+      if(!item)return;
+      const group=state.myShopGallery.filter((entry)=>entry.media_kind===item.media_kind&&entry.product_id===item.product_id);
+      const index=group.findIndex((entry)=>entry.id===id);
+      const targetIndex=index+Number(button.dataset.direction);
+      if(targetIndex<0||targetIndex>=group.length)return;
+      [group[index],group[targetIndex]]=[group[targetIndex],group[index]];
+      const result=await apiRequest('/seller/gallery/order',{method:'PUT',body:JSON.stringify({
+        media_kind:item.media_kind,product_id:item.product_id,item_ids:group.map((entry)=>entry.id),
+      })});
+      if(result){toast('Gallery order saved.');renderPage('my-shop');}
+      return;
+    }
+    if(action==='edit-community-post'){
+      const profile=await apiRequest(`/community/users/${encodeURIComponent(state.user?.id||'')}`,{}, {silent:true});
+      const post=profile?.posts?.find((entry)=>entry.id===id);
+      if(!post){toast('That post could not be loaded for editing.');return;}
+      showModal(`<div class="modal-kicker">SHOP UPDATE</div><h2 id="modalTitle">Edit post caption</h2><form class="modal-form" id="communityPostEditForm" data-id="${escapeHtml(id)}"><label for="communityPostEditBody">Caption</label><textarea id="communityPostEditBody" name="body" maxlength="1200">${escapeHtml(post.body||'')}</textarea><button class="button-dark form-button">Save caption <span>↗</span></button></form>`);
+      return;
+    }
+    if(action==='delete-community-post'){
+      if(!window.confirm('Delete this post and its attached media? This cannot be undone.'))return;
+      const result=await apiRequest(`/community/posts/${encodeURIComponent(id)}`,{method:'DELETE',body:'{}'});
+      if(result){
+        closeModal();toast('Post deleted.');
+        if(state.publicShop?.sellerSlug)openSellerProfile(state.publicShop.sellerSlug,{pushHistory:false});
+        else if(document.querySelector('.page-view:not(.hidden)')?.id==='view-ideas')renderCommunity();
+        else if(document.querySelector('.page-view:not(.hidden)')?.id==='view-profile')renderPage('profile');
+        else renderPage('my-shop');
+      }
+      return;
+    }
     if(action==='seller-profile'){event.preventDefault();openSellerProfile(id);return;}
     if(action==='edit-shop-profile'){editShopProfileModal();return;}
     if(action==='account-profile'){closeAccountMenu();renderPage('profile');return;}
@@ -3668,9 +3788,83 @@ import QRCode from 'qrcode';
   });
   document.addEventListener('click',(event)=>{const card=event.target.closest('.product-card');if(card&&!event.target.closest('button'))productDetails(card.dataset.product);});
   document.addEventListener('click',(event)=>{const role=event.target.closest('.role-option');if(role)updateSignupRole(role.dataset.role);});
+  document.addEventListener('change',(event)=>{
+    if(event.target.matches('#sellerGalleryUploadForm [name="media_kind"]')){
+      const productSelect=event.target.form.querySelector('.seller-gallery-product-select');
+      productSelect?.classList.toggle('hidden',event.target.value!=='product_photo');
+    }
+  });
+  document.addEventListener('play',(event)=>{
+    if(event.target instanceof HTMLVideoElement){
+      document.querySelectorAll('video').forEach((video)=>{if(video!==event.target)video.pause();});
+    }
+  },true);
+  async function submitSellerGalleryFile(file, mediaKind, productId, caption, altText, replaceId='') {
+    const body=new FormData();
+    body.append('file',file);
+    body.append('media_kind',mediaKind);
+    if(productId)body.append('product_id',productId);
+    if(caption)body.append('caption',caption);
+    if(altText)body.append('alt_text',altText);
+    if(replaceId)body.append('replace_id',replaceId);
+    return apiRequest('/seller/gallery',{method:'POST',body});
+  }
   document.addEventListener('submit',async (event)=>{
     event.preventDefault();const form=event.target;
     if(form.id==='authForm')await submitAuth(form);
+    else if(form.id==='sellerGalleryUploadForm'){
+      const values=new FormData(form);
+      const mediaKind=String(values.get('media_kind')||'');
+      const productId=String(values.get('product_id')||'');
+      const files=[...form.elements.files.files];
+      if(!files.length){toast('Choose at least one file to upload.');return;}
+      if(files.length>10){toast('Upload up to 10 files at a time.');return;}
+      if(mediaKind==='product_photo'&&!productId){toast('Choose the product for these photos.');return;}
+      const imageSelection=mediaKind==='shop_photo'||mediaKind==='product_photo';
+      if(files.some((file)=>imageSelection?!file.type.startsWith('image/'):!file.type.startsWith('video/'))){
+        toast(imageSelection?'Choose photo files for this gallery.':'Choose video files for the shop video gallery.');
+        return;
+      }
+      const fingerprints=new Set();
+      for(const file of files){
+        const fingerprint=`${file.name}:${file.size}:${file.lastModified}`;
+        if(fingerprints.has(fingerprint)&&!window.confirm(`"${file.name}" was selected more than once. Upload the duplicate anyway?`))continue;
+        fingerprints.add(fingerprint);
+        const result=await submitSellerGalleryFile(file,mediaKind,productId,String(values.get('caption')||''),'');
+        if(!result)break;
+        if(result.duplicate_existing&&!window.confirm(`A matching file is already in your shop media. Keep this additional copy?`)){
+          await apiRequest(`/seller/gallery/${encodeURIComponent(result.id)}`,{method:'DELETE',body:'{}'},{silent:true});
+          continue;
+        }
+      }
+      renderPage('my-shop');
+    }
+    else if(form.matches('.seller-gallery-replace-form')){
+      const file=form.elements.file.files[0];
+      const item=state.myShopGallery?.find((entry)=>entry.id===form.dataset.id);
+      if(!file||!item){toast('Choose a replacement file and try again.');return;}
+      if(file.type.startsWith('video/')!==(item.media_type==='video')){toast('The replacement must use the same media type.');return;}
+      const result=await submitSellerGalleryFile(file,item.media_kind,item.product_id,item.caption,item.alt_text,item.id);
+      if(result){
+        toast(result.duplicate_existing?'Gallery media replaced. This file also appears elsewhere in your shop.':'Gallery media replaced.');
+        renderPage('my-shop');
+      }
+    }
+    else if(form.matches('.seller-gallery-alt-form')){
+      const values=new FormData(form);
+      const result=await apiRequest(`/seller/gallery/${encodeURIComponent(form.dataset.id)}`,{method:'PATCH',body:JSON.stringify({caption:values.get('caption'),alt_text:values.get('alt_text')})});
+      if(result){toast('Image description saved.');renderPage('my-shop');}
+    }
+    else if(form.id==='communityPostEditForm'){
+      const result=await apiRequest(`/community/posts/${encodeURIComponent(form.dataset.id)}`,{method:'PATCH',body:JSON.stringify({body:new FormData(form).get('body')})});
+      if(result){
+        closeModal();toast('Post caption updated.');
+        if(state.publicShop?.sellerSlug)openSellerProfile(state.publicShop.sellerSlug,{pushHistory:false});
+        else if(document.querySelector('.page-view:not(.hidden)')?.id==='view-ideas')renderCommunity();
+        else if(document.querySelector('.page-view:not(.hidden)')?.id==='view-profile')renderPage('profile');
+        else renderPage('my-shop');
+      }
+    }
     else if(form.id==='adminCategoryForm'){
       const values=Object.fromEntries(new FormData(form));
       const result=await apiRequest('/admin/categories',{method:'POST',body:JSON.stringify({name:values.name,name_ta:values.name_ta})});
@@ -3771,29 +3965,47 @@ import QRCode from 'qrcode';
       const isShoppableSellerPost=state.user?.role==='seller'&&state.user.sellerStatus==='active';
       const formData=new FormData(form);
       if(isShoppableSellerPost&&!formData.get('product_id')){toast(text('communitySelectOwnProduct'));return;}
-      const media=formData.get('file');
-      let attachment_media_id='';
+      const selectedFiles=[...form.elements.files.files];
+      if(selectedFiles.length>5){toast('Choose up to 5 photos for a post.');return;}
+      const videos=selectedFiles.filter((file)=>file.type.startsWith('video/'));
+      const photos=selectedFiles.filter((file)=>file.type.startsWith('image/'));
+      if(videos.length>1||(videos.length&&photos.length)||selectedFiles.some((file)=>!file.type.startsWith('video/')&&!file.type.startsWith('image/'))){
+        toast('Attach several photos or one video per post, not a mixture.');return;
+      }
+      const photo_ids=[];
       let attachment_video_id='';
-      if(media instanceof File&&media.size){
-        const isVideo=media.type==='video/mp4'||media.type==='video/webm';
+      for(const media of selectedFiles){
+        const isVideo=media.type.startsWith('video/');
         if(isVideo&&media.size>40*1024*1024){toast('Community videos must be 40 MB or smaller.');return;}
         if(!isVideo&&media.size>10*1024*1024){toast('Community photos must be 10 MB or smaller.');return;}
+      }
+      for(const media of selectedFiles){
         const mediaForm=new FormData();mediaForm.append('file',media);
         const uploaded=await apiRequest('/community/media',{method:'POST',body:mediaForm});
-        if(!uploaded)return;
+        if(!uploaded){
+          for(const photoId of photo_ids)await apiRequest(`/community/media/${encodeURIComponent(photoId)}`,{method:'DELETE',body:'{}'},{silent:true});
+          if(attachment_video_id)await apiRequest(`/community/media/${encodeURIComponent(attachment_video_id)}`,{method:'DELETE',body:'{}'},{silent:true});
+          return;
+        }
+        if(uploaded.duplicate_existing&&!window.confirm(`A matching photo or video is already in your posts. Share this copy too?`)){
+          await apiRequest(`/community/media/${encodeURIComponent(uploaded.id)}`,{method:'DELETE',body:'{}'},{silent:true});
+          continue;
+        }
         if(uploaded.media_type==='video')attachment_video_id=uploaded.id;
-        else attachment_media_id=uploaded.id;
+        else photo_ids.push(uploaded.id);
       }
       const result=await apiRequest('/community/posts',{method:'POST',body:JSON.stringify({
         body:String(formData.get('body')||''),
         post_type:formData.get('post_type'),
         product_id:formData.get('product_id'),
-        attachment_media_id,
         attachment_video_id,
+        photo_ids,
       })});
-      const attachmentId=attachment_video_id||attachment_media_id;
       if(result){closeModal();toast(isShoppableSellerPost?text('communityPostPublishedShoppable'):'Your idea is live.');if(document.querySelector('.page-view:not(.hidden)')?.id==='view-ideas')renderCommunity();if($('#myCommunityPosts'))void renderOwnCommunityPosts();}
-      else if(attachmentId)await apiRequest(`/community/media/${encodeURIComponent(attachmentId)}`,{method:'DELETE',body:'{}'},{silent:true});
+      else {
+        for(const photoId of photo_ids)await apiRequest(`/community/media/${encodeURIComponent(photoId)}`,{method:'DELETE',body:'{}'},{silent:true});
+        if(attachment_video_id)await apiRequest(`/community/media/${encodeURIComponent(attachment_video_id)}`,{method:'DELETE',body:'{}'},{silent:true});
+      }
     }
     else if(form.id==='emailOtpRequestForm'){
       const values=Object.fromEntries(new FormData(form));

@@ -78,7 +78,7 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
 
 ### E. Seller application and shop operations
 
-**Features:** Shopper-to-seller application from My Shop; role-preserving review status and notes; approve/reject; application notifications; a separate seller dashboard; seller profile and public shop; products/media; order management; delivery/contact settings; complete paginated CSV exports for orders and products; shop-metrics CSV.
+**Features:** Shopper-to-seller application from My Shop; role-preserving review status and notes; approve/reject; application notifications; a separate seller dashboard; seller profile and public shop; ordered shop video/photo galleries; per-product photo galleries; multi-photo updates and individual reels; editable seller media and posts; order management; delivery/contact settings; complete paginated CSV exports for orders and products; shop-metrics CSV.
 
 - **APP-01 — Apply without a second account.** As a shopper, I want to use my existing account to request seller access.
   - Acceptance: account remains a shopper until the seller application is approved; admin/superadmin accounts cannot apply; required business, contact, address, district, category, delivery, and policy data is validated.
@@ -98,6 +98,10 @@ Help people discover products from local Tamil Nadu shops, help local sellers pu
   - Acceptance: overview counts come from seller-scoped API data; all order history and product records are paginated; management actions remain owner- and approval-checked by the API.
 - **SELL-05 — Export shop records.** As an approved seller, I want CSV downloads for all orders, active products, and shop metrics.
   - Acceptance: exports paginate through every available order/product record; order CSV contains only order-fulfilment fields and warns that delivery contact/address data is sensitive; CSV values are escaped against spreadsheet formula injection; exports are generated on demand and do not create extra server-side copies.
+- **SELL-06 — Manage shop media separately.** As an approved seller, I want independent shop videos, shop photos, and per-product photo galleries so I can tell my shop story without mis-tagging media as a product.
+  - Acceptance: sellers can upload, caption, replace, reorder, and delete owned media; shop videos/photos do not require product association; product photos require an active product from the seller's shop; the public shop shows videos, then photos, then products.
+- **SELL-07 — Publish and correct updates.** As an approved seller, I want multi-photo posts to stay together and reels to remain individual so shoppers can browse content clearly and I can fix mistakes.
+  - Acceptance: one post supports up to 5 photos or one video; photos are ordered within a post; duplicate assets prompt before a copy is retained; owners can edit captions and delete their posts and attached unused media; reels render as individual tiles.
 
 ### F. Orders, messages, and notifications
 

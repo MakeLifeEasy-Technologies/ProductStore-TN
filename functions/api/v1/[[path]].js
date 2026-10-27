@@ -1127,6 +1127,28 @@ async function publicSellerProfile(db, slug) {
       AND EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = product.id AND pv.is_active = 1 AND pv.available_quantity > 0)
     WHERE p.status = 'published' AND product.id IS NOT NULL
     ORDER BY p.created_at DESC, p.id DESC LIMIT 30`).bind(seller.id).all();
+  const gallery = await db.prepare(`SELECT gm.id, gm.media_kind, gm.product_id, gm.caption, gm.alt_text, gm.sort_order,
+      gm.created_at, a.id AS media_asset_id, a.content_type,
+      CASE WHEN a.content_type LIKE 'video/%' THEN 'video' ELSE 'image' END AS media_type
+    FROM seller_gallery_media gm JOIN seller_media_assets a ON a.id = gm.media_asset_id
+    WHERE gm.seller_id = ? AND (
+      gm.product_id IS NULL OR EXISTS (SELECT 1 FROM products p WHERE p.id = gm.product_id AND p.status = 'active')
+    )
+    ORDER BY gm.media_kind, gm.product_id, gm.sort_order, gm.created_at, gm.id`).bind(seller.id).all();
+  const postItems = await addCommunityPostPhotos(db, posts.results);
+  const productGallery = new Map();
+  for (const media of gallery.results) {
+    media.media_url = `/api/v1/media/${media.media_asset_id}`;
+    if (media.media_kind === 'product_photo') {
+      const items = productGallery.get(media.product_id) || [];
+      items.push(media);
+      productGallery.set(media.product_id, items);
+    }
+  }
+  const productsWithGallery = products.results.map((product) => ({
+    ...mapProduct(product),
+    gallery: productGallery.get(product.id) || [],
+  }));
   return json({
     seller: {
       ...seller,
@@ -1137,8 +1159,11 @@ async function publicSellerProfile(db, slug) {
       follower_count: Number(seller.follower_count || 0),
       seller_score: Number(seller.seller_score || 0),
     },
-    products: products.results.map(mapProduct),
-    posts: posts.results.map((post) => ({
+    products: productsWithGallery,
+    gallery: gallery.results
+      .filter((media) => media.product_id === null)
+      .map((media) => ({ ...media, media_url: `/api/v1/media/${media.media_asset_id}` })),
+    posts: postItems.map((post) => ({
       ...post,
       attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
       attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
@@ -1147,6 +1172,23 @@ async function publicSellerProfile(db, slug) {
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${seller.district}, Tamil Nadu`)}`
       : null,
   });
+}
+
+async function addCommunityPostPhotos(db, posts) {
+  if (!posts.length) return posts;
+  const ids = posts.map((post) => post.id);
+  const placeholders = ids.map(() => '?').join(', ');
+  const result = await db.prepare(`SELECT pm.post_id, a.id AS media_asset_id, pm.sort_order
+    FROM community_post_media pm JOIN community_media_assets a ON a.id = pm.media_asset_id
+    WHERE pm.post_id IN (${placeholders})
+    ORDER BY pm.post_id, pm.sort_order, pm.created_at, pm.id`).bind(...ids).all();
+  const photosByPost = new Map();
+  for (const photo of result.results) {
+    const photos = photosByPost.get(photo.post_id) || [];
+    photos.push({ ...photo, media_url: `/api/v1/community-media/${photo.media_asset_id}` });
+    photosByPost.set(photo.post_id, photos);
+  }
+  return posts.map((post) => ({ ...post, photos: photosByPost.get(post.id) || [] }));
 }
 
 async function publicCommunityProfile(db, viewer, userId) {
@@ -1182,7 +1224,7 @@ async function publicCommunityProfile(db, viewer, userId) {
        OR (blocker_user_id = ? AND blocked_user_id = ?)`)
     .bind(viewerId, userId, userId, viewerId).first() : null;
   if (blocked) throw new HttpError(404, 'Profile was not found.');
-  const posts = await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at,
+  const postResult = await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at,
       p.attachment_media_id, p.attachment_video_id, product.id AS product_id, product.name AS product_name,
       product.media_url AS product_media_url,
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
@@ -1194,6 +1236,7 @@ async function publicCommunityProfile(db, viewer, userId) {
       AND (NOT EXISTS (SELECT 1 FROM seller_members sm2 WHERE sm2.user_id = p.author_user_id AND sm2.role = 'owner' AND sm2.status = 'active') OR product.id IS NOT NULL)
     ORDER BY p.created_at DESC, p.id DESC LIMIT 50`)
     .bind(userId).all();
+  const posts = await addCommunityPostPhotos(db, postResult.results);
   return json({
     user: {
       ...user,
@@ -1203,7 +1246,7 @@ async function publicCommunityProfile(db, viewer, userId) {
       viewer_follows: Boolean(user.viewer_follows),
       role: user.is_superadmin ? 'superadmin' : user.is_admin ? 'admin' : user.account_type === 'buyer' ? 'shopper' : user.account_type,
     },
-    posts: posts.results.map((post) => ({
+    posts: posts.map((post) => ({
       ...post,
       attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
       attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
@@ -1883,7 +1926,7 @@ async function listSellerProducts(db, auth, url = new URL('https://store.example
   };
   const rows = await db.prepare(`${PRODUCT_SELECT} AND s.id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?`)
     .bind(seller.id, limit, offset).all();
-  const posts = offset === 0 ? await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at, p.product_id,
+  const postResult = offset === 0 ? await db.prepare(`SELECT p.id, p.post_type, p.body, p.created_at, p.product_id,
       product.name AS product_name, p.attachment_media_id, p.attachment_video_id,
       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id = p.id) AS like_count,
       (SELECT COUNT(*) FROM community_post_reposts r WHERE r.post_id = p.id) AS repost_count
@@ -1892,12 +1935,13 @@ async function listSellerProducts(db, auth, url = new URL('https://store.example
     LEFT JOIN products product ON product.id = p.product_id
     WHERE p.author_user_id = ? AND p.status = 'published'
     ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).bind(seller.id, auth.user.id).all() : { results: [] };
+  const posts = await addCommunityPostPhotos(db, postResult.results);
   return json({
     items: rows.results.map(mapProduct),
     total: summary.total,
     summary,
     next_offset: offset + rows.results.length < summary.total ? offset + rows.results.length : null,
-    posts: posts.results.map((post) => ({
+    posts: posts.map((post) => ({
       ...post,
       attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
       attachment_video_url: post.attachment_video_id ? `/api/v1/community-media/${post.attachment_video_id}` : null,
@@ -2000,6 +2044,212 @@ async function uploadSellerMedia(request, env, auth) {
   return json({ id: mediaId, media_url: `/api/v1/media/${mediaId}`, media_type: mediaType }, 201);
 }
 
+async function sellerGallery(db, auth) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const result = await db.prepare(`SELECT gm.id, gm.media_kind, gm.product_id, gm.caption, gm.alt_text, gm.sort_order,
+      gm.created_at, a.id AS media_asset_id, a.content_type, a.byte_size, p.name AS product_name
+    FROM seller_gallery_media gm JOIN seller_media_assets a ON a.id = gm.media_asset_id
+    LEFT JOIN products p ON p.id = gm.product_id
+    WHERE gm.seller_id = ?
+    ORDER BY gm.media_kind, gm.product_id, gm.sort_order, gm.created_at, gm.id`).bind(seller.id).all();
+  return json({ items: result.results.map((item) => ({
+    ...item,
+    media_url: `/api/v1/media/${item.media_asset_id}`,
+    media_type: item.content_type.startsWith('video/') ? 'video' : 'image',
+  })) });
+}
+
+async function uploadSellerGalleryMedia(request, env, auth) {
+  const seller = await sellerForUser(env.DB, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Product media storage is not configured yet.');
+  if (Number(request.headers.get('Content-Length') || 0) > MAX_VIDEO_BYTES + 1_000_000) {
+    throw new HttpError(413, 'Videos must be 40 MB or smaller.');
+  }
+  let form;
+  try { form = await request.formData(); } catch { throw new HttpError(400, 'Choose a valid photo or video.'); }
+  const file = form.get('file');
+  const mediaKind = String(form.get('media_kind') || '');
+  const productId = String(form.get('product_id') || '');
+  const caption = String(form.get('caption') || '').trim();
+  const altText = String(form.get('alt_text') || '').trim();
+  const replaceId = String(form.get('replace_id') || '');
+  if (!file || typeof file.arrayBuffer !== 'function' || file.size < 1) {
+    throw new HttpError(422, 'Choose a photo or video file to upload.');
+  }
+  if (!['shop_photo', 'shop_video', 'product_photo'].includes(mediaKind) ||
+      (mediaKind === 'product_photo' ? !/^[0-9a-f-]{36}$/i.test(productId) : Boolean(productId))) {
+    throw new HttpError(422, 'Choose a valid shop or product gallery.');
+  }
+  if (caption.length > 300 || altText.length > 200) {
+    throw new HttpError(422, 'Captions must be 300 characters and alternative text 200 characters or fewer.');
+  }
+  if (mediaKind === 'product_photo' && !await env.DB.prepare(
+    "SELECT id FROM products WHERE id = ? AND seller_id = ? AND status = 'active'",
+  ).bind(productId, seller.id).first()) {
+    throw new HttpError(404, 'Choose an active product from your shop.');
+  }
+  const previous = replaceId
+    ? await env.DB.prepare(`SELECT gm.id, gm.media_asset_id, gm.sort_order, gm.caption, gm.alt_text, a.storage_key
+      FROM seller_gallery_media gm JOIN seller_media_assets a ON a.id = gm.media_asset_id
+      WHERE gm.id = ? AND gm.seller_id = ? AND gm.media_kind = ? AND gm.product_id IS ?`)
+      .bind(replaceId, seller.id, mediaKind, productId || null).first()
+    : null;
+  if (replaceId && !previous) throw new HttpError(404, 'The gallery item to replace was not found.');
+  const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+  const isVideo = ['video/mp4', 'video/webm'].includes(file.type);
+  if ((mediaKind === 'shop_photo' || mediaKind === 'product_photo') && !isImage) {
+    throw new HttpError(422, 'Choose a JPEG, PNG, or WebP photo.');
+  }
+  if (mediaKind === 'shop_video' && (!isVideo || env.SELLER_VIDEO_UPLOADS_ENABLED !== 'true')) {
+    throw new HttpError(422, 'Choose an enabled MP4 or WebM shop video.');
+  }
+  if (file.size > (isImage ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES)) {
+    throw new HttpError(413, isImage ? 'Photos must be 10 MB or smaller.' : 'Videos must be 40 MB or smaller.');
+  }
+  const mediaLimit = configuredLimit(env, 'SELLER_MEDIA_ASSET_LIMIT', PILOT_LIMIT_DEFAULTS.sellerMediaPerSeller);
+  await rateLimit(env.DB, request, 'seller-gallery-upload', 20, 3600, auth.user.id);
+  const mediaCount = await env.DB.prepare(`SELECT COUNT(*) AS asset_count FROM seller_media_assets
+    WHERE seller_id = ? AND id != COALESCE(?, '')`).bind(seller.id, previous?.media_asset_id || null).first();
+  if (Number(mediaCount?.asset_count || 0) >= mediaLimit) {
+    throw new HttpError(409, `This shop has reached its ${mediaLimit}-media-file pilot limit.`);
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const extension = mediaFileType(bytes, file.type);
+  if (!extension) throw new HttpError(422, 'The file contents do not match a supported image or video format.');
+  const hashDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const contentHash = Array.from(hashDigest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const duplicate = await env.DB.prepare(`SELECT 1 FROM seller_media_assets
+    WHERE seller_id = ? AND content_hash = ? AND id != COALESCE(?, '') LIMIT 1`)
+    .bind(seller.id, contentHash, previous?.media_asset_id || null).first();
+  const mediaId = uuid();
+  const galleryId = uuid();
+  const storageKey = `${seller.id}/${mediaId}.${extension}`;
+  await putMediaObject(env.PRODUCT_MEDIA, storageKey, bytes, file.type, 'public, max-age=31536000, immutable');
+  try {
+    const result = await env.DB.batch([
+      env.DB.prepare(`INSERT INTO seller_media_assets (id, seller_id, storage_key, content_type, byte_size, content_hash)
+        SELECT ?, ?, ?, ?, ?, ? WHERE
+          (SELECT COUNT(*) FROM seller_media_assets WHERE seller_id = ? AND id != COALESCE(?, '')) < ?`).bind(
+        mediaId, seller.id, storageKey, file.type, file.size, contentHash, seller.id, previous?.media_asset_id || null, mediaLimit),
+      env.DB.prepare(`INSERT INTO seller_gallery_media
+        (id, seller_id, media_asset_id, media_kind, product_id, caption, alt_text, sort_order)
+        SELECT ?, ?, ?, ?, ?, ?, ?,
+          COALESCE((SELECT sort_order FROM seller_gallery_media WHERE id = ? AND seller_id = ?),
+            (SELECT MAX(sort_order) + 1 FROM seller_gallery_media
+            WHERE seller_id = ? AND media_kind = ? AND product_id IS ?), 0)
+        WHERE EXISTS (SELECT 1 FROM seller_media_assets WHERE id = ? AND seller_id = ?)
+          AND (? IS NULL OR EXISTS (SELECT 1 FROM products WHERE id = ? AND seller_id = ? AND status = 'active'))`)
+        .bind(galleryId, seller.id, mediaId, mediaKind, productId || null, caption || previous?.caption || '', altText || previous?.alt_text || '',
+          previous?.id || null, seller.id, seller.id, mediaKind, productId || null, mediaId, seller.id,
+          productId || null, productId || null, seller.id),
+      ...(previous ? [env.DB.prepare('DELETE FROM seller_gallery_media WHERE id = ? AND seller_id = ?')
+        .bind(previous.id, seller.id)] : []),
+    ]);
+    if (!result[0]?.meta?.changes || !result[1]?.meta?.changes) {
+      throw new HttpError(409, 'The upload could not be added to this gallery. Please refresh and try again.');
+    }
+  } catch (error) {
+    await env.DB.prepare('DELETE FROM seller_media_assets WHERE id = ? AND seller_id = ?')
+      .bind(mediaId, seller.id).run();
+    try { await env.PRODUCT_MEDIA.delete(storageKey); } catch (cleanupError) {
+      console.error('Could not remove a rejected seller gallery upload from R2', cleanupError);
+    }
+    if (error instanceof HttpError) throw error;
+    console.error('Could not save seller gallery metadata to D1', error);
+    throw new HttpError(503, 'The gallery upload could not be registered. Please try again later.');
+  }
+  if (previous) {
+    const coverUse = await env.DB.prepare(`SELECT 1 FROM products WHERE
+      media_url = ? OR media_url LIKE ? LIMIT 1`)
+      .bind(`/api/v1/media/${previous.media_asset_id}`, `%/api/v1/media/${previous.media_asset_id}`).first();
+    if (!coverUse) {
+      await env.DB.prepare('DELETE FROM seller_media_assets WHERE id = ? AND seller_id = ?')
+        .bind(previous.media_asset_id, seller.id).run();
+      try { await env.PRODUCT_MEDIA.delete(previous.storage_key); } catch (error) {
+        console.error('Could not remove replaced seller gallery media from R2', error);
+        throw new HttpError(503, 'The replacement was saved, but the old file could not be cleaned up.');
+      }
+    }
+  }
+  return json({
+    id: galleryId,
+    media_asset_id: mediaId,
+    media_kind: mediaKind,
+    product_id: productId || null,
+    caption: caption || previous?.caption || '',
+    alt_text: altText,
+    media_url: `/api/v1/media/${mediaId}`,
+    media_type: isImage ? 'image' : 'video',
+    duplicate_existing: Boolean(duplicate),
+  }, 201);
+}
+
+async function updateSellerGalleryMedia(request, db, auth, galleryId) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const body = await readJson(request);
+  if (typeof body.caption !== 'string' || body.caption.trim().length > 300 ||
+      typeof body.alt_text !== 'string' || body.alt_text.trim().length > 200) {
+    throw new HttpError(422, 'Captions must be 300 characters and alternative text 200 characters or fewer.');
+  }
+  const result = await db.prepare(`UPDATE seller_gallery_media SET caption = ?, alt_text = ?
+    WHERE id = ? AND seller_id = ?`).bind(body.caption.trim(), body.alt_text.trim(), galleryId, seller.id).run();
+  if (!result.meta?.changes) throw new HttpError(404, 'That gallery item was not found in your shop.');
+  return json({ id: galleryId, caption: body.caption.trim(), alt_text: body.alt_text.trim() });
+}
+
+async function reorderSellerGallery(request, db, auth) {
+  const seller = await sellerForUser(db, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const body = await readJson(request);
+  const { media_kind: mediaKind, product_id: productId = null, item_ids: itemIds } = body;
+  if (!['shop_photo', 'shop_video', 'product_photo'].includes(mediaKind) ||
+      !Array.isArray(itemIds) || itemIds.length > 100 ||
+      itemIds.some((id) => typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) ||
+      new Set(itemIds).size !== itemIds.length ||
+      (mediaKind === 'product_photo' ? !/^[0-9a-f-]{36}$/i.test(String(productId || '')) : productId !== null)) {
+    throw new HttpError(422, 'Choose a valid gallery and item order.');
+  }
+  const existing = await db.prepare(`SELECT id FROM seller_gallery_media
+    WHERE seller_id = ? AND media_kind = ? AND product_id IS ?`)
+    .bind(seller.id, mediaKind, productId).all();
+  const currentIds = existing.results.map((item) => item.id);
+  if (currentIds.length !== itemIds.length || currentIds.some((id) => !itemIds.includes(id))) {
+    throw new HttpError(409, 'The gallery changed while you were editing it. Refresh and reorder again.');
+  }
+  if (itemIds.length) {
+    await db.batch(itemIds.map((id, index) => db.prepare(
+      'UPDATE seller_gallery_media SET sort_order = ? WHERE id = ? AND seller_id = ?',
+    ).bind(index, id, seller.id)));
+  }
+  return json({ saved: true, count: itemIds.length });
+}
+
+async function deleteSellerGalleryMedia(env, auth, galleryId) {
+  const seller = await sellerForUser(env.DB, auth.user.id);
+  if (!seller || seller.status !== 'active') throw new HttpError(403, 'An approved seller account is required.');
+  const item = await env.DB.prepare(`SELECT gm.media_asset_id, a.storage_key
+    FROM seller_gallery_media gm JOIN seller_media_assets a ON a.id = gm.media_asset_id
+    WHERE gm.id = ? AND gm.seller_id = ?`).bind(galleryId, seller.id).first();
+  if (!item) throw new HttpError(404, 'That gallery item was not found in your shop.');
+  await env.DB.prepare('DELETE FROM seller_gallery_media WHERE id = ? AND seller_id = ?')
+    .bind(galleryId, seller.id).run();
+  const stillUsed = await env.DB.prepare(`SELECT 1 FROM products
+    WHERE media_url = ? OR media_url LIKE ? LIMIT 1`)
+    .bind(`/api/v1/media/${item.media_asset_id}`, `%/api/v1/media/${item.media_asset_id}`).first();
+  if (!stillUsed) {
+    await env.DB.prepare('DELETE FROM seller_media_assets WHERE id = ? AND seller_id = ?')
+      .bind(item.media_asset_id, seller.id).run();
+    try { await env.PRODUCT_MEDIA?.delete(item.storage_key); } catch (error) {
+      console.error('Could not remove deleted seller gallery media from R2', error);
+      throw new HttpError(503, 'The gallery item was removed, but its stored file could not be cleaned up.');
+    }
+  }
+  return json({ deleted: true });
+}
+
 async function uploadCommunityMedia(request, env, auth) {
   if (!env.PRODUCT_MEDIA) throw new HttpError(503, 'Community media storage is not configured.');
   if (Number(request.headers.get('Content-Length') || 0) > MAX_VIDEO_BYTES + 1_000_000) {
@@ -2029,14 +2279,18 @@ async function uploadCommunityMedia(request, env, auth) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const extension = mediaFileType(bytes, file.type);
   if (!extension) throw new HttpError(422, 'The file contents do not match a supported image or video format.');
+  const hashDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const contentHash = Array.from(hashDigest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const duplicate = await env.DB.prepare(`SELECT 1 FROM ${table}
+    WHERE owner_user_id = ? AND content_hash = ? LIMIT 1`).bind(auth.user.id, contentHash).first();
   const mediaId = uuid();
   const storageKey = `community/${auth.user.id}/${mediaId}.${extension}`;
   await putMediaObject(env.PRODUCT_MEDIA, storageKey, bytes, file.type, 'private, no-store');
   try {
-    const result = await env.DB.prepare(`INSERT INTO ${table} (id, owner_user_id, storage_key, content_type, byte_size)
-      SELECT ?, ?, ?, ?, ?
+    const result = await env.DB.prepare(`INSERT INTO ${table} (id, owner_user_id, storage_key, content_type, byte_size, content_hash)
+      SELECT ?, ?, ?, ?, ?, ?
       WHERE (SELECT COUNT(*) FROM ${table} WHERE owner_user_id = ?) < ?`)
-      .bind(mediaId, auth.user.id, storageKey, file.type, file.size, auth.user.id, mediaLimit).run();
+      .bind(mediaId, auth.user.id, storageKey, file.type, file.size, contentHash, auth.user.id, mediaLimit).run();
     if (!result.meta.changes) throw new HttpError(409, `You have reached the ${mediaLimit}-file community pilot limit.`);
   } catch (error) {
     try {
@@ -2048,7 +2302,7 @@ async function uploadCommunityMedia(request, env, auth) {
     console.error('Could not save community media metadata to D1', error);
     throw new HttpError(503, 'The community media could not be registered in the marketplace database. The upload was not saved. Please try later or email info@makelifeeasy.co.in.');
   }
-  return json({ id: mediaId, media_type: isVideo ? 'video' : 'image' }, 201);
+  return json({ id: mediaId, media_type: isVideo ? 'video' : 'image', duplicate_existing: Boolean(duplicate) }, 201);
 }
 
 async function serveCommunityMedia(request, env, auth, mediaId) {
@@ -2063,7 +2317,8 @@ async function serveCommunityMedia(request, env, auth, mediaId) {
       SELECT id, storage_key, content_type, byte_size FROM community_media_assets
       UNION ALL
       SELECT id, storage_key, content_type, byte_size FROM community_video_assets
-    ) a JOIN community_posts p ON (p.attachment_media_id = a.id OR p.attachment_video_id = a.id)
+    ) a JOIN community_posts p ON (p.attachment_media_id = a.id OR p.attachment_video_id = a.id OR
+      EXISTS (SELECT 1 FROM community_post_media pm WHERE pm.media_asset_id = a.id AND pm.post_id = p.id))
       AND p.status = 'published'
     WHERE a.id = ? ${accessFilter}`);
   const asset = viewerId ? await statement.bind(mediaId, viewerId, viewerId).first() : await statement.bind(mediaId).first();
@@ -2076,9 +2331,13 @@ async function deleteUnusedCommunityMedia(env, auth, mediaId) {
     ['community_media_assets', 'attachment_media_id'],
     ['community_video_assets', 'attachment_video_id'],
   ]) {
+    const childReference = table === 'community_media_assets'
+      ? 'AND NOT EXISTS (SELECT 1 FROM community_post_media pm WHERE pm.media_asset_id = a.id)'
+      : '';
     const asset = await env.DB.prepare(`SELECT storage_key FROM ${table} a
       WHERE a.id = ? AND a.owner_user_id = ?
-        AND NOT EXISTS (SELECT 1 FROM community_posts p WHERE p.${attachmentColumn} = a.id)`)
+        AND NOT EXISTS (SELECT 1 FROM community_posts p WHERE p.${attachmentColumn} = a.id)
+        ${childReference}`)
       .bind(mediaId, auth.user.id).first();
     if (!asset) continue;
     await env.DB.prepare(`DELETE FROM ${table} WHERE id = ? AND owner_user_id = ?`)
@@ -2991,6 +3250,7 @@ async function communityFeed(db, auth, url) {
       return true;
     }).slice(0, limit);
   }
+  items = await addCommunityPostPhotos(db, items);
   return json({ items: items.map((post) => ({
     ...post,
     attachment_media_url: post.attachment_media_id ? `/api/v1/community-media/${post.attachment_media_id}` : null,
@@ -3029,11 +3289,30 @@ async function createCommunityPost(request, db, auth) {
   }
   let attachmentMediaId = null;
   let attachmentVideoId = null;
+  const photoIds = body.photo_ids == null ? [] : body.photo_ids;
+  if (!Array.isArray(photoIds) || photoIds.length > 5 ||
+      photoIds.some((id) => typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) ||
+      new Set(photoIds).size !== photoIds.length) {
+    throw new HttpError(422, 'Choose up to 5 different photos for this post.');
+  }
+  if (photoIds.length && (body.attachment_media_id || body.attachment_video_id)) {
+    throw new HttpError(422, 'Use the multi-photo attachment list or a single legacy attachment, not both.');
+  }
+  if (photoIds.length) {
+    for (const photoId of photoIds) {
+      const asset = await db.prepare(`SELECT id FROM community_media_assets WHERE id = ? AND owner_user_id = ?
+        AND NOT EXISTS (SELECT 1 FROM community_posts WHERE attachment_media_id = ?)
+        AND NOT EXISTS (SELECT 1 FROM community_post_media WHERE media_asset_id = ?)`)
+        .bind(photoId, auth.user.id, photoId, photoId).first();
+      if (!asset) throw new HttpError(422, 'One of the selected photos is unavailable or already attached to a post.');
+    }
+  }
   if (body.attachment_media_id != null && body.attachment_media_id !== '') {
     if (typeof body.attachment_media_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.attachment_media_id)) throw new HttpError(422, 'The photo attachment is invalid.');
     const asset = await db.prepare(`SELECT id FROM community_media_assets WHERE id = ? AND owner_user_id = ?
-      AND NOT EXISTS (SELECT 1 FROM community_posts WHERE attachment_media_id = ?)`)
-      .bind(body.attachment_media_id, auth.user.id, body.attachment_media_id).first();
+      AND NOT EXISTS (SELECT 1 FROM community_posts WHERE attachment_media_id = ?)
+      AND NOT EXISTS (SELECT 1 FROM community_post_media WHERE media_asset_id = ?)`)
+      .bind(body.attachment_media_id, auth.user.id, body.attachment_media_id, body.attachment_media_id).first();
     if (!asset) throw new HttpError(422, 'That photo is unavailable or already attached to a post.');
     attachmentMediaId = asset.id;
   }
@@ -3046,15 +3325,67 @@ async function createCommunityPost(request, db, auth) {
     if (!asset) throw new HttpError(422, 'That video is unavailable or already attached to a post.');
     attachmentVideoId = asset.id;
   }
-  if (!text && !attachmentMediaId && !attachmentVideoId) throw new HttpError(422, 'Add a message, photo, or video before sharing.');
+  if (photoIds.length && attachmentVideoId) throw new HttpError(422, 'A post can contain multiple photos or one video, not both.');
+  if (!text && !attachmentMediaId && !attachmentVideoId && !photoIds.length) throw new HttpError(422, 'Add a message, photo, or video before sharing.');
   await rateLimit(db, request, 'community-post-create', 5, 3600, auth.user.id);
   const id = uuid();
-  await db.prepare(`INSERT INTO community_posts
+  const postInsert = db.prepare(`INSERT INTO community_posts
       (id, author_user_id, district_id, post_type, body, product_id, attachment_media_id, attachment_video_id)
       SELECT ?, u.id, u.shopping_district_id, ?, ?, ?, ?, ? FROM users u WHERE u.id = ? AND u.status = 'active'`)
-    .bind(id, postType, text, productId, attachmentMediaId, attachmentVideoId, auth.user.id).run();
+    .bind(id, postType, text, productId, attachmentMediaId, attachmentVideoId, auth.user.id);
+  const statements = [postInsert, ...photoIds.map((photoId, index) => db.prepare(
+    'INSERT INTO community_post_media (id, post_id, media_asset_id, sort_order) VALUES (?, ?, ?, ?)',
+  ).bind(uuid(), id, photoId, index))];
+  await db.batch(statements);
   return json({ id, post_type: postType, body: text, product_id: productId,
-    attachment_media_id: attachmentMediaId, attachment_video_id: attachmentVideoId }, 201);
+    attachment_media_id: attachmentMediaId, attachment_video_id: attachmentVideoId, photo_ids: photoIds }, 201);
+}
+
+async function updateOwnCommunityPost(request, db, auth, postId) {
+  const body = await readJson(request);
+  if (typeof body.body !== 'string' || body.body.trim().length > 1200) {
+    throw new HttpError(422, 'Post text must be 1,200 characters or fewer.');
+  }
+  const result = await db.prepare(`UPDATE community_posts SET body = ?, updated_at = ?
+    WHERE id = ? AND author_user_id = ? AND status = 'published'`)
+    .bind(body.body.trim(), new Date().toISOString(), postId, auth.user.id).run();
+  if (!result.meta?.changes) throw new HttpError(404, 'Your published post was not found.');
+  return json({ id: postId, body: body.body.trim() });
+}
+
+async function deleteOwnCommunityPost(env, auth, postId) {
+  const post = await env.DB.prepare(`SELECT id, attachment_media_id, attachment_video_id
+    FROM community_posts WHERE id = ? AND author_user_id = ?`)
+    .bind(postId, auth.user.id).first();
+  if (!post) throw new HttpError(404, 'Your post was not found.');
+  const photos = await env.DB.prepare(`SELECT a.id, a.storage_key FROM community_post_media pm
+    JOIN community_media_assets a ON a.id = pm.media_asset_id WHERE pm.post_id = ?`)
+    .bind(postId).all();
+  const legacyPhoto = post.attachment_media_id
+    ? await env.DB.prepare('SELECT id, storage_key FROM community_media_assets WHERE id = ? AND owner_user_id = ?')
+      .bind(post.attachment_media_id, auth.user.id).first() : null;
+  const video = post.attachment_video_id
+    ? await env.DB.prepare('SELECT id, storage_key FROM community_video_assets WHERE id = ? AND owner_user_id = ?')
+      .bind(post.attachment_video_id, auth.user.id).first() : null;
+  await env.DB.prepare('DELETE FROM community_posts WHERE id = ? AND author_user_id = ?')
+    .bind(postId, auth.user.id).run();
+  const assets = [...photos.results, ...(legacyPhoto ? [legacyPhoto] : []), ...(video ? [{ ...video, video: true }] : [])];
+  for (const asset of assets) {
+    const table = asset.video ? 'community_video_assets' : 'community_media_assets';
+    const used = asset.video
+      ? await env.DB.prepare('SELECT 1 FROM community_posts WHERE attachment_video_id = ? LIMIT 1').bind(asset.id).first()
+      : await env.DB.prepare(`SELECT 1 FROM community_posts p WHERE p.attachment_media_id = ?
+          UNION ALL SELECT 1 FROM community_post_media WHERE media_asset_id = ? LIMIT 1`)
+        .bind(asset.id, asset.id).first();
+    if (used) continue;
+    await env.DB.prepare(`DELETE FROM ${table} WHERE id = ? AND owner_user_id = ?`)
+      .bind(asset.id, auth.user.id).run();
+    try { await env.PRODUCT_MEDIA?.delete(asset.storage_key); } catch (error) {
+      console.error('Could not remove deleted community post media from R2', error);
+      throw new HttpError(503, 'The post was deleted, but media cleanup is still pending.');
+    }
+  }
+  return json({ deleted: true });
 }
 
 async function setCommunityInteraction(db, auth, postId, table, active) {
@@ -3856,6 +4187,27 @@ async function handleRequest(request, env) {
     const active = await requireMutation(request, env);
     return uploadSellerMedia(request, env, active);
   }
+  if (method === 'GET' && path === '/api/v1/seller/gallery') {
+    if (!auth) throw new HttpError(401, 'Sign in to continue.');
+    return sellerGallery(env.DB, auth);
+  }
+  if (method === 'POST' && path === '/api/v1/seller/gallery') {
+    const active = await requireMutation(request, env);
+    return uploadSellerGalleryMedia(request, env, active);
+  }
+  if (method === 'PUT' && path === '/api/v1/seller/gallery/order') {
+    const active = await requireMutation(request, env);
+    return reorderSellerGallery(request, env.DB, active);
+  }
+  const sellerGalleryItem = path.match(/^\/api\/v1\/seller\/gallery\/([0-9a-f-]{36})$/i);
+  if (method === 'PATCH' && sellerGalleryItem) {
+    const active = await requireMutation(request, env);
+    return updateSellerGalleryMedia(request, env.DB, active, sellerGalleryItem[1]);
+  }
+  if (method === 'DELETE' && sellerGalleryItem) {
+    const active = await requireMutation(request, env);
+    return deleteSellerGalleryMedia(env, active, sellerGalleryItem[1]);
+  }
   const sellerProduct = path.match(/^\/api\/v1\/seller\/products\/([0-9a-f-]{36})$/i);
   if (method === 'PATCH' && sellerProduct) {
     const active = await requireMutation(request, env);
@@ -3875,6 +4227,15 @@ async function handleRequest(request, env) {
     return json({ id: sellerProduct[1], status: 'archived' });
   }
   const sellerPostTag = path.match(/^\/api\/v1\/community\/posts\/([0-9a-f-]{36})\/product-tag$/i);
+  const ownCommunityPost = path.match(/^\/api\/v1\/community\/posts\/([0-9a-f-]{36})$/i);
+  if (method === 'PATCH' && ownCommunityPost) {
+    const active = await requireMutation(request, env);
+    return updateOwnCommunityPost(request, env.DB, active, ownCommunityPost[1]);
+  }
+  if (method === 'DELETE' && ownCommunityPost) {
+    const active = await requireMutation(request, env);
+    return deleteOwnCommunityPost(env, active, ownCommunityPost[1]);
+  }
   if (method === 'PATCH' && sellerPostTag) {
     const active = await requireMutation(request, env);
     const seller = await sellerForUser(env.DB, active.user.id);

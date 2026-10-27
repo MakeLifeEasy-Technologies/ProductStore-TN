@@ -178,6 +178,7 @@ function authenticatedEnv({
   communityMediaCount = 0,
   communityVideoMediaCount = 0,
   communityPost = { id: '00000000-0000-4000-8000-000000000099', author_user_id: 'post-author-id', status: 'published' },
+  communityPhotoAssets = [],
   communityReport = { id: '00000000-0000-4000-8000-000000000098' },
   reportInsertChanges = 1,
   productInsertChanges = 1,
@@ -216,6 +217,9 @@ function authenticatedEnv({
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_media_assets')) return { asset_count: communityMediaCount };
           if (sql.includes('SELECT COUNT(*) AS asset_count FROM community_video_assets')) return { asset_count: communityVideoMediaCount };
           if (sql.includes('SELECT id FROM community_video_assets WHERE id =')) return { id: call.values[0] };
+          if (sql.includes('SELECT id FROM community_media_assets WHERE id =')) {
+            return communityPhotoAssets.includes(call.values[0]) ? { id: call.values[0] } : null;
+          }
           if (sql.includes('SELECT id, author_user_id, status FROM community_posts WHERE id =')) return communityPost;
           if (sql.includes("FROM community_post_reports\n      WHERE id = ? AND post_id = ? AND status = 'open'")) return communityReport;
           if (sql.includes('SELECT id FROM categories WHERE code =')) return { id: 'category-id' };
@@ -742,6 +746,53 @@ test('seller media upload returns a conflict at the shop asset limit', async () 
   assert.match(result.error.message, /20-media-file pilot limit/);
 });
 
+test('seller gallery is restricted to approved seller accounts', async () => {
+  const shopper = authenticatedEnv({ accountType: 'buyer' });
+  const shopperSession = await sessionCookie('shop-gallery-shopper-session');
+  const denied = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/gallery', {
+      headers: { Cookie: shopperSession.cookie },
+    }),
+    env: shopper.env,
+  });
+  assert.equal(denied.status, 403);
+
+  const seller = authenticatedEnv();
+  const sellerSession = await sessionCookie('shop-gallery-seller-session');
+  const allowed = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/gallery', {
+      headers: { Cookie: sellerSession.cookie },
+    }),
+    env: seller.env,
+  });
+  assert.equal(allowed.status, 200);
+  assert.deepEqual(await allowed.json(), { items: [] });
+  assert.equal(seller.calls.some((call) => call.sql.includes('FROM seller_gallery_media')), true);
+});
+
+test('seller gallery reorder rejects item IDs outside the owner gallery', async () => {
+  const auth = authenticatedEnv();
+  const session = await sessionCookie('shop-gallery-reorder-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/seller/gallery/order', {
+      method: 'PUT',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        media_kind: 'shop_photo',
+        product_id: null,
+        item_ids: ['00000000-0000-4000-8000-000000000022'],
+      }),
+    }),
+    env: auth.env,
+  });
+  assert.equal(response.status, 409);
+});
+
 test('community photo upload returns a conflict at the account asset limit', async () => {
   const auth = authenticatedEnv({ communityMediaCount: 5 });
   auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
@@ -816,6 +867,63 @@ test('verified users can publish a community post with an owned video attachment
   assert.equal(response.status, 201);
   assert.equal(result.attachment_video_id, videoId);
   assert.equal(auth.calls.some((call) => call.sql.includes('attachment_video_id')), true);
+});
+
+test('verified users can publish a post with multiple owned photos in order', async () => {
+  const firstPhoto = '00000000-0000-4000-8000-000000000031';
+  const secondPhoto = '00000000-0000-4000-8000-000000000032';
+  const auth = authenticatedEnv({
+    accountType: 'buyer',
+    communityPhotoAssets: [firstPhoto, secondPhoto],
+  });
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const session = await sessionCookie('community-multi-photo-post-session');
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/community/posts', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://store.example',
+        Cookie: session.cookie,
+        'X-CSRF-Token': auth.csrfToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        post_type: 'update',
+        body: 'A carousel of shop photos',
+        photo_ids: [firstPhoto, secondPhoto],
+      }),
+    }),
+    env: auth.env,
+  });
+  const result = await response.json();
+  assert.equal(response.status, 201);
+  assert.deepEqual(result.photo_ids, [firstPhoto, secondPhoto]);
+  const photoInserts = auth.batchStatements.at(-1)
+    .filter((statement) => statement.sql.includes('INSERT INTO community_post_media'));
+  assert.equal(photoInserts.length, 2);
+  assert.deepEqual(photoInserts.map((statement) => statement.values[2]), [firstPhoto, secondPhoto]);
+  assert.deepEqual(photoInserts.map((statement) => statement.values[3]), [0, 1]);
+});
+
+test('community post rejects duplicate or unowned photos', async () => {
+  const photoId = '00000000-0000-4000-8000-000000000033';
+  const auth = authenticatedEnv({ accountType: 'buyer', communityPhotoAssets: [photoId] });
+  auth.env.COMMUNITY_FEATURES_ENABLED = 'true';
+  const session = await sessionCookie('community-duplicate-photo-session');
+  const request = (photoIds) => new Request('https://store.example/api/v1/community/posts', {
+    method: 'POST',
+    headers: {
+      Origin: 'https://store.example',
+      Cookie: session.cookie,
+      'X-CSRF-Token': auth.csrfToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ post_type: 'update', body: 'Photos', photo_ids: photoIds }),
+  });
+  const duplicate = await onRequest({ request: request([photoId, photoId]), env: auth.env });
+  assert.equal(duplicate.status, 422);
+  const unowned = await onRequest({ request: request(['00000000-0000-4000-8000-000000000034']), env: auth.env });
+  assert.equal(unowned.status, 422);
 });
 
 test('admin grants fail when the configured administrator cap is reached', async () => {

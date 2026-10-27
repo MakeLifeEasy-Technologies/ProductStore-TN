@@ -237,6 +237,20 @@ classDiagram
       status
       product_id
     }
+    class CommunityPostMedia {
+      post_id
+      media_asset_id
+      sort_order
+    }
+    class SellerGalleryMedia {
+      seller_id
+      media_asset_id
+      media_kind
+      product_id
+      caption
+      alt_text
+      sort_order
+    }
     class PostReport {
       post_id
       reporter_user_id
@@ -282,6 +296,11 @@ classDiagram
     User "1" --> "0..*" Notification
     User "1" --> "0..*" CommunityPost
     CommunityPost "1" --> "0..*" PostReport
+    CommunityPost "1" --> "0..*" CommunityPostMedia
+    MediaAsset "1" --> "0..*" CommunityPostMedia
+    Seller "1" --> "0..*" SellerGalleryMedia
+    MediaAsset "1" --> "0..1" SellerGalleryMedia
+    Product "1" --> "0..*" SellerGalleryMedia
     User "1" --> "0..*" PostReport : reporter
     User "1" --> "0..*" Conversation : participant
     Seller "1" --> "0..*" Conversation
@@ -378,6 +397,36 @@ sequenceDiagram
 ```
 
 Order exports include only fulfillment-relevant order and delivery fields. The UI warns sellers that downloaded contact/address data is private and should be securely stored.
+
+## 6a. Seller gallery and post media lifecycle
+
+```mermaid
+sequenceDiagram
+    actor Seller
+    participant UI as My Shop
+    participant API as Pages API
+    participant D1
+    participant R2
+    participant Visitor as Public shop visitor
+
+    Seller->>UI: Choose shop video, shop photo, or product photo gallery
+    UI->>API: Upload media with gallery kind, optional product, caption and alt text
+    API->>D1: Verify approved owner, product ownership and media quota
+    API->>R2: Store validated media bytes
+    API->>D1: Register asset hash and ordered gallery mapping
+    API-->>UI: Return saved gallery item and duplicate warning
+    Seller->>UI: Reorder, edit, replace, or delete an item
+    UI->>API: Submit owner-scoped gallery change
+    API->>D1: Verify ownership and persist change
+    API-->>UI: Return explicit result
+    Visitor->>UI: Open public shop
+    UI->>API: Load ordered seller galleries, products and posts
+    API->>D1: Read only active seller-owned media and active products
+    API-->>UI: Return media URLs and stable ordering
+    UI-->>Visitor: Show videos, timed photo carousel, grouped products, updates and individual reels
+```
+
+Photo posts store ordered media mappings under one post and keep a single caption and engagement record. Video posts remain individual reels. Replacement preserves gallery position; deletion removes the managed asset only when it is not still referenced by a product cover or another post.
 
 ## 7. COD order and status notification sequence
 

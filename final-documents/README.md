@@ -21,12 +21,13 @@ The deployment is a production pilot, not a final launch sign-off. Recheck curre
 1. [Operator FAQ and release handover](./ProductStore-TN-Operator-FAQ-and-Release-Handover.md) — deployment facts, settings, and operating questions.
 2. [Feature, testing, and security report](./ProductStore-TN-1.0.0-Release-Feature-Security-Testing-Report.md) — behavior, current verification evidence, and known limits.
 3. [Product features and user stories](./PRODUCT-FEATURES-AND-USER-STORIES.md) — role responsibilities, acceptance criteria, and feature traceability.
-4. [UML system models](./UML-SYSTEM-MODELS.md) — product context, components, domain, sequences, and state machines.
-5. [End-to-end architecture](./END-TO-END-ARCHITECTURE.md) — request flow, integrations, and implementation boundaries.
-6. [Zero Trust and security posture](./ZERO-TRUST-AND-SECURITY.md) — implemented controls and operational responsibilities.
-7. [Pilot capacity](./PILOT-CAPACITY.md) — enforced quotas and storage caveats.
-8. [Worldwide release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md) — future expansion checks; not a sign-off for the current pilot.
-9. [Deployment and secrets guide](./RELEASE-DEPLOYMENT-GUIDE.md) — Cloudflare setup, migrations, deployment, and acceptance checks.
+4. [Seller shop media guide and recommendations](./SELLER-SHOP-MEDIA-GUIDE.md) — current seller media limitations, instructions for existing uploads, and a proposed gallery/reels experience.
+5. [UML system models](./UML-SYSTEM-MODELS.md) — product context, components, domain, sequences, and state machines.
+6. [End-to-end architecture](./END-TO-END-ARCHITECTURE.md) — request flow, integrations, and implementation boundaries.
+7. [Zero Trust and security posture](./ZERO-TRUST-AND-SECURITY.md) — implemented controls and operational responsibilities.
+8. [Pilot capacity](./PILOT-CAPACITY.md) — enforced quotas and storage caveats.
+9. [Worldwide release checklist](./WORLDWIDE-RELEASE-CHECKLIST.md) — future expansion checks; not a sign-off for the current pilot.
+10. [Deployment and secrets guide](./RELEASE-DEPLOYMENT-GUIDE.md) — Cloudflare setup, migrations, deployment, and acceptance checks.
 
 ## Current application behavior
 
