@@ -2,17 +2,26 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const output = join(root, 'dist');
-const files = ['index.html', 'app.js', 'chat-crypto.mjs', 'styles.css', 'media.css', 'favicon.svg'];
+const files = ['index.html', 'app.js', 'styles.css', 'media.css', 'landing.css', 'favicon.svg', '_headers'];
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 for (const file of files) cpSync(join(root, file), join(output, file));
-for (const directory of ['products', 'stickers', 'privacy']) {
+for (const directory of ['branding', 'products', 'stickers', 'privacy']) {
   cpSync(join(root, directory), join(output, directory), { recursive: true });
 }
+buildSync({
+  entryPoints: [join(root, 'app.js')],
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: ['es2022'],
+  outfile: join(output, 'app.js'),
+});
 
 const isPagesBuild = process.env.CF_PAGES === '1';
 const apiBaseUrl = JSON.stringify(process.env.API_BASE_URL || (isPagesBuild ? '/api/v1' : ''));
@@ -28,7 +37,13 @@ const runtimeConfig = `window.MLE_CONFIG = { API_BASE_URL: ${apiBaseUrl}, GOOGLE
 writeFileSync(join(output, 'runtime-config.js'), runtimeConfig);
 
 const contentHash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 12);
+const brandLogoPath = '/branding/product-store-animated-logo.svg';
+const brandLogoUrl = `${brandLogoPath}?v=${contentHash(readFileSync(join(root, 'branding/product-store-animated-logo.svg')))}`;
 const indexHtml = readFileSync(join(root, 'index.html'), 'utf8')
+  .replace('href="/styles.css"', `href="/styles.css?v=${contentHash(readFileSync(join(output, 'styles.css')))}"`)
+  .replace('href="/media.css"', `href="/media.css?v=${contentHash(readFileSync(join(output, 'media.css')))}"`)
+  .replace('href="/landing.css"', `href="/landing.css?v=${contentHash(readFileSync(join(output, 'landing.css')))}"`)
   .replace('src="/runtime-config.js"', `src="/runtime-config.js?v=${contentHash(runtimeConfig)}"`)
-  .replace('src="/app.js"', `src="/app.js?v=${contentHash(readFileSync(join(root, 'app.js')))}"`);
+  .replaceAll(brandLogoPath, brandLogoUrl)
+  .replace('src="/app.js"', `src="/app.js?v=${contentHash(readFileSync(join(output, 'app.js')))}"`);
 writeFileSync(join(output, 'index.html'), indexHtml);

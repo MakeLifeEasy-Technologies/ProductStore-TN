@@ -3,10 +3,62 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f8f8f5"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
   <title>Product Store — MakeLifeEasy</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/media.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/media.css"><link rel="stylesheet" href="/landing.css">
 </head>
 <body>
-  <div class="app-shell">
+  <main class="welcome-screen" id="welcomeScreen" aria-labelledby="welcomeTitle">
+    <div class="welcome-shell">
+      <header class="welcome-topbar">
+        <div class="welcome-brand">
+          <img src="/branding/product-store-animated-logo.svg" alt="">
+          <span>make<span>life</span>easy<small>PRODUCT STORE</small></span>
+        </div>
+        <div class="welcome-top-actions">
+          <button class="welcome-language-toggle" id="welcomeLanguageToggle" type="button" aria-label="Switch language to Tamil">தமிழ்</button>
+        </div>
+      </header>
+      <section class="welcome-content">
+        <div class="welcome-intro">
+          <div class="eyebrow"><span></span><span id="welcomeKicker">MADE WITH CARE IN TAMIL NADU</span></div>
+          <h1 id="welcomeTitle">Discover local.<br><em>Support local.</em></h1>
+          <p id="welcomeDescription">Find something made nearby, or bring your shop online.</p>
+          <button class="welcome-guide-link" type="button" data-action="welcome-guide">
+            <span class="welcome-guide-icon" aria-hidden="true">↓</span>
+            <span class="welcome-guide-copy"><strong id="welcomeHowItWorks">How it works</strong><small id="welcomeGuideNote">Simple steps for shoppers and sellers</small></span>
+          </button>
+        </div>
+        <div class="welcome-paths" id="welcomePaths">
+          <article class="welcome-path-card welcome-shopper">
+            <span class="welcome-card-icon" aria-hidden="true">⌕</span>
+            <div class="journey-card-kicker" id="shopperPathKicker">FOR SHOPPERS</div>
+            <h2 id="shopperPathTitle">Find something made nearby.</h2>
+            <p id="shopperPathDescription">Browse freely. Create an account when you’re ready to order.</p>
+            <ol>
+              <li id="shopperStepOne">Explore local finds</li>
+              <li id="shopperStepTwo">Choose a local shop</li>
+              <li id="shopperStepThree">Pay cash on delivery</li>
+            </ol>
+            <button class="button-dark" type="button" data-action="welcome-browse" id="welcomeExploreButton">Explore local finds <span>↘</span></button>
+          </article>
+          <article class="welcome-path-card welcome-seller">
+            <span class="welcome-card-icon" aria-hidden="true">↗</span>
+            <div class="journey-card-kicker" id="sellerPathKicker">FOR SELLERS</div>
+            <h2 id="sellerPathTitle">Bring your shop online.</h2>
+            <p id="sellerPathDescription">A few simple steps to reach local customers.</p>
+            <ol>
+              <li id="sellerStepOne">Create your account</li>
+              <li id="sellerStepTwo">Submit your shop for review</li>
+              <li id="sellerStepThree">Publish after approval</li>
+            </ol>
+            <button class="button-dark" type="button" data-action="welcome-signup" data-role="seller" id="welcomeSellerButton">Start selling <span>↗</span></button>
+          </article>
+        </div>
+        <p class="welcome-signin-prompt"><span id="welcomeExistingAccountText">Already have an account?</span> <button type="button" data-action="welcome-signin" id="welcomeSigninButton">Sign in</button></p>
+      </section>
+      <div class="welcome-decoration" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+  </main>
+  <div class="app-shell hidden">
     <aside class="sidebar">
       <div class="sidebar-brand-row"><a class="brand" href="#home" aria-label="Product Store home"><img class="brand-mark" src="/branding/product-store-animated-logo.svg" alt=""><span class="brand-word">make<span>life</span>easy<small>PRODUCT STORE</small></span></a><button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7"></path></svg></button></div>
       <button class="location-switch" id="locationSwitch" type="button" aria-label="Choose shopping district"><span class="pin">⌖</span><span><small>SHOPPING IN</small><strong id="locationName">Chennai, Tamil Nadu</strong></span><span class="chev">⌄</span></button>
@@ -16,34 +68,75 @@
         <button class="nav-link" data-page="ideas"><span class="nav-icon">✳</span>Innovate</button>
         <button class="nav-link" data-page="following"><span class="nav-icon">◎</span>People &amp; boards</button>
         <button class="nav-link" data-page="messages"><span class="nav-icon">✉</span>Messages</button>
+        <button class="nav-link seller-workspace-nav hidden" data-page="my-shop"><span class="nav-icon">⌂</span>My Shop</button>
+        <button class="nav-link notifications-nav-link" data-action="notifications"><span class="nav-icon">♧</span>Notifications<span class="notification-count hidden" id="notificationUnreadCount" aria-live="polite"></span></button>
         <button class="nav-link" data-page="profile"><span class="nav-icon">◉</span>My profile</button>
+        <button class="nav-link" data-page="saved"><span class="nav-icon">♡</span>Saved picks</button>
       </nav>
       <div class="side-rule"></div>
-      <div class="side-section-head"><span>YOUR CORNER</span><button title="More">•••</button></div>
-      <button class="nav-link" data-page="saved"><span class="nav-icon">♡</span>Saved picks</button>
-      <button class="nav-link" data-page="plans"><span class="nav-icon">✳</span>Seller plans</button>
-      <button class="nav-link" data-page="careers"><span class="nav-icon">↗</span>Deliver with us</button>
+      <div class="side-section-head"><span>MORE</span></div>
+      <button class="nav-link" data-page="careers" title="Deliver with us"><span class="nav-icon">↗</span>Deliver with us</button>
       <div class="sidebar-spacer"></div>
       <div class="seller-nudge"><div class="nudge-orbit">✳</div><p>Made something<br>worth sharing?</p><span>Bring your local shop online.</span><button id="sellerCta">Open your store <b>↗</b></button></div>
       <div class="sidebar-bottom"><span class="small-mark">MLE</span><span>Made for the people<br>who make Tamil Nadu.</span><button id="helpButton" type="button" title="Help and support" aria-label="Help and support">?</button></div>
     </aside>
 
     <main class="main-area">
+      <div id="accountMenu" class="account-menu hidden" role="menu" aria-label="Your account"></div>
       <header class="topbar"><div class="mobile-brand"><img class="brand-mark" src="/branding/product-store-animated-logo.svg" alt=""><b>make<span>life</span>easy</b></div><div class="crumb"><span>Product Store</span><b>/</b><strong id="crumbLabel">Discover</strong></div><button class="top-location" id="topLocation" type="button"><span>⌖</span><b id="topLocationName">Chennai, Tamil Nadu</b><span>⌄</span></button><label class="search"><span>⌕</span><input id="searchInput" placeholder="Find something made nearby..." autocomplete="off"><kbd>⌘ K</kbd></label><div class="top-actions"><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.6 8.6 0 0 1 8.8 3.8 8.7 8.7 0 1 0 20.2 15.2Z"></path></svg></button><button class="icon-button" id="topMessages" aria-label="Messages"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg><i></i></button><button class="cart-button" id="cartButton" aria-label="Shopping bag"><span>♧</span><b id="cartCount">0</b></button><button class="avatar-button" id="accountButton" aria-label="Account"><span id="topAvatar">G</span></button></div><div id="previewBanner" class="preview-banner" role="status"><span>UI PREVIEW</span><b>Backend integration is in progress.</b><small>Buttons and forms are for preview.</small></div></header>
       <div id="toast" class="toast" role="status"></div>
+      <div id="onboardingReminder" class="onboarding-reminder hidden" role="status" aria-live="polite"><div class="onboarding-reminder-copy"><b id="onboardingReminderTitle" data-i18n="profileChecklistTitle">Your profile is almost complete.</b><small id="onboardingReminderProgress"></small><small data-i18n="profileChecklistOptional">A short bio and profile photo are optional.</small></div><div class="onboarding-reminder-meter" aria-hidden="true"><span id="onboardingReminderMeter"></span></div><button type="button" class="text-link" data-action="resume-onboarding" data-i18n="accountSetupResume">Finish profile setup</button><button type="button" class="text-link onboarding-reminder-later" data-action="dismiss-profile-reminder" data-i18n="profileChecklistLater">Later</button></div>
       <section class="page-view" id="view-home">
-        <div class="hero"><div class="hero-copy"><div class="eyebrow"><span></span> LOCAL FINDS FROM TAMIL NADU</div><h1>Find your kind<br>of <em>local.</em></h1><p>Discover independent shops and products from across Tamil Nadu, all in one place.</p><div class="hero-ctas"><button class="button-dark" id="exploreButton">Explore the store <span>↘</span></button><span class="hero-trust"><b>✳</b> A marketplace for local businesses.</span></div></div><div class="hero-art" id="heroArt"><div class="hero-circle circle-back"></div><div class="hero-circle circle-front"></div><img class="hero-img hidden" id="heroImage" alt="" aria-hidden="true"><div class="hero-empty-art" id="heroEmptyArt"><span class="hero-art-kicker">THE LOCAL EDIT</span><div class="hero-art-mark" aria-hidden="true"><span></span><span></span><span></span></div><strong>Your shop<br>could be here.</strong><span class="hero-art-caption">Seller onboarding is open</span><button type="button" class="hero-seller-link" data-action="auth-seller">Open a seller account <b>↗</b></button></div><div class="hero-stamp"><span>MADE IN</span><b>TN</b><span>FOUND HERE</span></div><div class="hero-caption hidden" id="heroCaption"><span class="caption-dot"></span><span><b id="heroProductName"></b><small id="heroSellerName"></small></span><span class="caption-arrow">↗</span></div></div></div>
+        <header class="discover-heading"><div class="eyebrow" id="discoverKicker" data-i18n="heroKicker">PRODUCTS, SHOPS &amp; MAKER UPDATES</div><h1 id="heroTitle">Fresh from your circle and across Tamil Nadu.</h1><p id="heroDescription">Products from shops you follow, nearby makers, and sellers across the state.</p></header>
+        <section class="discover-following hidden" id="discoverFollowingSection">
+          <div class="section-heading"><div><div class="eyebrow plain" id="discoverFollowingKicker" data-i18n="discoverFollowingKicker">YOUR LOCAL CIRCLE</div><h2 id="discoverFollowingTitle" data-i18n="discoverFollowingTitle">Fresh from shops you follow</h2></div><button class="text-link" data-page="following" id="discoverFollowingMore" data-i18n="discoverFollowingMore">Manage followed shops ↗</button></div>
+          <div id="discoverFollowingEmpty" class="empty-state hidden"><span>◎</span><h2 id="discoverNoFollowsTitle" data-i18n="discoverNoFollowsTitle">Follow a shop to personalize Discover.</h2><p id="discoverNoFollowsBody" data-i18n="discoverNoFollowsBody">Follow local makers to see their latest products and video updates here.</p><button class="button-dark" data-page="explore" id="discoverFindShops" data-i18n="discoverFindShops">Find shops to follow <span>↗</span></button></div>
+          <section class="discover-followed-product-section"><h3 data-i18n="discoverFollowedProducts">New products from followed shops</h3><div class="product-grid" id="discoverFollowedProducts"></div></section>
+          <section class="discover-followed-update-section"><h3 data-i18n="discoverFollowedUpdates">Seller posts and videos</h3><div class="idea-feed" id="discoverFollowedUpdates"></div></section>
+        </section>
+        <section class="discover-shops featured-sellers-section hidden" id="featuredSellersHome">
+          <div class="section-heading"><div><div class="eyebrow plain" id="discoverShopsKicker" data-i18n="discoverShopsKicker">SUGGESTED SHOPS</div><h2 id="discoverShopsTitle" data-i18n="discoverShopsTitle">Shops to follow</h2></div><div class="discover-scope-switch" role="group" aria-label="Choose shop area"><button type="button" data-action="discover-seller-scope" data-scope="district" aria-pressed="true" id="discoverDistrictScope" data-i18n="discoverDistrictScope">In your district</button><button type="button" data-action="discover-seller-scope" data-scope="all" aria-pressed="false" id="discoverStateScope" data-i18n="discoverStateScope">Across Tamil Nadu</button></div></div>
+          <p class="faint" id="discoverSellerScopeNote"></p><div id="discoverSellerList"></div>
+        </section>
         <div class="category-row" id="categoryRow"><div class="category-intro"><small>SHOP BY CATEGORY</small><b>Find your feeling.</b></div><div class="category-filters" id="categoryFilters"></div></div>
-        <section class="feed-section reveal-on-scroll"><div class="section-heading"><div><div class="eyebrow plain">THE LOCAL EDIT <span class="heading-line"></span></div><h2>A good place to <em>begin.</em></h2></div><button class="text-link" id="viewAll">View all <span>↗</span></button></div><div class="feed-layout"><div class="product-grid" id="productGrid"></div><aside class="feed-aside"><div class="aside-head"><div><small>PEOPLE TO KNOW</small><h3>Made by <em>someone.</em></h3></div><button class="tiny-arrow" id="allMakers">↗</button></div><div class="maker-list" id="makerList"></div><div class="aside-note"><span>✳</span><p>Discover independent makers and businesses across Tamil Nadu.</p><b>Local starts here.</b></div></aside></div></section>
-        <section class="story-banner reveal-on-scroll"><div class="story-label">THE PRODUCT STORE PROMISE <span>✳</span></div><h2>Good things begin<br><em>close to home.</em></h2><div class="promise-items"><div><b>01</b><span>Discover local<br>businesses</span></div><div><b>02</b><span>Explore finds from<br>Tamil Nadu</span></div><div><b>03</b><span>Meet the people<br>behind the work</span></div></div><span class="story-hand">Made in India · Rooted in Tamil Nadu ↗</span><div class="story-sun"></div></section>
-        <section class="security-story"><div><div class="eyebrow plain">MADE IN INDIA · ROOTED IN TAMIL NADU</div><h2>Your privacy<br><em>matters to us.</em></h2><p>We follow a Zero Trust approach: access is checked and limited to what is needed to run the service. This helps reduce risk, but no service can promise zero risk. Our privacy notice explains how we handle information and how to contact us.</p><a href="/privacy">Explore our privacy and security notice ↗</a></div></section>
-        <section class="plans-preview"><div><div class="eyebrow plain">FOR TAMIL NADU SELLERS</div><h2>Your shop deserves<br>a <em>bigger window.</em></h2><p>Start with the free seller plan. Sellers manage their own packing and delivery.</p></div><button class="button-dark" data-page="plans">See the free seller plan <span>↗</span></button><div class="mini-plan-row"><span>⌂ Local <small>Free at launch</small></span></div></section>
+        <section class="feed-section reveal-on-scroll"><div class="section-heading"><div><div class="eyebrow plain">LOCAL PRODUCTS <span class="heading-line"></span></div><h2 id="homeProductsHeading">Products from shops in Chennai</h2><p class="faint" id="homeProductsScopeNote"></p></div><div class="shop-listing-actions home-product-actions"><div class="discover-scope-switch home-product-scope-switch" role="group" aria-label="Choose product area"><button type="button" id="homeProductsDistrictScope" data-action="home-product-scope" data-scope="district" aria-pressed="true">In your district</button><button type="button" id="homeProductsStateScope" data-action="home-product-scope" data-scope="all" aria-pressed="false">Across Tamil Nadu</button></div><button class="text-link" id="viewAll" data-page="explore">Explore all <span>↗</span></button></div></div><div class="product-grid" id="productGrid"></div></section>
+        <section class="home-privacy-link"><span aria-hidden="true">◇</span><span id="homePrivacyTitle">Your privacy matters.</span><a id="homePrivacyLink" href="/privacy">Privacy &amp; security ↗</a></section>
       </section>
-      <section class="page-view hidden" id="view-explore"></section><section class="page-view hidden" id="view-ideas"></section><section class="page-view hidden" id="view-following"></section><section class="page-view hidden" id="view-messages"></section><section class="page-view hidden" id="view-profile"></section><section class="page-view hidden" id="view-saved"></section><section class="page-view hidden" id="view-plans"></section><section class="page-view hidden" id="view-careers"></section>
-      <footer class="page-footer"><span id="footerVersion">ProductStore TN 1.0.0</span><span id="footerDeveloper">Developed by ARAVIND RAAM MAHARAJAN</span><a id="footerCompanyLink" href="https://www.makelifeeasy.co.in/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9"></path><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"></path></svg><span class="footer-link-label">Discover MakeLifeEasy Technologies</span></a><span id="footerCareNote">Made with care in Tamil Nadu <b>✳</b></span><a href="https://www.makelifeeasy.co.in/#why-product-store" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9"></path><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"></path></svg><span class="footer-link-label">About Product Store</span></a></footer>
+      <section class="page-view hidden" id="view-shop" aria-live="polite"></section><section class="page-view hidden" id="view-my-shop"></section><section class="page-view hidden" id="view-explore"></section><section class="page-view hidden" id="view-ideas"></section><section class="page-view hidden" id="view-following"></section><section class="page-view hidden" id="view-messages"></section><section class="page-view hidden" id="view-profile"></section><section class="page-view hidden" id="view-saved"></section><section class="page-view hidden" id="view-plans"></section><section class="page-view hidden" id="view-careers"></section>
+      <footer class="page-footer">
+        <span id="footerVersion">ProductStore TN 1.0.0</span>
+        <span id="footerDeveloper">Developed by ARAVINDH RAAM MAHARAJAN</span>
+        <a id="footerCompanyLink" href="https://www.makelifeeasy.co.in/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9"></path><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"></path></svg>
+          <span class="footer-link-label">Discover MakeLifeEasy Technologies</span>
+        </a>
+        <span id="footerCareNote">Made with care in Tamil Nadu <b>✳</b></span>
+        <a href="https://www.makelifeeasy.co.in/#why-product-store" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9"></path><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"></path></svg>
+          <span class="footer-link-label">About Product Store</span>
+        </a>
+      </footer>
     </main>
   </div>
-  <nav class="mobile-nav"><button class="selected" data-page="home"><span>⌂</span>Discover</button><button data-page="explore"><span>⌕</span>Explore</button><button data-page="ideas"><span>✳</span>Innovate</button><button data-page="following"><span>◎</span>People</button><button data-page="messages"><span>✉</span>Messages</button><button data-page="profile"><span>◉</span>You</button></nav>
+  <nav class="mobile-nav hidden" aria-label="Main navigation">
+    <button class="selected" data-page="home"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Discover</span></button>
+    <button data-page="explore"><span class="nav-icon" aria-hidden="true">⌕</span><span class="nav-label">Explore</span></button>
+    <button data-page="ideas"><span class="nav-icon" aria-hidden="true">✳</span><span class="nav-label">Innovate</span></button>
+    <button data-page="following"><span class="nav-icon" aria-hidden="true">◎</span><span class="nav-label">People</span></button>
+    <button data-page="my-shop" class="seller-workspace-nav hidden"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">My Shop</span></button>
+    <button data-page="messages"><span class="nav-icon" aria-hidden="true">✉</span><span class="nav-label">Messages</span></button>
+    <button data-page="profile"><span class="nav-icon" aria-hidden="true">◉</span><span class="nav-label">You</span></button>
+    <button type="button" id="mobileAdminNotifications" class="hidden" data-action="notifications" aria-label="Notifications"><span class="nav-icon" aria-hidden="true">♧</span><span class="nav-label">Notifications</span></button>
+    <button type="button" id="mobileMoreButton" data-action="mobile-more" aria-expanded="false" aria-controls="mobileMoreMenu"><span class="nav-icon" aria-hidden="true">⋯</span><span class="nav-label">More</span></button>
+  </nav>
+  <div class="mobile-more-menu hidden" id="mobileMoreMenu" role="menu" aria-label="More pages">
+    <button type="button" role="menuitem" data-page="following"><span class="nav-icon" aria-hidden="true">◎</span><span class="nav-label">People</span></button>
+    <button type="button" role="menuitem" data-page="my-shop" class="seller-workspace-nav hidden"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">My Shop</span></button>
+    <button type="button" role="menuitem" data-page="profile"><span class="nav-icon" aria-hidden="true">◉</span><span class="nav-label">My profile</span></button>
+    <button type="button" role="menuitem" id="mobileNotificationsLink" data-action="notifications"><span class="nav-icon" aria-hidden="true">♧</span><span class="nav-label">Notifications</span></button>
+    <button type="button" role="menuitem" data-page="saved"><span class="nav-icon" aria-hidden="true">♡</span><span class="nav-label">Saved picks</span></button>
+    <button type="button" role="menuitem" data-page="careers"><span class="nav-icon" aria-hidden="true">↗</span><span class="nav-label">Deliver with us</span></button>
+  </div>
   <div class="modal-backdrop hidden" id="modalBackdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div id="modalBody"></div></section></div>
   <script src="/runtime-config.js"></script><script src="/app.js" type="module"></script>
 </body>
