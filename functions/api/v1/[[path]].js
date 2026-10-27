@@ -1191,6 +1191,82 @@ async function addCommunityPostPhotos(db, posts) {
   return posts.map((post) => ({ ...post, photos: photosByPost.get(post.id) || [] }));
 }
 
+async function productMedia(db, productId) {
+  const product = await db.prepare(`SELECT p.id, p.seller_id, p.name, p.media_url, p.media_type
+    FROM products p JOIN sellers s ON s.id = p.seller_id
+    WHERE p.id = ? AND p.status = 'active' AND s.status = 'active'
+      AND EXISTS (SELECT 1 FROM product_variants v
+        WHERE v.product_id = p.id AND v.is_active = 1 AND v.available_quantity > 0)`)
+    .bind(productId).first();
+  if (!product) throw new HttpError(404, 'Product was not found.');
+
+  const [gallery, postRows] = await Promise.all([
+    db.prepare(`SELECT gm.id, gm.caption, gm.alt_text, a.id AS media_asset_id
+      FROM seller_gallery_media gm JOIN seller_media_assets a ON a.id = gm.media_asset_id
+      WHERE gm.seller_id = ? AND gm.product_id = ? AND gm.media_kind = 'product_photo'
+      ORDER BY gm.sort_order, gm.created_at, gm.id`).bind(product.seller_id, productId).all(),
+    db.prepare(`SELECT tagged_post.id, tagged_post.body, tagged_post.attachment_media_id,
+        tagged_post.attachment_video_id
+      FROM community_posts tagged_post
+      JOIN seller_members sm ON sm.user_id = tagged_post.author_user_id
+        AND sm.seller_id = ? AND sm.role = 'owner' AND sm.status = 'active'
+      JOIN users owner ON owner.id = tagged_post.author_user_id AND owner.status = 'active'
+      WHERE tagged_post.product_id = ? AND tagged_post.status = 'published'
+      ORDER BY tagged_post.created_at, tagged_post.id`).bind(product.seller_id, productId).all(),
+  ]);
+  const posts = await addCommunityPostPhotos(db, postRows.results);
+  const items = [];
+  if (product.media_url) {
+    items.push({
+      id: `product-${product.id}`,
+      media_type: product.media_type === 'video' ? 'video' : 'image',
+      media_url: product.media_url,
+      alt_text: product.name,
+      caption: '',
+    });
+  }
+  for (const media of gallery.results) {
+    items.push({
+      id: media.id,
+      media_type: 'image',
+      media_url: `/api/v1/media/${media.media_asset_id}`,
+      alt_text: media.alt_text || product.name,
+      caption: media.caption || '',
+    });
+  }
+  for (const post of posts) {
+    const caption = String(post.body || '').trim();
+    if (post.attachment_video_id) {
+      items.push({
+        id: `${post.id}-video`,
+        media_type: 'video',
+        media_url: `/api/v1/community-media/${post.attachment_video_id}`,
+        alt_text: `${product.name} video`,
+        caption,
+      });
+    }
+    if (post.attachment_media_id) {
+      items.push({
+        id: `${post.id}-image`,
+        media_type: 'image',
+        media_url: `/api/v1/community-media/${post.attachment_media_id}`,
+        alt_text: `${product.name} photo`,
+        caption,
+      });
+    }
+    for (const [index, photo] of post.photos.entries()) {
+      items.push({
+        id: `${post.id}-photo-${index + 1}`,
+        media_type: 'image',
+        media_url: photo.media_url,
+        alt_text: `${product.name} photo ${index + 1}`,
+        caption,
+      });
+    }
+  }
+  return json({ items });
+}
+
 async function publicCommunityProfile(db, viewer, userId) {
   const viewerId = viewer?.user?.id || null;
   const user = await db.prepare(`SELECT u.id, u.username, u.display_name, u.account_type,
@@ -3882,6 +3958,8 @@ async function handleRequest(request, env) {
     return json(result.results);
   }
   if (method === 'GET' && path === '/api/v1/products') return listProducts(env.DB, url, env.COMMUNITY_FEATURES_ENABLED === 'true');
+  const productMediaRoute = path.match(/^\/api\/v1\/products\/([0-9a-f-]{36})\/media$/i);
+  if (method === 'GET' && productMediaRoute) return productMedia(env.DB, productMediaRoute[1]);
   const publicSeller = path.match(/^\/api\/v1\/sellers\/([a-z0-9-]{1,100})$/i);
   if (method === 'GET' && publicSeller) return publicSellerProfile(env.DB, publicSeller[1]);
   const publicMedia = path.match(/^\/api\/v1\/media\/([0-9a-f-]{36})$/i);

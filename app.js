@@ -1886,6 +1886,47 @@ import QRCode from 'qrcode';
     const owner=state.user?.role==='seller'&&state.user?.sellerStatus==='active'&&state.user?.sellerId===state.publicShop?.seller?.id;
     return `<article class="shop-product-video-card">${communityPostMediaMarkup(post,sellerName)}<div class="shop-product-video-copy">${caption?`<p title="${escapeHtml(body)}">${escapeHtml(caption)}</p>`:''}${post.product_id?`<button class="shop-product-video-tag" data-action="product" data-id="${escapeHtml(post.product_id)}"><span class="shop-product-video-product"><b>${escapeHtml(post.product_name||product?.name||'View product')}</b>${product?`<span>${money(product.variant?.price_paise?product.variant.price_paise/100:product.price)}</span>`:''}</span><span class="shop-product-video-cta">View product <span aria-hidden="true">↗</span></span></button>`:''}<div class="shop-product-video-meta"><span>${escapeHtml(sellerName)}</span><span>${Number(post.like_count||0)} likes</span></div>${owner?`<div class="shop-product-video-owner-actions"><button class="text-button" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit description</button><button class="text-button archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Remove video</button></div>`:''}</div></article>`;
   }
+  function productMediaCarouselMarkup(product) {
+    const media=[
+      ...(product.image?[{
+        id:`cover-${product.id}`,
+        media_type:product.mediaType==='video'?'video':'image',
+        media_url:product.image,
+        alt_text:product.name,
+        caption:'',
+      }]:[]),
+      ...(product.productMedia||[]),
+      ...(product.gallery||[]).map((item)=>({...item,media_type:'image'})),
+    ].filter((item,index,items)=>item.media_url&&items.findIndex((other)=>other.media_url===item.media_url)===index);
+    if(!media.length)return '<div class="product-media-empty">Product photos and videos are not available.</div>';
+    const slides=media.map((item,index)=>{
+      const alt=escapeHtml(item.alt_text||product.name);
+      const content=item.media_type==='video'
+        ?`<video src="${escapeHtml(item.media_url)}" controls playsinline preload="metadata" aria-label="${alt}"></video>`
+        :`<img src="${escapeHtml(item.media_url)}" alt="${alt}" ${index===0?'fetchpriority="high"':'loading="lazy"'}>`;
+      return `<div class="product-media-slide ${index===0?'active':''}" data-product-media-slide aria-hidden="${index!==0}">${content}${item.caption?`<p>${escapeHtml(item.caption)}</p>`:''}</div>`;
+    }).join('');
+    const thumbnails=media.length>1?`<div class="product-media-thumbnails" role="group" aria-label="Product photos and videos">${media.map((item,index)=>`<button type="button" class="${index===0?'active':''}" data-action="product-media-go" data-index="${index}" aria-label="Show product media ${index+1}" aria-pressed="${index===0}">${item.media_type==='video'?'<span aria-hidden="true">▶</span>':`<img src="${escapeHtml(item.media_url)}" alt="" loading="lazy">`}</button>`).join('')}</div>`:'';
+    return `<section class="product-media-viewer" aria-label="Product photos and videos"><div class="product-media-carousel" data-product-media-carousel>${slides}${media.length>1?`<button type="button" class="product-media-nav previous" data-action="product-media-prev" aria-label="Previous product media">←</button><span class="product-media-count" data-product-media-count>1 / ${media.length}</span><button type="button" class="product-media-nav next" data-action="product-media-next" aria-label="Next product media">→</button>`:''}</div>${thumbnails}</section>`;
+  }
+  function setProductMediaSlide(carousel,index) {
+    const slides=[...carousel.querySelectorAll('[data-product-media-slide]')];
+    if(!slides.length)return;
+    const nextIndex=(index+slides.length)%slides.length;
+    slides.forEach((slide,slideIndex)=>{
+      slide.classList.toggle('active',slideIndex===nextIndex);
+      slide.setAttribute('aria-hidden',String(slideIndex!==nextIndex));
+      const video=slide.querySelector('video');
+      if(video&&slideIndex!==nextIndex)video.pause();
+    });
+    const count=carousel.querySelector('[data-product-media-count]');
+    if(count)count.textContent=`${nextIndex+1} / ${slides.length}`;
+    carousel.dataset.activeIndex=String(nextIndex);
+    carousel.parentElement.querySelectorAll('.product-media-thumbnails button').forEach((button,buttonIndex)=>{
+      button.classList.toggle('active',buttonIndex===nextIndex);
+      button.setAttribute('aria-pressed',String(buttonIndex===nextIndex));
+    });
+  }
   function creatorPostMarkup(post, authorName=state.user?.name||'You') {
     return '<article class="creator-post-card"><div class="creator-post-media">'+(communityPostMediaMarkup(post,authorName)||'<span>✳</span>')+'</div><div class="creator-post-copy">'+(post.body?'<p>'+escapeHtml(post.body)+'</p>':'')+'<small>'+new Date(post.created_at).toLocaleDateString()+' · ♡ '+Number(post.like_count||0)+' · ↻ '+Number(post.repost_count||0)+'</small>'+(post.product_id?'<button class="idea-product" data-action="product" data-id="'+escapeHtml(post.product_id)+'"><span>'+escapeHtml(post.product_name||'Related product')+'</span><b>View product ↗</b></button>':'')+(post.author_id===state.user?.id?`<button class="text-link" data-action="edit-community-post" data-id="${escapeHtml(post.id)}">Edit caption</button><button class="text-link archive-product-action" data-action="delete-community-post" data-id="${escapeHtml(post.id)}">Delete post</button>`:'')+'</div></article>';
   }
@@ -1926,14 +1967,14 @@ import QRCode from 'qrcode';
     state.products=[...products,...state.products.filter((item)=>!products.some((product)=>product.id===item.id))];
     sellerProductManagerMarkup(products);
   }
-  function communityPostMarkup(post) {
+  function communityPostMarkup(post, {kindLabel}={}) {
     const canEngage=Boolean(state.user?.emailVerified);
     const canManage=Boolean(state.user);
     const isOwn=state.user?.id===post.author_id;
     const authorRole=post.author_role||'shopper';
     const authorBadge=authorRole==='seller'?text('profileRoleSeller'):authorRole==='shopper'?text('profileRoleShopper'):(currentLanguage==='ta'?'உறுப்பினர்':'Member');
     const authorScore=authorRole==='seller'?`${text('sellerScore')} ${Number(post.author_seller_score||0)}`:authorRole==='shopper'?`${text('innovatorScore')} ${Number(post.author_innovate_score||0)}`:'';
-    return `<article class="idea-card" data-author-id="${escapeHtml(post.author_id)}">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} (@${escapeHtml(post.reposted_by_username)}) shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b><button class="text-link" data-action="community-profile" data-id="${escapeHtml(post.author_id)}">${escapeHtml(post.author_name)}</button> <span class="profile-role-tag">${authorBadge}</span></b><small>@${escapeHtml(post.author_username)} · ${escapeHtml(districtLabel(post.district||'Tamil Nadu'))} · ${Number(post.author_follower_count||0)} ${text(Number(post.author_follower_count||0)===1?'follower':'followers')}${authorScore?` · ${authorScore}`:''}</small></div><span class="idea-kind">${escapeHtml(post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${communityPostMediaMarkup(post,post.author_name)}${post.product_id?`<div class="shoppable-product-tag"><small>${text('communityLinkedProduct')}</small><button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}" aria-label="${escapeHtml(text('viewProductOrder'))}: ${escapeHtml(post.product_name||'')}"><span>${escapeHtml(post.product_name||text('viewProductOrder'))}</span><b>${text('viewProductOrder')} ↗</b></button></div>`:''}<footer>${canEngage?`<button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${Boolean(post.viewer_liked)}" aria-pressed="${Boolean(post.viewer_liked)}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${Boolean(post.viewer_reposted)}" aria-pressed="${Boolean(post.viewer_reposted)}">↻ <span>${Number(post.repost_count||0)}</span></button>`:`<span>♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</span><button data-action="${canManage?'resend-verification':'auth-login'}">${currentLanguage==='ta'?(canManage?'ஈடுபட மின்னஞ்சலைச் சரிபார்க்கவும்':'உள்நுழைந்து பங்கேற்கவும்'):(canManage?'Verify to engage':'Sign in to engage')}</button>`}${canManage&&!isOwn?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">${currentLanguage==='ta'?'புகாரளி':'Report'}</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">${currentLanguage==='ta'?'தடு':'Block'}</button>`:''}</footer></article>`;
+    return `<article class="idea-card" data-author-id="${escapeHtml(post.author_id)}">${post.reposted_by?`<div class="repost-note">↻ ${escapeHtml(post.reposted_by)} (@${escapeHtml(post.reposted_by_username)}) shared this</div>`:''}<header><span class="idea-avatar" aria-hidden="true">${escapeHtml((post.author_name||'M').slice(0,1).toUpperCase())}</span><div><b><button class="text-link" data-action="community-profile" data-id="${escapeHtml(post.author_id)}">${escapeHtml(post.author_name)}</button> <span class="profile-role-tag">${authorBadge}</span></b><small>@${escapeHtml(post.author_username)} · ${escapeHtml(districtLabel(post.district||'Tamil Nadu'))} · ${Number(post.author_follower_count||0)} ${text(Number(post.author_follower_count||0)===1?'follower':'followers')}${authorScore?` · ${authorScore}`:''}</small></div><span class="idea-kind">${escapeHtml(kindLabel||post.post_type.replaceAll('_',' '))}</span></header>${post.body?`<p>${escapeHtml(post.body)}</p>`:''}${communityPostMediaMarkup(post,post.author_name)}${post.product_id?`<div class="shoppable-product-tag"><small>${text('communityLinkedProduct')}</small><button class="idea-product" data-action="product" data-id="${escapeHtml(post.product_id)}" aria-label="${escapeHtml(text('viewProductOrder'))}: ${escapeHtml(post.product_name||'')}"><span>${escapeHtml(post.product_name||text('viewProductOrder'))}</span><b>${text('viewProductOrder')} ↗</b></button></div>`:''}<footer>${canEngage?`<button data-action="community-like" data-id="${escapeHtml(post.id)}" data-active="${Boolean(post.viewer_liked)}" aria-pressed="${Boolean(post.viewer_liked)}">${post.viewer_liked?'♥':'♡'} <span>${Number(post.like_count||0)}</span></button><button data-action="community-repost" data-id="${escapeHtml(post.id)}" data-active="${Boolean(post.viewer_reposted)}" aria-pressed="${Boolean(post.viewer_reposted)}">↻ <span>${Number(post.repost_count||0)}</span></button>`:`<span>♡ ${Number(post.like_count||0)} · ↻ ${Number(post.repost_count||0)}</span><button data-action="${canManage?'resend-verification':'auth-login'}">${currentLanguage==='ta'?(canManage?'ஈடுபட மின்னஞ்சலைச் சரிபார்க்கவும்':'உள்நுழைந்து பங்கேற்கவும்'):(canManage?'Verify to engage':'Sign in to engage')}</button>`}${canManage&&!isOwn?`<button data-action="report-post" data-id="${escapeHtml(post.id)}">${currentLanguage==='ta'?'புகாரளி':'Report'}</button><button data-action="block-user" data-id="${escapeHtml(post.author_id)}">${currentLanguage==='ta'?'தடு':'Block'}</button>`:''}</footer></article>`;
   }
   function openInnovateComposer(productId=null) {
     if(!state.user){authModal('login');return;}
@@ -2774,7 +2815,7 @@ import QRCode from 'qrcode';
       <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>Products</h2></div><div class="shop-listing-actions">${shopOwner?'<button class="shop-media-add-button" type="button" data-action="seller-add-product-media" aria-label="Add product photos or videos"><span aria-hidden="true">＋</span> Add media</button>':''}<button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div></div>
         <div class="product-grid">${products.map(productCard).join('')||`<p class="faint">${currentLanguage==='ta'?'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.':'This shop is getting ready to publish its first products.'}</p>`}</div>
       </section>
-      ${shopUpdates.length?`<section class="public-shop-updates"><div class="section-heading"><div><div class="eyebrow plain">FROM THE SHOP</div><h2>Shop updates</h2></div></div><div class="shop-post-carousel">${shopUpdates.map(communityPostMarkup).join('')}</div></section>`:''}
+      ${shopUpdates.length?`<section class="public-shop-updates"><div class="section-heading"><div><div class="eyebrow plain">FROM THE SHOP</div><h2>Shop updates</h2></div></div><div class="shop-post-carousel">${shopUpdates.map((post)=>communityPostMarkup(post,{kindLabel:'Shop update'})).join('')}</div></section>`:''}
       ${productVideos.length?`<section class="public-shop-reels"><div class="section-heading"><div><div class="eyebrow plain">WATCH</div><h2>Product videos</h2></div></div><div class="shop-reels-grid">${productVideos.map((post)=>shopProductVideoMarkup(post,seller.display_name||'Shop')).join('')}</div></section>`:''}
     </article>`;
     startShopPhotoCarouselTimer();
@@ -3346,7 +3387,7 @@ import QRCode from 'qrcode';
   }
   function productDetails(id) {
     const product=state.products.find((item)=>item.id===id);if(!product)return;const maker=getMaker(product.sellerId);
-    const media=product.mediaType==='video'?`<video src="${escapeHtml(product.image)}" controls playsinline style="width:100%;height:215px;object-fit:cover;border-radius:5px"></video>`:`<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" style="width:100%;height:215px;object-fit:cover;border-radius:5px">`;
+    const media=productMediaCarouselMarkup(product);
     const district=product.sellerDistrict;
     const mapUrl=district?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${district}, Tamil Nadu`)}`:'';
     const delivery=product.deliveryOver30?text('delivery30Plus'):product.deliveryRadiusKm?text('deliveryKm').replace('{km}',product.deliveryRadiusKm):text('deliveryZero');
@@ -3359,13 +3400,23 @@ import QRCode from 'qrcode';
     showModal(`<div class="modal-kicker">${escapeHtml(maker.place||'TAMIL NADU')} · LOCAL MAKER</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2><p>From <b>${escapeHtml(maker.name)}</b> · ${escapeHtml(productCategoryLabel(product)||'Made close to home')}</p>${media}<div style="display:flex;align-items:center;justify-content:space-between;margin:13px 0"><span class="price" style="font-size:16px">${money(product.price)} <span class="unit">/ ${escapeHtml(product.unit||'1 piece')}</span></span>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}">${product.liked?'♥':'♡'} ${product.likeCount||0}</button>`:''}</div><p>${escapeHtml(product.description||maker.note||'Thoughtfully made by a local seller in Tamil Nadu.')}</p><p class="faint">${escapeHtml(delivery)}</p><div class="profile-actions">${product.sellerSlug?`<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug)}">${text('shopProfile')} ↗</button>`:''}${mapUrl?`<a class="text-link" href="${mapUrl}" target="_blank" rel="noopener noreferrer">${text('locateSeller')} ↗</a>`:''}</div>${PREVIEW_MODE||API_BASE_URL?`<div style="display:flex;gap:9px"><button class="button-dark" style="flex:1" data-action="add-cart" data-id="${escapeHtml(id)}" ${product.availableQuantity===0||API_BASE_URL&&!deliveryAvailable?'disabled':''}>${product.availableQuantity===0?'Out of stock':API_BASE_URL&&!deliveryAvailable?text('sellerDeliveryUnset'):'Add to bag · order'} <span>＋</span></button>${API_BASE_URL?sellerInteraction:''}</div>`:'<p class="faint">Ordering and seller messaging are not available yet. Payments are not accepted through this site.</p>'}`);
   }
   async function openProductDetails(id) {
-    if(state.products.some((product)=>product.id===id)){productDetails(id);return;}
-    if(!API_BASE_URL){toast(text('productUnavailable'));return;}
-    const response=await apiRequest(`/products?product_id=${encodeURIComponent(id)}&limit=1`,{}, {silent:true});
-    const item=response?.items?.[0];
-    if(!item){toast(text('productUnavailable'));return;}
-    state.products=[...state.products.filter((product)=>product.id!==item.id),adaptApiProduct(item)];
-    productDetails(item.id);
+    let product=state.products.find((item)=>item.id===id);
+    if(!product){
+      if(!API_BASE_URL){toast(text('productUnavailable'));return;}
+      const response=await apiRequest(`/products?product_id=${encodeURIComponent(id)}&limit=1`,{}, {silent:true});
+      const item=response?.items?.[0];
+      if(!item){toast(text('productUnavailable'));return;}
+      product=adaptApiProduct(item);
+      state.products=[...state.products.filter((entry)=>entry.id!==item.id),product];
+    }
+    if(API_BASE_URL&&!product.productMediaLoaded){
+      const media=await apiRequest(`/products/${encodeURIComponent(id)}/media`);
+      if(media?.items){
+        product.productMedia=media.items;
+        product.productMediaLoaded=true;
+      }
+    }
+    productDetails(id);
   }
   function addCart(id) {
     if(!PREVIEW_MODE&&!API_BASE_URL){toast('Marketplace services are not configured.');return;}
@@ -3710,6 +3761,15 @@ import QRCode from 'qrcode';
       const card=button.closest('.product-card');
       const image=card?.querySelector('.product-photo img');
       if(image)image.src=button.dataset.url;
+      return;
+    }
+    if(action==='product-media-prev'||action==='product-media-next'||action==='product-media-go'){
+      const carousel=button.closest('.product-media-viewer')?.querySelector('[data-product-media-carousel]');
+      if(carousel){
+        const current=Number(carousel.dataset.activeIndex||0);
+        const next=action==='product-media-go'?Number(button.dataset.index):current+(action==='product-media-next'?1:-1);
+        setProductMediaSlide(carousel,next);
+      }
       return;
     }
     if(action==='seller-gallery-delete'){

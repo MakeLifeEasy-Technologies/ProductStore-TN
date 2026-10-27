@@ -53,6 +53,10 @@ function mockEnv({
   sellerFollowerRows = [],
   sellerFollowerCount = 0,
   publicSellerProducts = [productRow],
+  productMediaProduct = null,
+  productGalleryRows = [],
+  productPostRows = [],
+  productPostPhotoRows = [],
   discoverySellerRows = [],
   communityFeedRows = [],
 } = {}) {
@@ -76,6 +80,8 @@ function mockEnv({
             return passwordLoginUser;
           }
           if (sql.includes('FROM sellers s') && sql.includes('JOIN seller_members sm')) return publicSellerRow;
+          if (sql.includes('SELECT p.id, p.seller_id, p.name, p.media_url, p.media_type') &&
+              sql.includes('FROM products p JOIN sellers s')) return productMediaProduct;
           if (sql.includes('SELECT COUNT(*) AS total_count FROM followed_sellers')) return { total_count: sellerFollowerCount };
           if (sql.includes('SELECT COUNT(*) AS account_count FROM users WHERE account_type = ?')) {
             return { account_count: accountCountsByType[values[0]] || 0 };
@@ -98,6 +104,12 @@ function mockEnv({
         },
         async all() {
           if (sql.includes('FROM followed_sellers fs JOIN users u')) return { results: sellerFollowerRows };
+          if (sql.includes('FROM seller_gallery_media gm JOIN seller_media_assets a') &&
+              sql.includes('gm.product_id = ?')) return { results: productGalleryRows };
+          if (sql.includes('FROM community_posts tagged_post')) return { results: productPostRows };
+          if (sql.includes('FROM community_post_media pm JOIN community_media_assets a')) {
+            return { results: productPostPhotoRows };
+          }
           if (sql.includes('FROM community_posts p')) return { results: communityFeedRows };
           if (sql.includes('FROM sellers s') && sql.includes('s.bio, s.avatar_media_id')) {
             return { results: discoverySellerRows };
@@ -963,6 +975,56 @@ test('product listing maps D1 rows into the public API shape', async () => {
   assert.equal(calls.some((sql) => sql.includes('product_likes')), false);
   assert.doesNotMatch(calls.find((sql) => sql.includes('FROM products p')), /available_quantity,\s*FROM/);
   assert.equal(result.next_cursor, null);
+});
+
+test('public product media combines the listing, gallery photos, and tagged post media', async () => {
+  const productId = '00000000-0000-4000-8000-000000000041';
+  const calls = [];
+  const env = mockEnv({
+    calls,
+    productMediaProduct: {
+      id: productId,
+      seller_id: 'seller-id',
+      name: 'Filter coffee',
+      media_url: '/listing-photo.jpg',
+      media_type: 'image',
+    },
+    productGalleryRows: [{
+      id: 'gallery-photo',
+      caption: 'Product detail',
+      alt_text: 'Coffee packet',
+      media_asset_id: 'seller-photo-id',
+    }],
+    productPostRows: [{
+      id: 'tagged-post',
+      body: 'A closer look',
+      attachment_media_id: 'attached-photo-id',
+      attachment_video_id: 'attached-video-id',
+    }],
+    productPostPhotoRows: [{
+      post_id: 'tagged-post',
+      media_asset_id: 'post-gallery-photo-id',
+      sort_order: 0,
+    }],
+  });
+  const response = await onRequest({
+    request: new Request(`https://store.example/api/v1/products/${productId}/media`),
+    env,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(result.items.map((item) => item.media_url), [
+    '/listing-photo.jpg',
+    '/api/v1/media/seller-photo-id',
+    '/api/v1/community-media/attached-video-id',
+    '/api/v1/community-media/attached-photo-id',
+    '/api/v1/community-media/post-gallery-photo-id',
+  ]);
+  assert.deepEqual(result.items.map((item) => item.media_type), [
+    'image', 'image', 'video', 'image', 'image',
+  ]);
+  assert.ok(calls.some((sql) => sql.includes("tagged_post.status = 'published'")));
 });
 
 test('seller videos support bounded HTTP byte-range playback', async () => {
