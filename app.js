@@ -1719,6 +1719,7 @@ import QRCode from 'qrcode';
       state.user=adaptApiUser(result.user||result);
     }
     state.district=district;
+    state.homeProductScope='district';
     if(state.user)state.user.location=district;
     saveShoppingDistrict(district);
     persist();syncLocation();closeModal();renderHomeGrid();toast(`${currentLanguage==='ta'?'கடை பார்க்கும் இடம் அமைக்கப்பட்டது:':'Shopping location set to'} ${districtLabel(district)}.`);
