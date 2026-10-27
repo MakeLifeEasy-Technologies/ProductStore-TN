@@ -37,7 +37,8 @@ import QRCode from 'qrcode';
       homeProductsStateNote:'Showing published products from across Tamil Nadu.',
       homeProductsDistrictEmpty:'No active product listings from shops based in {district} yet.',
       homeProductsBrowseState:'Browse products across Tamil Nadu',
-      districtShopCount:'{count} shops',
+      districtShopCountOne:'{count} shop',
+      districtShopCountMany:'{count} shops',
       discoverFollowedProducts:'New products from followed shops',
       discoverFollowedUpdates:'Product posts and reels from shops you follow',
       discoverFollowedEmpty:'No new shoppable posts from your followed shops yet.',
@@ -437,7 +438,8 @@ import QRCode from 'qrcode';
       homeProductsStateNote:'தமிழ்நாடு முழுவதும் வெளியிடப்பட்ட பொருட்கள் காட்டப்படுகின்றன.',
       homeProductsDistrictEmpty:'{district} மாவட்டக் கடைகளில் செயலில் உள்ள பொருட்கள் இன்னும் இல்லை.',
       homeProductsBrowseState:'தமிழ்நாடு முழுவதும் பொருட்களைப் பாருங்கள்',
-      districtShopCount:'{count} கடைகள்',
+      districtShopCountOne:'{count} கடை',
+      districtShopCountMany:'{count} கடைகள்',
       discoverFollowedProducts:'பின்தொடரும் கடைகளின் புதிய பொருட்கள்',
       discoverFollowedUpdates:'நீங்கள் பின்தொடரும் கடைகளின் பொருள் பதிவுகளும் ரீல்களும்',
       discoverFollowedEmpty:'நீங்கள் பின்தொடரும் கடைகளிலிருந்து புதிய பொருள் இணைக்கப்பட்ட பதிவுகள் இல்லை.',
@@ -1721,7 +1723,7 @@ import QRCode from 'qrcode';
   function districtSellerCountLabel(district) {
     const count=Number(districtRecords.find((record)=>record.name_en===district)?.seller_count);
     return Number.isSafeInteger(count)&&count>=0
-      ?text('districtShopCount').replace('{count}',count.toLocaleString(currentLanguage==='ta'?'ta-IN':'en-IN'))
+      ?text(count===1?'districtShopCountOne':'districtShopCountMany').replace('{count}',count.toLocaleString(currentLanguage==='ta'?'ta-IN':'en-IN'))
       :'';
   }
   async function updateDistrict(district) {
