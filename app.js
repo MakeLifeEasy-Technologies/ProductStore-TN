@@ -29,6 +29,14 @@ import QRCode from 'qrcode';
       discoverScopeChoose:'Choose shop area',
       discoverScopeDistrictNote:'Suggested shops in {district}',
       discoverScopeStateNote:'Suggested shops from across Tamil Nadu',
+      homeProductsInDistrict:'Products from shops in {district}',
+      homeProductsAcrossState:'Products across Tamil Nadu',
+      homeProductsDistrictScope:'In {district}',
+      homeProductsStateScope:'Across Tamil Nadu',
+      homeProductsDistrictNote:'Showing shops based in {district}. Check each listing for delivery coverage.',
+      homeProductsStateNote:'Showing published products from across Tamil Nadu.',
+      homeProductsDistrictEmpty:'No active product listings from shops based in {district} yet.',
+      homeProductsBrowseState:'Browse products across Tamil Nadu',
       discoverFollowedProducts:'New products from followed shops',
       discoverFollowedUpdates:'Product posts and reels from shops you follow',
       discoverFollowedEmpty:'No new shoppable posts from your followed shops yet.',
@@ -378,6 +386,7 @@ import QRCode from 'qrcode';
       shopSetupReminderPosts:'Your earlier product updates and reels stay separate. Edit or remove an unwanted duplicate in Shop updates.',
       shopSetupReminderAction:'Open My Shop media',
       shopShareTitle:'Share your shop',
+      shopSharePublicTitle:'Share this shop',
       shopShareIntro:'One link for your customers.',
       shopCopyLink:'Copy shop link',
       shopCopied:'Shop link copied.',
@@ -419,6 +428,14 @@ import QRCode from 'qrcode';
       discoverScopeChoose:'கடைகளைத் தேடும் பகுதியைத் தேர்ந்தெடுக்கவும்',
       discoverScopeDistrictNote:'{district} மாவட்டத்தில் பரிந்துரைக்கப்படும் கடைகள்',
       discoverScopeStateNote:'தமிழ்நாடு முழுவதிலுமுள்ள பரிந்துரைக்கப்படும் கடைகள்',
+      homeProductsInDistrict:'{district} மாவட்டக் கடைகளின் பொருட்கள்',
+      homeProductsAcrossState:'தமிழ்நாடு முழுவதும் உள்ள பொருட்கள்',
+      homeProductsDistrictScope:'{district} மாவட்டம்',
+      homeProductsStateScope:'தமிழ்நாடு முழுவதும்',
+      homeProductsDistrictNote:'{district} மாவட்டத்தில் உள்ள கடைகள் காட்டப்படுகின்றன. விநியோகப் பகுதிக்கு ஒவ்வொரு பொருள் விவரத்தையும் சரிபார்க்கவும்.',
+      homeProductsStateNote:'தமிழ்நாடு முழுவதும் வெளியிடப்பட்ட பொருட்கள் காட்டப்படுகின்றன.',
+      homeProductsDistrictEmpty:'{district} மாவட்டக் கடைகளில் செயலில் உள்ள பொருட்கள் இன்னும் இல்லை.',
+      homeProductsBrowseState:'தமிழ்நாடு முழுவதும் பொருட்களைப் பாருங்கள்',
       discoverFollowedProducts:'பின்தொடரும் கடைகளின் புதிய பொருட்கள்',
       discoverFollowedUpdates:'நீங்கள் பின்தொடரும் கடைகளின் பொருள் பதிவுகளும் ரீல்களும்',
       discoverFollowedEmpty:'நீங்கள் பின்தொடரும் கடைகளிலிருந்து புதிய பொருள் இணைக்கப்பட்ட பதிவுகள் இல்லை.',
@@ -768,6 +785,7 @@ import QRCode from 'qrcode';
       shopSetupReminderPosts:'முந்தைய பொருள் புதுப்பிப்புகளும் ரீல்களும் தனித்தனியாகவே இருக்கும். தேவையற்ற நகல் பதிவை Shop updates பகுதியில் திருத்தவும் அல்லது நீக்கவும்.',
       shopSetupReminderAction:'My Shop மீடியாவைத் திறக்கவும்',
       shopShareTitle:'கடையைப் பகிருங்கள்',
+      shopSharePublicTitle:'இந்தக் கடையைப் பகிருங்கள்',
       shopShareIntro:'வாடிக்கையாளர்களுக்கான ஒரே இணைப்பு.',
       shopCopyLink:'கடை இணைப்பை நகலெடு',
       shopCopied:'கடை இணைப்பு நகலெடுக்கப்பட்டது.',
@@ -1074,9 +1092,11 @@ import QRCode from 'qrcode';
   let savedCart=[];
   try { const parsed=JSON.parse(localStorage.getItem('mle-product-store-cart')||'[]');if(Array.isArray(parsed))savedCart=parsed.filter((id)=>typeof id==='string').slice(0,100); } catch {}
   let state = { ...seed, cart:savedCart, publicShop:null, publicShopCarouselTimer:null, sellerShopSetupUserId:null, sellerShopMediaReady:null, sellerShopSetupCheckPromise:null, sellerGalleryIntent:null };
+  try { const savedDistrict=localStorage.getItem('mle-product-store-shopping-district');if(savedDistrict)state.district=savedDistrict; } catch {}
   let activeFieldHelpButton=null;
   let activeFieldHelpTooltip=null;
   state.homeSellerScope='district';
+  state.homeProductScope='district';
   state.exploreMode='products';
   let exploreReelsCache={key:'',items:[]};
   let exploreSellerSearchTimer = null;
@@ -1619,14 +1639,24 @@ import QRCode from 'qrcode';
     return `<article class="product-card" data-product="${escapeHtml(product.id)}"><div class="product-photo" data-action="product" data-id="${escapeHtml(product.id)}">${media}<span class="product-tag">${escapeHtml(product.tag || localizedCategory || 'Made nearby')}${PREVIEW_MODE?' · PREVIEW':''}</span>${(PREVIEW_MODE||API_BASE_URL)&&canSave?`<button class="save-button ${state.saved.includes(product.id)?'saved':''}" data-action="save" data-id="${escapeHtml(product.id)}" aria-label="Save ${escapeHtml(product.name)}">${state.saved.includes(product.id)?'♥':'♡'}</button>`:''}</div><div class="product-meta">${avatar(maker.name,maker.color,maker.avatarUrl)}<button class="text-link" data-action="seller-profile" data-id="${escapeHtml(product.sellerSlug||'')}" ${product.sellerSlug?'':'disabled'}>${escapeHtml(maker.name)}</button></div><h3 class="product-title">${escapeHtml(product.name)}</h3><p class="product-sub">${escapeHtml(localizedCategory||'Made in Tamil Nadu')}${product.sellerDistrict?` · ${escapeHtml(districtLabel(product.sellerDistrict))}`:''}${PREVIEW_MODE?` · ★ ${escapeHtml(product.rating || 'New')}`:''}</p><div class="product-foot"><span class="price">${money(product.price)}${PREVIEW_MODE&&product.oldPrice?` <del>${money(product.oldPrice)}</del>`:''}</span><span class="unit">${escapeHtml(product.unit || '1 piece')}</span></div><small class="product-delivery ${product.deliveryOver30?'extended-delivery-badge':''}">${escapeHtml(delivery)}</small><button type="button" class="product-details-cta" data-action="product" data-id="${escapeHtml(product.id)}">View details <span aria-hidden="true">↗</span></button>${COMMUNITY_FEATURES_ENABLED&&API_BASE_URL?`<button class="product-like ${product.liked?'liked':''}" data-action="product-like" data-id="${escapeHtml(product.id)}" aria-label="Like ${escapeHtml(product.name)}"><span aria-hidden="true">${product.liked?'♥':'♡'}</span> ${product.likeCount||0}</button>`:''}</article>`;
   }
   function renderHomeGrid() {
-    const products = filteredProducts().sort((a,b)=>{
+    const districtProducts=state.homeProductScope==='district'&&districts.includes(state.district);
+    const products = filteredProducts().filter((product)=>!districtProducts||String(product.sellerDistrict||'').toLocaleLowerCase()===state.district.toLocaleLowerCase()).sort((a,b)=>{
       const followed=Number(state.following.includes(b.sellerId))-Number(state.following.includes(a.sellerId));
       if(followed)return followed;
       const nearby=Number(b.sellerDistrict===state.district)-Number(a.sellerDistrict===state.district);
       if(nearby)return nearby;
       return (b.likeCount||0)-(a.likeCount||0);
     });
-    $('#productGrid').innerHTML = products.length ? products.map(productCard).join() : `<div class="empty-state product-empty"><span>${state.search||state.selectedCategory!=='All'?'⌕':'✳'}</span><h2>${state.search||state.selectedCategory!=='All'?'No matching products yet.':PREVIEW_MODE?'No local finds just yet.':'No published products yet.'}</h2><p>${state.search||state.selectedCategory!=='All'?'Try a different search or category.':PREVIEW_MODE?'Try another search or category. The good stuff is still out there.':'New products will appear here as approved sellers publish them. Use the shop suggestions above to discover active local makers.'}</p>${state.search||state.selectedCategory!=='All'?'<button class="button-dark" data-action="clear-filters">Clear filters <span>↗</span></button>':''}</div>`;
+    const districtName=districtLabel(state.district);
+    const productsHeading=$('#homeProductsHeading');
+    if(productsHeading)productsHeading.textContent=districtProducts?text('homeProductsInDistrict').replace('{district}',districtName):text('homeProductsAcrossState');
+    const productScopeNote=$('#homeProductsScopeNote');
+    if(productScopeNote)productScopeNote.textContent=districtProducts?text('homeProductsDistrictNote').replace('{district}',districtName):text('homeProductsStateNote');
+    const districtScopeButton=$('#homeProductsDistrictScope');
+    const stateScopeButton=$('#homeProductsStateScope');
+    if(districtScopeButton){districtScopeButton.textContent=text('homeProductsDistrictScope').replace('{district}',districtName);districtScopeButton.setAttribute('aria-pressed',String(districtProducts));}
+    if(stateScopeButton)stateScopeButton.setAttribute('aria-pressed',String(!districtProducts));
+    $('#productGrid').innerHTML = products.length ? products.map(productCard).join() : `<div class="empty-state product-empty"><span>${state.search||state.selectedCategory!=='All'?'⌕':'✳'}</span><h2>${state.search||state.selectedCategory!=='All'?'No matching products yet.':districtProducts?text('homeProductsDistrictEmpty').replace('{district}',districtName):PREVIEW_MODE?'No local finds just yet.':'No published products yet.'}</h2><p>${state.search||state.selectedCategory!=='All'?'Try a different search or category.':districtProducts?text('homeProductsDistrictNote').replace('{district}',districtName):PREVIEW_MODE?'Try another search or category. The good stuff is still out there.':'New products will appear here as approved sellers publish them. Use the shop suggestions above to discover active local makers.'}</p>${state.search||state.selectedCategory!=='All'?'<button class="button-dark" data-action="clear-filters">Clear filters <span>↗</span></button>':districtProducts?`<button class="button-dark" data-action="home-product-scope" data-scope="all">${text('homeProductsBrowseState')} <span>↗</span></button>`:''}</div>`;
     const hasCatalog=PREVIEW_MODE||state.products.length>0;
     document.body.classList.toggle('catalog-empty',!hasCatalog);
     $('#viewAll').classList.remove('hidden');
@@ -1683,7 +1713,9 @@ import QRCode from 'qrcode';
     }
     state.district=district;
     if(state.user)state.user.location=district;
+    saveShoppingDistrict(district);
     persist();syncLocation();closeModal();renderHomeGrid();toast(`${currentLanguage==='ta'?'கடை பார்க்கும் இடம் அமைக்கப்பட்டது:':'Shopping location set to'} ${districtLabel(district)}.`);
+    void renderDiscoverSellers(true);
   }
   function sellerApplicationFormMarkup(user) {
     const application=state.sellerApplication||{};
@@ -2811,7 +2843,7 @@ import QRCode from 'qrcode';
       </div>
       ${publicShopCarouselMarkup(shopVideos,'shop_video','Shop videos')}
       ${publicShopCarouselMarkup(shopPhotos,'shop_photo','Shop photos',true)}
-      <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>Products</h2><p class="public-shop-media-note">${currentLanguage==='ta'?'பொருளின் கூடுதல் புகைப்படங்களும் வீடியோக்களும் View details-இலும் ஒன்றாகக் காட்டப்படும்.':'Product photos and videos are also grouped under View details.'}</p></div><div class="shop-listing-actions">${shopOwner?'<button class="shop-media-add-button" type="button" data-action="seller-add-product-media" aria-label="Add product photos or videos"><span aria-hidden="true">＋</span> Add media</button>':''}<button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopShareTitle')} ↗</button></div></div>
+      <section class="public-shop-listings" id="publicShopListings"><div class="section-heading"><div><div class="eyebrow plain">${text('profileRoleSeller')}</div><h2>Products</h2><p class="public-shop-media-note">${currentLanguage==='ta'?'பொருளின் கூடுதல் புகைப்படங்களும் வீடியோக்களும் View details-இலும் ஒன்றாகக் காட்டப்படும்.':'Product photos and videos are also grouped under View details.'}</p></div><div class="shop-listing-actions">${shopOwner?'<button class="shop-media-add-button" type="button" data-action="seller-add-product-media" aria-label="Add product photos or videos"><span aria-hidden="true">＋</span> Add media</button>':''}<button class="text-link" data-action="share-public-shop" data-id="${escapeHtml(seller.slug)}">${text('shopSharePublicTitle')} ↗</button></div></div>
         <div class="product-grid">${products.map(productCard).join('')||`<p class="faint">${currentLanguage==='ta'?'இந்தக் கடையில் பொருட்கள் இன்னும் வெளியிடப்படவில்லை.':'This shop is getting ready to publish its first products.'}</p>`}</div>
       </section>
       ${productVideos.length?`<section class="public-shop-reels"><div class="section-heading"><div><div class="eyebrow plain">WATCH</div><h2>Product videos</h2></div></div><div class="shop-reels-grid">${productVideos.map((post)=>shopProductVideoMarkup(post,seller.display_name||'Shop')).join('')}</div></section>`:''}
@@ -3071,13 +3103,14 @@ import QRCode from 'qrcode';
     url.hash=`shop/${encodeURIComponent(slug)}`;
     return url.toString();
   }
-  async function openShopShare(slug) {
+  async function openShopShare(slug,publicShopShare=false) {
     if(!slug)return;
     const link=sellerShopUrl(slug);
+    const shareTitle=publicShopShare?text('shopSharePublicTitle'):text('shopShareTitle');
     const publicSeller=state.publicShop?.seller?.slug===slug?state.publicShop.seller:null;
     const shopName=publicSeller?.display_name||state.user?.storeName||'';
     const shopDistrict=districtLabel(publicSeller?.district||state.user?.profileDistrict||state.user?.location||'Tamil Nadu');
-    showModal(`<div class="shop-share-layout"><div class="modal-kicker">${text('shopShareTitle')}</div><h2 id="modalTitle">${text('shopShareTitle')}</h2><p>${text('shopShareIntro')}</p><div class="shop-ad-poster" id="shopAdPoster"><span class="eyebrow">${text('shopPublicLabel')}</span><h3>${escapeHtml(shopName)}</h3><p>${escapeHtml(shopDistrict)}</p><img id="shopShareQr" alt="${text('shopQrAlt')}" width="224" height="224"><span class="shop-poster-scan">${currentLanguage==='ta'?'கடையைப் பார்க்க QR குறியீட்டை ஸ்கேன் செய்யுங்கள்':'Scan to visit this shop'}</span><small>${escapeHtml(link)}</small><b class="shop-poster-brand"><span aria-hidden="true">m</span> MakeLifeEasy <strong>Product Store</strong></b></div><label class="field shop-share-link"><span class="field-hint">${text('shopShareTitle')}</span><input id="shopShareUrl" readonly value="${escapeHtml(link)}"></label><div class="shop-share-actions"><button class="button-dark" data-action="copy-shop-link">${text('shopCopyLink')}</button><a class="text-link" id="downloadShopQr" download="${escapeHtml(slug)}-shop-qr.png">${text('shopQrDownload')}</a><button class="text-link" id="shopPrintFlyer" data-action="print-shop-flyer" disabled>${text('shopPrintFlyer')}</button></div></div>`);
+    showModal(`<div class="shop-share-layout"><div class="modal-kicker">${shareTitle}</div><h2 id="modalTitle">${shareTitle}</h2><p>${text('shopShareIntro')}</p><div class="shop-ad-poster" id="shopAdPoster"><span class="eyebrow">${text('shopPublicLabel')}</span><h3>${escapeHtml(shopName)}</h3><p>${escapeHtml(shopDistrict)}</p><img id="shopShareQr" alt="${text('shopQrAlt')}" width="224" height="224"><span class="shop-poster-scan">${currentLanguage==='ta'?'கடையைப் பார்க்க QR குறியீட்டை ஸ்கேன் செய்யுங்கள்':'Scan to visit this shop'}</span><small>${escapeHtml(link)}</small><b class="shop-poster-brand"><span aria-hidden="true">m</span> MakeLifeEasy <strong>Product Store</strong></b></div><label class="field shop-share-link"><span class="field-hint">${shareTitle}</span><input id="shopShareUrl" readonly value="${escapeHtml(link)}"></label><div class="shop-share-actions"><button class="button-dark" data-action="copy-shop-link">${text('shopCopyLink')}</button><a class="text-link" id="downloadShopQr" download="${escapeHtml(slug)}-shop-qr.png">${text('shopQrDownload')}</a><button class="text-link" id="shopPrintFlyer" data-action="print-shop-flyer" disabled>${text('shopPrintFlyer')}</button></div></div>`);
     try {
       const image=await QRCode.toDataURL(link,{errorCorrectionLevel:'Q',margin:2,width:448,color:{dark:'#182118',light:'#ffffff'}});
       const qr=$('#shopShareQr');
@@ -3161,10 +3194,10 @@ import QRCode from 'qrcode';
     state.products=catalog.items.map(adaptApiProduct);
     state.products.forEach((product)=>{product.liked=state.likedProducts.includes(product.id);});
     state.cart=state.cart.filter((id)=>state.products.some((product)=>product.id===id));persist();$('#cartCount').textContent=state.cart.length;
+    if(state.user?.location&&districts.includes(state.user.location)){state.district=state.user.location;saveShoppingDistrict(state.district);syncLocation();}
     renderHomeGrid();
     if($('#view-explore')&&!$('#view-explore').classList.contains('hidden'))renderExplore();
     $('#previewBanner')?.remove();
-    if(state.user?.location&&districts.includes(state.user.location)){state.district=state.user.location;syncLocation();}
     showOnboardingReminder();
     startNotificationPolling();
   }
@@ -3361,6 +3394,9 @@ import QRCode from 'qrcode';
     const label=`${districtLabel(state.district)}, ${currentLanguage==='ta'?'தமிழ்நாடு':'Tamil Nadu'}`;
     $('#locationName').textContent=label;$('#topLocationName').textContent=label;
     $('#locationSwitch').setAttribute('aria-label',currentLanguage==='ta'?`${label} பகுதியில் வாங்குகிறீர்கள். வேறு மாவட்டத்தைத் தேர்ந்தெடுக்கவும்.`:`Shopping in ${label}. Choose another district.`);
+  }
+  function saveShoppingDistrict(district) {
+    try { localStorage.setItem('mle-product-store-shopping-district',district); } catch(error) { console.error('Could not save your shopping district on this device.',error); }
   }
   async function toggleFollow(id) { if(!PREVIEW_MODE&&!API_BASE_URL){toast('Following is not available yet.');return;}if(!state.user){authModal('login');return;}const adding=!state.following.includes(id);if(API_BASE_URL){const result=await apiRequest(`/users/me/following/${encodeURIComponent(id)}`,{method:adding?'PUT':'DELETE',body:'{}'});if(!result)return;}state.following=adding?[...state.following,id]:state.following.filter((item)=>item!==id);persist();renderHomeGrid();renderPage(document.querySelector('.page-view:not(.hidden)')?.id.replace('view-','')||'home');toast(adding?'You’re following this maker.':'Removed from your following list.'); }
   async function toggleCommunityUserFollow(id,following) {
@@ -3692,6 +3728,11 @@ import QRCode from 'qrcode';
       void renderDiscoverSellers(true);
       return;
     }
+    if(action==='home-product-scope'){
+      state.homeProductScope=button.dataset.scope==='all'?'all':'district';
+      renderHomeGrid();
+      return;
+    }
     if(action==='refresh-discover-following'){void renderDiscoverFollowing(true);return;}
     if(action==='welcome-guide'){openHowItWorks();return;}
     if(action==='welcome-browse'){dismissWelcome('home');return;}
@@ -3816,7 +3857,7 @@ import QRCode from 'qrcode';
     if(action==='resume-onboarding'){accountSetupModal();return;}
     if(action==='dismiss-profile-reminder'){markProfileChecklistSeen();showOnboardingReminder();return;}
     if(action==='share-shop'){openShopShare(state.user?.sellerSlug);return;}
-    if(action==='share-public-shop'){openShopShare(id);return;}
+    if(action==='share-public-shop'){openShopShare(id,true);return;}
     if(action==='copy-shop-link'){
       const input=$('#shopShareUrl');
       if(!input)return;

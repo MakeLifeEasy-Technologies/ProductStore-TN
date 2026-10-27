@@ -973,4 +973,8 @@ html[lang=ta] .nav-link,html[lang=ta] .mobile-nav button{font-size:10px}
   .featured-sellers-section>.section-heading{align-items:stretch;flex-direction:column;gap:11px}
   .featured-sellers-section .discover-scope-switch{width:100%;flex-wrap:nowrap;justify-content:stretch}
   .featured-sellers-section .discover-scope-switch button{flex:1;min-width:0}
+  .home-product-actions{display:grid;grid-template-columns:1fr;justify-items:stretch;width:100%}
+  .home-product-scope-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .home-product-scope-switch button{min-width:0;white-space:normal;line-height:1.25}
+  .home-product-actions #viewAll{justify-self:end}
 }
