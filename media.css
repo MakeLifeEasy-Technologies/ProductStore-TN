@@ -839,9 +839,6 @@ html[lang=ta] .nav-link,html[lang=ta] .mobile-nav button{font-size:10px}
 .inventory-gallery-add-form input{width:100%;min-height:38px;padding:7px;border:1px solid var(--line);border-radius:4px;background:var(--white);color:var(--ink)}
 .community-photo-gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0}
 .community-photo-gallery .idea-photo{flex:0 0 min(78vw,420px);width:min(78vw,420px);max-height:520px;object-fit:cover;scroll-snap-align:center;border-radius:6px}
-.product-gallery-strip{display:flex;gap:6px;overflow-x:auto;padding:5px 8px;scrollbar-width:thin}
-.product-gallery-strip button{flex:0 0 46px;width:46px;height:46px;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:var(--white)}
-.product-gallery-strip img{width:100%;height:100%;object-fit:cover}
 .seller-gallery-upload-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
 .seller-gallery-upload-form label,.seller-gallery-replace-form label,.seller-gallery-alt-form label{display:grid;gap:6px;color:var(--muted);font-size:11px}
 .seller-gallery-upload-form input,.seller-gallery-upload-form select,.seller-gallery-replace-form input,.seller-gallery-alt-form input{width:100%;min-height:38px;padding:7px;border:1px solid var(--line);border-radius:4px;background:var(--white);color:var(--ink)}
@@ -858,8 +855,8 @@ html[lang=ta] .nav-link,html[lang=ta] .mobile-nav button{font-size:10px}
 .seller-gallery-alt-form,.seller-gallery-replace-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px}
 .seller-gallery-item-actions{display:flex;flex-wrap:wrap;gap:4px}
 .seller-gallery-item-actions button{min-height:32px;padding:4px 7px;font-size:10px}
-.shop-carousel-controls button:focus-visible,.product-gallery-strip button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-:root[data-theme=dark] .shop-carousel-controls button,:root[data-theme=dark] .product-gallery-strip button,:root[data-theme=dark] .seller-gallery-item{background:#20242c;border-color:#414754;color:var(--ink)}
+.shop-carousel-controls button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-theme=dark] .shop-carousel-controls button,:root[data-theme=dark] .seller-gallery-item{background:#20242c;border-color:#414754;color:var(--ink)}
 :root[data-theme=dark] .seller-gallery-upload-form{background:#20242c;border-color:#414754}
 :root[data-theme=dark] .seller-gallery-upload-form input,:root[data-theme=dark] .seller-gallery-upload-form select,:root[data-theme=dark] .seller-gallery-replace-form input,:root[data-theme=dark] .seller-gallery-alt-form input{background:#292e38;border-color:#414754;color:var(--ink)}
 :root[data-theme=dark] .shop-product-video-card,:root[data-theme=dark] .inventory-product-gallery article{background:#20242c;border-color:#414754}
