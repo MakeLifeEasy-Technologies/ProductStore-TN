@@ -1,6 +1,6 @@
 # Security review: public profile post controls
 
-**Reviewed:** 2026-10-27  
+**Reviewed:** 2026-10-27
 **Scope:** Public community profiles, Innovate feed, public seller shops, and the post edit/delete API paths. This was a focused review of the reported issue, not a full application security audit.
 
 ## Finding
@@ -24,3 +24,55 @@
 - Production build and live health/readiness checks passed.
 
 No exploitable vulnerability was identified in the reviewed paths. This report does not certify the rest of the application or replace a comprehensive security audit.
+
+## Repository-wide follow-up review
+
+**Reviewed:** 2026-10-27
+**Scope:** Repository-level review of authentication and sessions, authorization, input/output handling, API protections, configuration, dependencies, and tracked/reachable repository history. This was not a penetration test or a certification of production security.
+
+### Summary
+
+No confirmed exploitable security vulnerabilities were identified in this follow-up review. This does not establish that the application is secure in every respect: production configuration, platform controls, and current third-party vulnerability advisories were not fully verifiable from the repository.
+
+### Controls observed
+
+- The application uses server-side sessions. The browser receives a `Secure`, `HttpOnly`, `SameSite=Lax` cookie; the database stores a hash of the session token, with session expiry and revocation.
+- Mutating authenticated requests check the request origin and a CSRF token.
+- The reviewed administrative operations require administrator authorization. Reviewed order operations scope access to the relevant owner.
+- The reviewed database queries use parameter binding, and inspected data-driven UI paths escape HTML output.
+- Passwords use a password-hashing flow. This review did not independently benchmark its parameters or assess resistance to offline cracking.
+
+These are observations about inspected code paths, not a guarantee that every endpoint or rendering path has equivalent protections.
+
+### Findings
+
+No confirmed vulnerabilities to report from this follow-up review.
+
+### Known product limitation
+
+Marketplace messages are stored in readable form by the service and are not end-to-end encrypted. Users should not send passwords, payment details, or other sensitive information in messages. The application displays a warning about this.
+
+### Not verified
+
+- Deployed Cloudflare secret values, their strength or rotation, and Cloudflare account access policies.
+- The exact production revision, active bindings, applied database migrations, database permissions, and backup/recovery configuration.
+- Whether the separate Python backend is deployed or reachable in production.
+- Dependency versions against a current external vulnerability advisory database.
+- A complete live test of every endpoint, role boundary, and browser-rendering path.
+
+Tracked-file and reachable-history checks did not identify committed environment files or credential-shaped secrets. Secret values were not printed or inspected.
+
+### Validation and recommended follow-up
+
+The review reported that `npm run test:pages` passed. Before treating the service as production-assured, verify Cloudflare secrets and access controls in the Cloudflare dashboard, confirm production migrations and backups, and run dependency advisory checks and an authorized deployment-level security assessment.
+
+## CVE and runtime follow-up
+
+**Reviewed:** 2026-10-27
+
+- `npm audit --omit=dev` completed with **0 reported production dependency vulnerabilities**. A separate local/offline audit reported zero advisories across 120 lockfile dependency entries. These results reflect advisory data available to those checks and are not a guarantee against newly published or unindexed vulnerabilities.
+- The repository configures Node.js 22 for build tooling. The Pages Functions deployment is not configured as a Node.js server runtime; production runtime behavior still depends on the deployed Cloudflare configuration.
+- The separate Python backend has a locked dependency tree, but a current online vulnerability audit could not be completed. Its production deployment and exposure are also unverified.
+- No PHP source or Composer manifest, `php2shell` reference, or eMudhra/emSigner integration was identified in the repository. The term “php2shell” did not identify a specific CVE in the checks performed. eMudhra emSigner advisories are product/version-specific; repository inspection alone cannot establish exposure to those advisories.
+
+No confirmed Node.js RCE or dependency CVE affecting the reviewed repository was identified. This is a limited assessment, not a declaration that the production service is immune to CVEs. To assess a particular “php2shell” issue, provide its exact CVE or advisory identifier. If the deployed service uses emSigner outside this repository, verify its product version and vendor patches separately.
