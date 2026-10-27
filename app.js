@@ -37,6 +37,7 @@ import QRCode from 'qrcode';
       homeProductsStateNote:'Showing published products from across Tamil Nadu.',
       homeProductsDistrictEmpty:'No active product listings from shops based in {district} yet.',
       homeProductsBrowseState:'Browse products across Tamil Nadu',
+      districtShopCount:'{count} shops',
       discoverFollowedProducts:'New products from followed shops',
       discoverFollowedUpdates:'Product posts and reels from shops you follow',
       discoverFollowedEmpty:'No new shoppable posts from your followed shops yet.',
@@ -436,6 +437,7 @@ import QRCode from 'qrcode';
       homeProductsStateNote:'தமிழ்நாடு முழுவதும் வெளியிடப்பட்ட பொருட்கள் காட்டப்படுகின்றன.',
       homeProductsDistrictEmpty:'{district} மாவட்டக் கடைகளில் செயலில் உள்ள பொருட்கள் இன்னும் இல்லை.',
       homeProductsBrowseState:'தமிழ்நாடு முழுவதும் பொருட்களைப் பாருங்கள்',
+      districtShopCount:'{count} கடைகள்',
       discoverFollowedProducts:'பின்தொடரும் கடைகளின் புதிய பொருட்கள்',
       discoverFollowedUpdates:'நீங்கள் பின்தொடரும் கடைகளின் பொருள் பதிவுகளும் ரீல்களும்',
       discoverFollowedEmpty:'நீங்கள் பின்தொடரும் கடைகளிலிருந்து புதிய பொருள் இணைக்கப்பட்ட பதிவுகள் இல்லை.',
@@ -1681,7 +1683,10 @@ import QRCode from 'qrcode';
   }
   function openDistrictPicker() {
     if(!districts.length){toast('Districts are still loading. Please try again.');return;}
-    showModal(`<div class="modal-kicker">SHOPPING IN TAMIL NADU</div><h2 id="modalTitle">Choose your district.</h2><p>We’ll use this to bring nearby makers and local delivery options closer to you.</p><label class="district-search"><span>⌕</span><input id="districtSearch" type="search" placeholder="Search districts" autocomplete="off"></label><div class="district-grid" id="districtGrid">${districts.map((district)=>`<button type="button" class="district-option ${state.district===district?'selected':''}" data-search="${escapeHtml(`${district} ${districtLabel(district)}`.toLowerCase())}" data-action="select-district" data-id="${escapeHtml(district)}"><span class="district-radio">${state.district===district?'✓':''}</span><span>${escapeHtml(districtLabel(district))}</span></button>`).join('')}</div><p class="district-count" id="districtCount"></p>`,'district-modal');
+    showModal(`<div class="modal-kicker">SHOPPING IN TAMIL NADU</div><h2 id="modalTitle">Choose your district.</h2><p>Choose an area with active shops and products. Counts show approved shops with available listings.</p><label class="district-search"><span>⌕</span><input id="districtSearch" type="search" placeholder="Search districts" autocomplete="off"></label><div class="district-grid" id="districtGrid">${districts.map((district)=>{
+      const countLabel=districtSellerCountLabel(district);
+      return `<button type="button" class="district-option ${state.district===district?'selected':''}" data-search="${escapeHtml(`${district} ${districtLabel(district)}`.toLowerCase())}" data-action="select-district" data-id="${escapeHtml(district)}"><span class="district-radio">${state.district===district?'✓':''}</span><span class="district-name">${escapeHtml(districtLabel(district))}</span>${countLabel?`<small class="district-seller-count">${escapeHtml(countLabel)}</small>`:''}</button>`;
+    }).join('')}</div><p class="district-count" id="districtCount"></p>`,'district-modal');
     $('#districtSearch').addEventListener('input',(event)=>{
       const query=event.target.value.trim().toLowerCase();
       $$('.district-option').forEach((option)=>option.classList.toggle('hidden',!option.dataset.search.includes(query)));
@@ -1700,8 +1705,10 @@ import QRCode from 'qrcode';
   }
   function refreshDistrictLabels() {
     $$('.district-option').forEach((option)=>{
-      const label=option.querySelector('span:last-child');
+      const label=option.querySelector('.district-name');
       if(label)label.textContent=districtLabel(option.dataset.id);
+      const count=option.querySelector('.district-seller-count');
+      if(count)count.textContent=districtSellerCountLabel(option.dataset.id);
     });
     $$('select[name="district"],#communityDistrict,#phoneSignupDistrict,#googleProfileDistrict').forEach((select)=>{
       [...select.options].forEach((option)=>{
@@ -1710,6 +1717,12 @@ import QRCode from 'qrcode';
     });
     if($('#locationName'))syncLocation();
     updateDistrictCount();
+  }
+  function districtSellerCountLabel(district) {
+    const count=Number(districtRecords.find((record)=>record.name_en===district)?.seller_count);
+    return Number.isSafeInteger(count)&&count>=0
+      ?text('districtShopCount').replace('{count}',count.toLocaleString(currentLanguage==='ta'?'ta-IN':'en-IN'))
+      :'';
   }
   async function updateDistrict(district) {
     if(!districts.includes(district))return;

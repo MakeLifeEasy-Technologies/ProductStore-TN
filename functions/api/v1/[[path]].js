@@ -3963,7 +3963,17 @@ async function handleRequest(request, env) {
     return json({ status: 'ready', database: 'ok' });
   }
   if (method === 'GET' && path === '/api/v1/districts') {
-    const result = await env.DB.prepare('SELECT id, code, name_en, name_ta, state_code, is_active FROM districts WHERE is_active = 1 ORDER BY name_en').all();
+    const result = await env.DB.prepare(`SELECT d.id, d.code, d.name_en, d.name_ta, d.state_code, d.is_active,
+        COUNT(DISTINCT s.id) AS seller_count
+      FROM districts d
+      LEFT JOIN sellers s ON s.home_district_id = d.id AND s.status = 'active'
+        AND EXISTS (SELECT 1 FROM seller_members sm JOIN users owner ON owner.id = sm.user_id
+          WHERE sm.seller_id = s.id AND sm.role = 'owner' AND sm.status = 'active' AND owner.status = 'active')
+        AND EXISTS (SELECT 1 FROM products p JOIN product_variants v ON v.product_id = p.id
+          WHERE p.seller_id = s.id AND p.status = 'active' AND v.is_active = 1 AND v.available_quantity > 0)
+      WHERE d.is_active = 1
+      GROUP BY d.id, d.code, d.name_en, d.name_ta, d.state_code, d.is_active
+      ORDER BY d.name_en`).all();
     return json(result.results);
   }
   if (method === 'GET' && path === '/api/v1/categories') {

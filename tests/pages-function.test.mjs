@@ -61,6 +61,7 @@ function mockEnv({
   publicCommunityPosts = [],
   discoverySellerRows = [],
   communityFeedRows = [],
+  districtRows = [],
 } = {}) {
   const db = {
     prepare(sql) {
@@ -108,6 +109,7 @@ function mockEnv({
           return sql.includes('SELECT 1') ? { value: 1 } : null;
         },
         async all() {
+          if (sql.includes('FROM districts d') && sql.includes('seller_count')) return { results: districtRows };
           if (sql.includes('FROM followed_sellers fs JOIN users u')) return { results: sellerFollowerRows };
           if (sql.includes('FROM seller_gallery_media gm JOIN seller_media_assets a') &&
               sql.includes('gm.product_id = ?')) return { results: productGalleryRows };
@@ -365,6 +367,22 @@ test('readiness route checks D1 and returns ready', async () => {
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: 'ready', database: 'ok' });
+});
+
+test('district list reports shops with available published products', async () => {
+  const districtRows = [
+    { id: 11, code: 'KANNIYAKUMARI', name_en: 'Kanniyakumari', name_ta: 'கன்னியாகுமரி', state_code: 'TN', is_active: 1, seller_count: 2 },
+    { id: 3, code: 'CHENNAI', name_en: 'Chennai', name_ta: 'சென்னை', state_code: 'TN', is_active: 1, seller_count: 0 },
+  ];
+  const env = mockEnv({ districtRows });
+  const response = await onRequest({
+    request: new Request('https://store.example/api/v1/districts'),
+    env,
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), districtRows);
+  assert.ok(env.calls.some((sql) => sql.includes("p.status = 'active'") &&
+    sql.includes('v.available_quantity > 0') && sql.includes("sm.role = 'owner'")));
 });
 
 test('administrator category management lists categories and creates bilingual entries', async () => {
