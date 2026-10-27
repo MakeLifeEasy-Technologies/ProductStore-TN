@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, production, "feature/**"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,8 +22,44 @@ jobs:
         with:
           python-version: "3.x"
       - run: npm ci
+      - run: npm audit --omit=dev
       - run: npm run test:pages
       - run: npm run build:pages
       - run: node --check app.js
       - run: node --check 'functions/api/v1/[[path]].js'
       - run: python scripts/verify_d1_migrations.py
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: product_store
+          POSTGRES_USER: product_store
+          POSTGRES_PASSWORD: product_store
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U product_store -d product_store"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      APP_ENV: local
+      DATABASE_URL: postgresql+psycopg://product_store:product_store@localhost:5432/product_store
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --all-groups
+      - run: uv run --locked alembic upgrade head
+      - run: uv run --locked python scripts/seed_dev.py
+      - run: uv run --locked python -m pytest -q
+      - run: uv run --locked ruff check app migrations scripts tests
+      - run: uv audit --locked

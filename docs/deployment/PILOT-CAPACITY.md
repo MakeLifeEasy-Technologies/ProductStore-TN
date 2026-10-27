@@ -12,10 +12,10 @@ The limits below are enforced by the Pages API, not just by disabled UI controls
 | Admin accounts | 3 | Conditional role grants |
 | Superadmin accounts | 1 | Database unique partial index in migration `0016_single_superadmin.sql` |
 | Products per shop | 20 | Conditional product insert |
-| Seller media assets per shop | 20 | Conditional R2 asset registration; images up to 10 MiB |
-| Community photos per account | 5 | Conditional R2 asset registration; images up to 10 MiB |
+| Seller media assets per shop | 20 total photos/videos | Conditional R2 asset registration; photos up to 10 MiB and videos up to 40 MiB each |
+| Community media per account | Up to 5 photos and 5 videos | Conditional R2 asset registration; photos up to 10 MiB and videos up to 40 MiB each |
 | Account or shop avatar | One current avatar for each account and shop | Replaces the previous avatar; maximum 5 MiB per image |
-| Product videos | Disabled | `SELLER_VIDEO_UPLOADS_ENABLED = "false"` |
+| Product videos | Enabled in production and preview | `SELLER_VIDEO_UPLOADS_ENABLED = "true"` |
 | Product image references | One media field per product | Current product data model |
 
 The shop count is capped independently from account count. A seller account must also have an approved shop to publish products. The current pilot defaults are duplicated in `functions/api/v1/[[path]].js` and `wrangler.toml`; keep them aligned when changing them.
@@ -49,12 +49,14 @@ This is a historical baseline from the earlier production check, not a refreshed
 
 ## Storage estimate and caveats
 
-With video disabled and every configured image slot filled, the approximate maximum for media tracked by the application is:
+The still-image-only estimate below assumes every image slot is filled. It is not a full upper bound while video uploads are enabled:
 
 - Seller images: 10 shops × 20 assets × 10 MiB = 2,000 MiB
-- Community photos: 50 accounts × 5 assets × 10 MiB = 2,500 MiB
+- Community photos: 50 accounts × 5 photos × 10 MiB = 2,500 MiB
 - Account and shop avatars: up to 60 avatars × 5 MiB = 300 MiB
-- Total: about 4,800 MiB (4.69 GiB), before metadata and any untracked/orphaned objects
+- Still-image subtotal: about 4,800 MiB (4.69 GiB), before metadata and any untracked/orphaned objects
+
+Videos can increase usage substantially: the seller limit permits up to 20 total media assets per shop, and the community limit permits up to 5 videos per account, at up to 40 MiB each. These per-file and per-account limits do not create a global R2 byte ceiling.
 
 This is an estimate, not a hard R2 storage ceiling. The application has no global bucket-byte quota or automatic orphan-object reconciliation. Failed cleanup, legacy uploads, and manually uploaded objects can make actual bucket usage differ from the estimate. Product records can also accept an external HTTPS media URL; those files do not consume this project's R2 quota and are not covered by the managed-upload checks.
 
@@ -64,5 +66,5 @@ This is an estimate, not a hard R2 storage ceiling. The application has no globa
 2. Treat reaching a limit as a planned pilot pause, not a reason to silently raise caps.
 3. For a cap change, update production and preview variables, the API fallbacks, this document, capacity estimates, and relevant tests together.
 4. Before increasing media caps, estimate worst-case bytes and check the actual R2 bucket usage and billing tier.
-5. Keep video disabled unless the new size, bandwidth, moderation, retention, and storage budget have been reviewed.
-6. The single-superadmin database migration is pending release; rehearse it against the full migration chain before production application.
+5. Videos are currently enabled. Monitor video storage, bandwidth, moderation, retention, and cost; disable uploads if the operational budget or review process is not ready.
+6. Migration `0016_single_superadmin.sql` is part of the production migration chain; do not describe it as pending. Verify applied migration history before any schema change.

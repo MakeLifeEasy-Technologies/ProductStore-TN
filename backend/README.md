@@ -1,6 +1,6 @@
 # Product Store API
 
-FastAPI + PostgreSQL modular monolith for the Product Store. The local MVP includes cookie sessions, Argon2id password hashing, buyer/seller/rider signup, Google sign-in, email verification, password recovery, shared auth rate limits, seller application review, district/category seed data, public catalog reads, and seller product creation. Payments, checkout, media uploads, social persistence, messaging, and rider workflows are not implemented yet. See the [implementation guide](../BACKEND_IMPLEMENTATION_GUIDE.md), [API handoff](../ProductStore_Backend_API_Handoff.md), [production testing guide](../PRODUCTION_TESTING_GUIDE.md), and [launch/marketing/reliability guide](../PRODUCT_LAUNCH_MARKETING_RELIABILITY_GUIDE.md).
+FastAPI + PostgreSQL modular monolith for the Product Store. The local MVP includes cookie sessions, Argon2id password hashing, buyer/seller/rider signup, Google sign-in, email verification, password recovery, shared auth rate limits, seller application review, district/category seed data, public catalog reads, and seller product creation. Payments, checkout, media uploads, social persistence, messaging, and rider workflows are not implemented yet. See the [implementation guide](../docs/development/BACKEND_IMPLEMENTATION_GUIDE.md), [API handoff](../docs/api/ProductStore_Backend_API_Handoff.md), [production testing guide](../docs/testing/PRODUCTION_TESTING_GUIDE.md), and [launch/marketing/reliability guide](../docs/product/PRODUCT_LAUNCH_MARKETING_RELIABILITY_GUIDE.md).
 
 ## Local development
 
@@ -19,7 +19,7 @@ Run the local API checks with `uv run --locked python -m pytest -q`; use `uv run
 
 OpenAPI is at `http://127.0.0.1:8000/docs`. Liveness is `/health/live`; readiness is `/health/ready` and checks PostgreSQL connectivity plus applied migrations. Local seed data includes all 38 districts, the UI's categories, and one fake public seller/product; it creates no account or password.
 
-For a bounded, read-only deployment check, run `uv run --no-sync python scripts/smoke_check.py --api-base-url https://your-host/api/v1` from this directory. It checks liveness, readiness, reference data, and the public product-list response; see the [production testing guide](../PRODUCTION_TESTING_GUIDE.md) for authenticated/UI/worker checks.
+For a bounded, read-only deployment check, run `uv run --no-sync python scripts/smoke_check.py --api-base-url https://your-host/api/v1` from this directory. It checks liveness, readiness, reference data, and the public product-list response; see the [production testing guide](../docs/testing/PRODUCTION_TESTING_GUIDE.md) for authenticated/UI/worker checks.
 
 Create a local administrator interactively with `uv run python scripts/create_admin.py`; admin roles cannot be assigned through public signup. Sign up a seller through the API, review it with that admin account, then publish products from the seller account.
 

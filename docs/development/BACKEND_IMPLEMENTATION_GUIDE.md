@@ -6,7 +6,7 @@
 
 This guide describes a backend that is straightforward to run locally and can grow by adding API instances and database capacity without rewriting the application. Start with a modular monolith. Keep the first release small, stateless, observable, and easy to migrate; split services only when measured load or independent ownership requires it.
 
-The companion [API handoff](./ProductStore_Backend_API_Handoff.md) defines the proposed endpoint families, request and response examples, roles, business rules, and milestones. The current UI is not the backend contract by itself: its five calls are placeholders and several payload names need to be aligned before integration.
+The companion [API handoff](../api/ProductStore_Backend_API_Handoff.md) defines the proposed endpoint families, request and response examples, roles, business rules, and milestones. The current UI is not the backend contract by itself: its five calls are placeholders and several payload names need to be aligned before integration.
 
 ---
 

@@ -4,19 +4,22 @@ Internal engineering reference for maintainers. This document records implementa
 
 ## Deployment status
 
-- The live `production` Pages deployment is commit `b68c181` and remains configured for Google sign-in only.
-- The `main` Preview deployment contains the password-auth and chat code. Production does not currently serve those routes.
-- Production D1 migrations `0001` through `0007` were applied on 2026-10-22. This prepared schema only; it did not deploy or enable the feature code.
-- The Pages Production environment currently has no secrets configured. Email/password signup and recovery fail closed until a verified sender, `AUTH_EMAIL_FROM`, and the `RESEND_API_KEY` runtime secret are configured and tested.
+- Verified 2026-10-27: the latest production Pages deployment is commit `f41214a`; the production sign-in flow uses username/password and email codes, and Google sign-in is disabled. Security hardening commit `face544` is deployed to the `feature/security-hardening` Preview only, not Production.
+- Wrangler's remote D1 migration check reported no migrations to apply; the repository contains migrations through `0031_seller_shop_media_galleries.sql`.
+- Wrangler confirmed production secret names for Cloudflare API access, personal-data/phone encryption, email, and Twilio. Secret values, strength, rotation, and provider account permissions were not inspected. Real mailbox and phone delivery still require operator-controlled end-to-end checks.
+- Wrangler confirmed public `r2.dev` access is disabled and no custom domain is attached to the production media bucket. The architecture handover identifies the separate Python backend as an undeployed scaffold; infrastructure outside this repository has not been independently inventoried.
+- The live storefront currently has `X-Content-Type-Options` and `Referrer-Policy`; CSP, HSTS, and frame protection are absent from its response. The Preview deployment returns CSP, HSTS, frame protection, MIME-sniffing protection, a referrer policy, and Permissions Policy.
+- Preview D1 migrations `0014`–`0031` were applied with operator approval after the Preview deployment exposed a stale schema. Wrangler confirms no Preview migrations remain. No Production migration was applied.
+- Seller signup creates a pending seller record. The seller must submit the complete application, then an administrator must approve it before product creation or seller product-media uploads are allowed. The Pages API enforces the approval check independently of the UI.
 
 ## Authentication and account security
 
 - Google ID tokens are verified server-side with Google's token information endpoint and checked against the configured client ID. The application does not receive the user's Google password.
-- The preview email/password implementation accepts passwords from 12 to 128 characters. It uses PBKDF2-HMAC-SHA-256 with 600,000 iterations, a random 16-byte salt, and a 256-bit derived hash. The readable password is not written to D1.
+- Email/password signup accepts passwords from 12 to 128 characters. The Pages API uses PBKDF2-HMAC-SHA-256 with 100,000 iterations, a random 16-byte salt, and a 256-bit derived hash because Cloudflare Workers WebCrypto rejects iteration counts above 100,000. Password login accepts usernames only; email is used for verification, recovery, and OTP sign-in. The readable password is not written to D1. If the account platform changes, review the KDF and move to a maintained Argon2id implementation where supported.
 - Email-verification and password-reset links use random 32-byte tokens. Only SHA-256 token hashes are stored. Verification tokens expire after 24 hours; password-reset tokens expire after 30 minutes. Tokens are single-use. Completing a password reset revokes active sessions.
 - Session credentials are opaque random tokens sent in the `mle_session` cookie with `Secure`, `HttpOnly`, `SameSite=Lax`, and `Path=/` attributes. D1 stores a SHA-256 hash of the token, a CSRF value, a 30-day expiry, and revocation state.
 - Mutating routes require same-origin requests and the session CSRF token. Request JSON is limited to 32 KB. Authentication limits are enforced using hashed Cloudflare client-IP buckets in D1.
-- Password hashing performance has not been measured in the deployed Cloudflare runtime. Do not enable email/password authentication in Production until its CPU behavior and complete email lifecycle have been checked in Preview.
+- Treat live password-hash performance and the complete email lifecycle as release checks. The operator handover records HTTP checks but does not claim that real mailbox delivery was tested.
 
 ## Data encryption and access
 
@@ -35,12 +38,12 @@ Internal engineering reference for maintainers. This document records implementa
 
 - Public signup cannot grant admin or superadmin privileges. Admin review requires a trusted D1 role assignment. Superadmin grants are manual and currently expose the same seller-review tools as admin.
 - Seller order APIs check active seller approval and owner membership. Buyer order APIs scope reads and cancellations to the signed-in buyer. Admin seller decisions require administrator authorization and CSRF validation.
-- Current rate limits primarily protect authentication endpoints. Seller/product reporting, buyer/seller blocking, operational audit logs, broad moderation queues, and incident-response exercises remain outstanding.
+- Current rate limits primarily protect authentication endpoints. Seller/product reporting, buyer/seller blocking, comprehensive operational audit logging, alert delivery, broad moderation queues, and incident-response exercises remain outstanding.
 
 ## Verification record
 
 - Local Pages tests: 8 passing. Pages build and JavaScript syntax checks pass.
 - `scripts/verify_d1_migrations.py` applies all seven migrations to an in-memory SQLite database and checks the expected tables.
 - The production schema was rehearsed with all migrations. A temporary D1 export was restored into isolated in-memory SQLite; `PRAGMA integrity_check` returned `ok`, then the temporary export was deleted.
-- Production and Preview health checks returned 200. Preview chat correctly returned 401 for an anonymous key request. Production chat returned 404 because it is not deployed.
-- GitHub Actions was configured, but its workflow run did not start when GitHub reported an account billing/spending-limit block. Do not claim the remote CI workflow passed until a successful run is visible.
+- Production storefront, liveness, districts, categories, and products checks returned 200. Production headers were verified live, and the guest Discover experience loaded. Its anonymous `/api/v1/auth/me` check returned the expected 401.
+- GitHub Actions was configured, but the latest known workflow attempt did not start when GitHub reported an account payment authorization or spending-limit block. Resolve this under GitHub Settings → Billing & plans, then run `quality.yml` on `production` and verify successful completion. Do not claim remote CI passed until a successful run is visible.

@@ -2,17 +2,22 @@
 
 ## Current production state
 
-- The Pages site is live and `/api/v1/health/ready` reports a healthy D1 binding.
-- Production D1 migrations `0001` through `0007` were applied on 2026-10-22 after testing them against a schema-only production export. A full production export was restored into an isolated in-memory SQLite database; SQLite integrity and required tables passed. The temporary export was deleted after the check.
-- A pre-migration D1 Time Travel bookmark was available. D1 Time Travel is always enabled; the current retention period depends on the Cloudflare plan. See [Cloudflare D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
-- Production still runs its existing Pages deployment. It does not yet expose the chat API, email/password sign-in, payment processing, or subscriptions.
-- Production catalog currently has no published products.
+- Verified 2026-10-27: the latest production Pages deployment is commit `2528c41` at `https://dff64611.productstoretn-mvp.pages.dev`. The storefront, liveness, districts, categories, and products endpoints returned HTTP 200. Production security headers are present, and `COMMUNITY_FEATURES_ENABLED` is true. Recheck the live environment before each release because it can change independently of this checkout.
+- Wrangler's remote D1 migration check reported no migrations to apply; the repository contains migrations through `0031_seller_shop_media_galleries.sql`. Confirm the target database before applying future migrations.
+- The deployed sign-in flow uses username/password, email verification codes, email one-time sign-in codes, and email password recovery. Google sign-in is disabled. Secret names for the configured email and data-protection services are present in the Pages production environment; secret values were not inspected, and real mailbox delivery still needs an operator-controlled end-to-end check.
+- The production R2 bucket has public `r2.dev` access disabled and no R2 custom domain attached, as verified with Wrangler on 2026-10-27.
+- The architecture handover identifies the Python backend as an undeployed scaffold; infrastructure outside this repository was not independently inventoried.
+- Production static assets and API responses now include CSP, HSTS, frame protection, MIME-sniffing protection, a referrer policy, and a restrictive Permissions Policy. The production CSP permits Cloudflare's Web Analytics beacon. The guest storefront was checked in a browser; its anonymous `/api/v1/auth/me` request returns the expected 401.
+- Preview's D1 database was behind through migration `0013`. With approval, migrations `0014`–`0031` were applied to Preview only; Wrangler now reports no Preview migrations pending. Production D1 was not modified by this action.
+- Preview verification passed after migration: readiness and the public district, category, product, and featured-seller APIs returned HTTP 200; the guest Discover flow loaded without CSP or console errors.
+- **Release follow-up — GitHub Actions billing:** the Quality workflow has not passed. GitHub previously prevented jobs from starting because payment authorization failed or the Actions spending limit needs attention. Resolve this in GitHub Settings → Billing & plans, then run `quality.yml` on `production` and confirm all jobs pass before the next release. Do not treat the current release as CI-verified.
+- Seller accounts remain pending until an administrator approves a completed application. Product listings and seller product media uploads require an active approved seller record at the API.
+- The production catalog currently has no published products, according to the latest operator handover.
 - Initial launch preference: one free seller plan, with sellers managing packing and delivery themselves. The current workspace UI removes paid plan placeholders; subscription billing and commission charges stay disabled until their terms are set.
-- The Cloudflare Pages production secret list is empty. Email/password signup therefore remains unavailable in production; Google sign-in continues to work.
 
 ## Before deploying a release
 
-1. Run `npm run test:pages`, `npm run build:pages`, and `python scripts/verify_d1_migrations.py` in CI.
+1. Require the GitHub Quality checks to pass: `npm audit --omit=dev`, Pages tests/build/syntax/migration verification, and the backend job's locked sync, PostgreSQL migrations/seed, tests, Ruff, and `uv audit --locked`. If Actions is blocked by billing, resolve the payment/spending-limit issue and rerun; do not waive this gate for future releases.
 2. Deploy the same reviewed commit to Preview. Use synthetic accounts and products there.
 3. Verify buyer and seller journeys, negative authorization cases, order inventory reservation/cancellation, email verification/recovery (if enabled), and any provider sandbox flows.
 4. Take note of the D1 Time Travel bookmark immediately before any production migration. Review schema changes and rehearse them against a production-schema export first.
@@ -36,7 +41,7 @@ The production schema and data export were loaded into an isolated in-memory SQL
 
 - Current privacy text discloses Google sign-in, service-readable profile/order information, service providers, data-location limits, and the fact that the service is not wholly end-to-end encrypted.
 - API mutations require same-origin checks and CSRF tokens; sessions use Secure, HttpOnly, SameSite cookies. Authentication endpoints have hashed-IP rate limits, request bodies are size-limited, and seller/order APIs enforce ownership checks.
-- Email/password signup fails closed until a sender and `RESEND_API_KEY` are configured. Production Pages currently has no configured secrets. Password-hash CPU performance must be observed in Preview before enabling this path.
+- Account signup, verification, recovery, and email-code sign-in require a valid production `RESEND_API_KEY` secret and verified `AUTH_EMAIL_FROM` sender. The release handover records the secret name as configured, but delivery was not end-to-end verified. Check Cloudflare Pages Functions logs and test with an operator-controlled mailbox when signup email fails.
 - Remaining abuse work includes seller/product reporting, buyer/seller blocking, operational moderation queues, admin audit trails, and a tested incident response procedure.
 
 ## Release gates requiring external setup or decisions
