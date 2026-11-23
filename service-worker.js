@@ -7,6 +7,7 @@ const APP_SHELL = [
   "/app.js",
   "/chat-crypto.mjs",
   "/runtime-config.js",
+  "/manifest.webmanifest",
   "/favicon.svg",
   "/branding/product-store-animated-logo.svg",
   "/branding/product-store-auth-logo.png",
