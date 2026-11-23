@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const output = join(root, 'dist');
-const files = ['index.html', 'app.js', 'chat-crypto.mjs', 'styles.css', 'media.css', 'favicon.svg'];
+const files = ['index.html', 'app.js', 'chat-crypto.mjs', 'styles.css', 'media.css', 'favicon.svg', 'manifest.webmanifest', 'service-worker.js', 'pwa.js', 'offline.html'];
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 for (const file of files) cpSync(join(root, file), join(output, file));
-for (const directory of ['products', 'stickers', 'privacy']) {
+for (const directory of ['products', 'stickers', 'privacy', 'branding', 'icons']) {
   cpSync(join(root, directory), join(output, directory), { recursive: true });
 }
 
